@@ -24,7 +24,10 @@
 @font-face{font-family:'Unbounded';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/unbounded-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:'Unbounded';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/unbounded-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+@font-face{font-family:'Neucha';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/neucha-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Neucha';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/neucha-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 </style>
+<script>(function(){var t='chalk';try{t=localStorage.getItem('doska-theme')==='classic'?'classic':'chalk'}catch(e){}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='chalk'?'#2A3C35':'#F2F2EE';})();</script>
 </head><body>
 <style>
 /* Layout: an infinite dotted canvas; the year sits on it as 12 white month cards in a 3×4 grid, UI floats on top. Single light theme by the owner's choice. */
@@ -383,6 +386,134 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);ba
 .gd li b{color:var(--ink)}
 
 #nag .nag-b button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ---- custom block color ---- */
+.cpb{position:relative;background:conic-gradient(from 90deg,#FF5C5C,#FFD23F,#4FD06B,#3DA5F5,#6C63FF,#C46BFF,#FF5C5C)}
+.cpb::after{content:"+";position:absolute;inset:6px;border-radius:6px;background:var(--card);color:var(--ink);font-weight:700;font-size:17px;line-height:1;display:grid;place-items:center}
+.cpb[aria-expanded="true"]::after{content:"\2212"}
+.cp{display:grid;gap:12px;margin-top:12px}
+.cp[hidden]{display:none}
+.cp-sv{position:relative;height:150px;border-radius:12px;touch-action:none;cursor:crosshair;background:linear-gradient(to top,#000,rgba(0,0,0,0)),linear-gradient(to right,#fff,var(--cph,#f00))}
+.cp-h{position:relative;height:26px;border-radius:13px;touch-action:none;cursor:pointer;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.cp-k{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.3);pointer-events:none;box-sizing:border-box}
+.cp-h .cp-k{top:50%}
+.cp-row{display:flex;align-items:center;gap:10px}
+.cp-prev{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);flex:none}
+.cp-row input{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+/* ---- theme: Мел ---- */
+html[data-theme="chalk"]{
+  color-scheme:dark;
+  --ground:#2A3C35;--card:#32463E;--cell:rgba(233,231,222,.03);--cell-we:rgba(233,231,222,.06);
+  --ink:#E9E7DE;--ink-2:#C6CCC6;--muted:#97A69E;--line:rgba(233,231,222,.15);--dot:transparent;
+  --accent:#F2D266;--accent-soft:rgba(242,210,102,.15);--sun:#EFA6B4;--danger:#F0907F;--now:#F2D266;--minor:rgba(233,231,222,.06);
+  --note:rgba(242,210,102,.09);--note-line:rgba(242,210,102,.30);--note-ink:#F2D266;
+  --f-display:"Neucha","Onest",system-ui,sans-serif;
+  --shadow-card:none;--shadow-ui:0 6px 20px rgba(0,0,0,.22);
+  --on-accent:#2A3C35;
+}
+html[data-theme="chalk"] body{background:var(--ground)}
+html[data-theme="chalk"] #vp{background-color:var(--ground);background-image:radial-gradient(ellipse 60% 45% at 18% 28%,rgba(233,231,222,.04),transparent 70%),radial-gradient(ellipse 50% 40% at 82% 72%,rgba(233,231,222,.03),transparent 70%);background-size:100% 100%!important;background-position:0 0!important}
+html[data-theme="chalk"] .month{background:transparent;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(233,231,222,.2)}
+html[data-theme="chalk"] .mtitle .mn{font-weight:400;font-size:54px;letter-spacing:0;text-shadow:0 0 1px rgba(233,231,222,.45)}
+html[data-theme="chalk"] .mtitle .mc{font-family:var(--f-display);font-size:20px}
+html[data-theme="chalk"] .wdrow span{font-family:var(--f-display);font-size:17px;letter-spacing:.02em;text-transform:none;font-weight:400}
+html[data-theme="chalk"] .wk{font-family:var(--f-display);font-size:15px;color:rgba(233,231,222,.36)}
+html[data-theme="chalk"] .day{border-radius:6px}
+html[data-theme="chalk"] .day .dn{font-family:var(--f-display);font-weight:400;font-size:25px}
+html[data-theme="chalk"] .day.today{overflow:visible}
+html[data-theme="chalk"] .day.today .dn{background:none;color:var(--accent);padding:0;margin:0;border-radius:0;position:relative}
+html[data-theme="chalk"] .day.today .dn::before{content:"";position:absolute;left:-11px;top:-10px;width:44px;height:44px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M33 7c13 1 22 10 21 23s-12 24-26 23S5 42 6 28 18 6 35 9' fill='none' stroke='%23F2D266' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+html[data-theme="chalk"] #board.z-far .day.today{box-shadow:inset 0 0 0 5px var(--accent)}
+html[data-theme="chalk"] #board.z-far .day.today.sel{box-shadow:inset 0 0 0 9px var(--accent)}
+html[data-theme="chalk"] #board.past-fill .day.past::before{background:rgba(233,231,222,.07)}
+html[data-theme="chalk"] .day.past .dn{opacity:.38}
+html[data-theme="chalk"] #board.past-cross .day.past::before{background:linear-gradient(to top right,transparent calc(50% - var(--pw,2px)),rgba(233,231,222,.5) calc(50% - var(--pw,2px)),rgba(233,231,222,.5) calc(50% + var(--pw,2px)),transparent calc(50% + var(--pw,2px)))}
+html[data-theme="chalk"] .day.grp{background-image:repeating-linear-gradient(-45deg,rgba(42,60,53,.8) 0 5px,transparent 5px 8px)!important}
+html[data-theme="chalk"] .day .dot{background:var(--ink)}
+html[data-theme="chalk"] .day .strip{background:rgba(233,231,222,.1)}
+html[data-theme="chalk"] .day .np{color:var(--ink-2)}
+html[data-theme="chalk"] .day.sel{box-shadow:inset 0 0 0 3px var(--accent)}
+html[data-theme="chalk"] .day.sel::after{background:rgba(242,210,102,.10)}
+html[data-theme="chalk"] #board.z-far .day.sel{box-shadow:inset 0 0 0 9px var(--accent)}
+html[data-theme="chalk"] .chip{background:transparent;color:var(--gf);border:0;border-bottom:3px solid var(--gf);border-radius:0;box-shadow:none;font-family:var(--f-display);font-size:15px;font-weight:400;padding:2px 2px 1px}
+html[data-theme="chalk"] .ynum{font-weight:400;font-size:190px;text-shadow:0 0 2px rgba(233,231,222,.35)}
+html[data-theme="chalk"] .ymeta{font-family:var(--f-display);font-size:34px}
+html[data-theme="chalk"] .addyear{border:3px dashed rgba(233,231,222,.22);background:transparent;color:rgba(233,231,222,.45);font-weight:400}
+html[data-theme="chalk"] .pill{background:var(--card);box-shadow:inset 0 0 0 1px rgba(233,231,222,.13),0 6px 20px rgba(0,0,0,.2)}
+html[data-theme="chalk"] .ib{font-weight:500}
+html[data-theme="chalk"] .ib.on{color:var(--on-accent)}
+html[data-theme="chalk"] #yearLabel{font-family:var(--f-display);font-weight:400;font-size:22px}
+html[data-theme="chalk"] #actionbar .bar{background:var(--ink);color:var(--ground)}
+html[data-theme="chalk"] #actionbar .bb{background:rgba(42,60,53,.1);color:var(--ground)}
+html[data-theme="chalk"] #actionbar .bb.pri{background:var(--ground);color:var(--ink)}
+html[data-theme="chalk"] #toast{background:var(--ink);color:var(--ground)}
+html[data-theme="chalk"] #nag .nag-b button.pri{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+html[data-theme="chalk"] .dv-back{background:var(--card);box-shadow:inset 0 0 0 1px rgba(233,231,222,.13)}
+html[data-theme="chalk"] .dv-date .dd{font-weight:400;font-size:24px}
+html[data-theme="chalk"] #tl{background:#283932;border-top:2px solid rgba(233,231,222,.13)}
+html[data-theme="chalk"] .hl{border-top:1px solid rgba(233,231,222,.13)}
+html[data-theme="chalk"] .ml{border-top:1px dashed rgba(233,231,222,.06)}
+html[data-theme="chalk"] .hlab{font-family:var(--f-display);font-size:14px;color:rgba(233,231,222,.55)}
+html[data-theme="chalk"] .hlab.mi{color:rgba(233,231,222,.3);font-size:12px}
+html[data-theme="chalk"] .gutl{background:rgba(233,231,222,.13)}
+html[data-theme="chalk"] #nowl{height:3px;border-radius:2px}
+html[data-theme="chalk"] .blk{border-radius:5px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+html[data-theme="chalk"] .blk.picked::after{color:var(--ground)}
+html[data-theme="chalk"] .dnote-h .pv{color:var(--ink-2)}
+html[data-theme="chalk"] .dnote-h .pv.ph{color:rgba(242,210,102,.6)}
+html[data-theme="chalk"] .dnote-h .lbl{font-family:var(--f-display);font-size:16px;letter-spacing:.02em;text-transform:none;font-weight:400}
+html[data-theme="chalk"] #dnText{color:var(--ink)}
+html[data-theme="chalk"] #dnText:focus{background:rgba(242,210,102,.06)}
+html[data-theme="chalk"] #zoomTag{background:var(--card)}
+html[data-theme="chalk"] .dv-bot{background:#283932;border-top:1px solid var(--line)}
+html[data-theme="chalk"] .dv-bot button{background:transparent;border-color:rgba(233,231,222,.22);color:var(--ink)}
+html[data-theme="chalk"] .dv-bot button.pri{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+html[data-theme="chalk"] #scrim{background:rgba(10,16,14,.5)}
+html[data-theme="chalk"] #sheet{background:var(--card);color:var(--ink)}
+html[data-theme="chalk"] .sh-title{font-family:var(--f-display);font-weight:400;font-size:30px}
+html[data-theme="chalk"] .grab{background:rgba(233,231,222,.2)}
+html[data-theme="chalk"] .sq,html[data-theme="chalk"] .btn,html[data-theme="chalk"] .opt,html[data-theme="chalk"] .gitem,html[data-theme="chalk"] .tplrow,html[data-theme="chalk"] .toggle,html[data-theme="chalk"] .stepper,html[data-theme="chalk"] .gd{background:rgba(233,231,222,.04);border-color:rgba(233,231,222,.15);color:var(--ink)}
+html[data-theme="chalk"] .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+html[data-theme="chalk"] .btn.danger{color:var(--danger)}
+html[data-theme="chalk"] .btn.danger.armed{background:var(--danger);border-color:var(--danger);color:var(--on-accent)}
+html[data-theme="chalk"] textarea,html[data-theme="chalk"] input[type=text],html[data-theme="chalk"] .timebox{background:rgba(0,0,0,.16);border-color:rgba(233,231,222,.15);color:var(--ink)}
+html[data-theme="chalk"] textarea:focus,html[data-theme="chalk"] input[type=text]:focus{background:rgba(0,0,0,.22)}
+html[data-theme="chalk"] .timebox input{color:var(--ink)}
+html[data-theme="chalk"] .seg{background:rgba(0,0,0,.18)}
+html[data-theme="chalk"] .seg button{color:var(--ink-2)}
+html[data-theme="chalk"] .seg button.on{background:rgba(233,231,222,.14);color:var(--ink);box-shadow:none}
+html[data-theme="chalk"] .toggle input{background:rgba(233,231,222,.2)}
+html[data-theme="chalk"] .toggle input:checked{background:var(--accent)}
+html[data-theme="chalk"] .toggle input::after{background:#F4F2EA}
+html[data-theme="chalk"] .choice{background:rgba(242,210,102,.12);color:var(--ink)}
+html[data-theme="chalk"] .cm{background:rgba(0,0,0,.14);border-color:var(--line)}
+html[data-theme="chalk"] .tbar{background:rgba(233,231,222,.1)}
+html[data-theme="chalk"] .sw.on,html[data-theme="chalk"] .bsw.on{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+html[data-theme="chalk"] .bsw,html[data-theme="chalk"] .sw{border-color:rgba(0,0,0,.2)}
+html[data-theme="chalk"] .gd .gi{background:rgba(242,210,102,.14)}
+html[data-theme="chalk"] #tour .tfoot button{background:transparent;border-color:rgba(233,231,222,.2);color:var(--ink)}
+html[data-theme="chalk"] #tour .tfoot button.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+html[data-theme="chalk"] #tour .tfoot button.skip{border:0;color:var(--muted)}
+html[data-theme="chalk"] #tour .ttitle{font-family:var(--f-display);font-weight:400;font-size:24px}
+html[data-theme="chalk"] #tour .tring{box-shadow:0 0 0 3px var(--accent),0 0 0 9999px rgba(10,16,14,.5)}
+html[data-theme="chalk"] #tour .tscrim{background:rgba(10,16,14,.5)}
+html[data-theme="chalk"] .ob .cl{fill:rgba(233,231,222,.07);stroke:rgba(233,231,222,.32)}
+html[data-theme="chalk"] .ob .cd{fill:#3A5048}
+html[data-theme="chalk"] .ob .ln{stroke:rgba(233,231,222,.16)}
+html[data-theme="chalk"] .ob .lb{fill:rgba(233,231,222,.35)}
+html[data-theme="chalk"] .ob .ff{fill:rgba(233,231,222,.22);stroke:rgba(233,231,222,.8)}
+html[data-theme="chalk"] .ob .rp{stroke:#F2D266}
+html[data-theme="chalk"] .ob .ac{fill:#A7CCEB}
+@keyframes ob-tcC{0%,29%{fill:rgba(233,231,222,.07)}32%,62%{fill:#F2D266}75%,100%{fill:rgba(233,231,222,.07)}}
+@keyframes ob-s1C{0%,26%{fill:rgba(233,231,222,.07)}28%,88%{fill:rgba(242,210,102,.4)}92%,100%{fill:rgba(233,231,222,.07)}}
+@keyframes ob-s2C{0%,40%{fill:rgba(233,231,222,.07)}42%,88%{fill:rgba(242,210,102,.4)}92%,100%{fill:rgba(233,231,222,.07)}}
+@keyframes ob-s3C{0%,54%{fill:rgba(233,231,222,.07)}56%,88%{fill:rgba(242,210,102,.4)}92%,100%{fill:rgba(233,231,222,.07)}}
+@keyframes ob-s4C{0%,68%{fill:rgba(233,231,222,.07)}70%,88%{fill:rgba(242,210,102,.4)}92%,100%{fill:rgba(233,231,222,.07)}}
+html[data-theme="chalk"] .ob .tc{animation-name:ob-tcC}
+html[data-theme="chalk"] .ob .s1{animation-name:ob-s1C}
+html[data-theme="chalk"] .ob .s2{animation-name:ob-s2C}
+html[data-theme="chalk"] .ob .s3{animation-name:ob-s3C}
+html[data-theme="chalk"] .ob .s4{animation-name:ob-s4C}
 </style>
 
 <div id="vp"><div id="board"></div></div>
@@ -458,7 +589,7 @@ let H12=LOC.time==='12'?true:LOC.time==='24'?false:(()=>{try{const o=new Intl.Da
 let MD=LOC.date==='md'?true:LOC.date==='dm'?false:['US','PH','CA','FM','MH','PW','GU','AS','VI','UM','PR'].includes(REGION);
 function setLoc(p){Object.assign(LOC,p);for(const k of Object.keys(LOC))if(LOC[k]==null)delete LOC[k];try{localStorage.setItem(LOC_KEY,JSON.stringify(LOC));}catch{}}
 const APP=LANG==='en'?'Doska':'Доска';
-const EN={"<b>Сохрани резервную копию.</b> Данные хранятся только в этом браузере, а копии не было больше недели.": "<b>Save a backup.</b> Your data lives only in this browser, and there hasn’t been a backup for over a week.","Предыдущий год": "Previous year","Следующий год": "Next year","Сохранение": "Save status","Локально": "Local","Группы": "Groups","Настройки": "Settings","Позже": "Later","Сохранить копию": "Save backup","Выделить": "Select","Отдалить": "Zoom out","Приблизить": "Zoom in","Год": "Year","Сегодня": "Today","Назад к доске": "Back to board","Доска": "Board","Предыдущий день": "Previous day","Следующий день": "Next day","Действия с днём": "Day actions","Заметка": "Note","Что важно в этот день…": "What matters on this day…","Нажми на свободное место, и появится блок на час": "Tap an empty spot to add a one-hour block","Шаблоны": "Templates","Очистить буфер": "Clear clipboard","Отмена": "Cancel","Копировать": "Copy","Графит": "Graphite","Песок": "Sand","Спектр": "Spectrum","нет дней": "no days","с {0} по {1}": "from {0} to {1}","Всё сохранено на этом устройстве": "Everything is saved on this device","Сохраняю…": "Saving…","Ошибка сохранения": "Save error","Не удалось сохранить. Освободи место на устройстве и сохрани резервную копию.": "Couldn’t save. Free up some space on the device and save a backup.","Шаблон": "Template","Группа": "Group","Все годы": "All years","Сдвинуть на год назад": "Shift back one year","Сдвинуть на год вперёд": "Shift forward one year","Добавить {0} год": "Add {0}","{0} дней": "{0} days","Неделя {0}": "Week {0}","№": "Wk","Дни группы «{0}»: <b>{1}</b>": "Days in “{0}”: <b>{1}</b>","Нажимай на дни, недели, месяцы": "Tap days, weeks, months","Готово": "Done","Выбрано <b>{0}</b>": "Selected <b>{0}</b>","Снять выделение": "Clear selection","Вставить блоки": "Paste blocks","В группу": "Add to group","Новая группа": "New group","Нажимай на дни, номера недель или названия месяцев": "Tap days, week numbers or month names","в {0}": "to {0}","Дни группы обновлены": "Group days updated","Закрыть": "Close","Название группы": "Group name","Цвет": "Color","Показать на доске": "Show on board","Изменить дни": "Edit days","Вставить шаблон": "Apply template","Вставить {0}": "Paste {0}","Комментарии": "Comments","Новый комментарий…": "New comment…","Добавить": "Add","Удалить группу": "Delete group","Пока нет комментариев. Напиши, что это за период и что в нём важно.": "No comments yet. Write what this period is about and what matters in it.","Удалить": "Delete","Все группы": "All groups","Групп пока нет": "No groups yet","Зажми день на доске и проведи пальцем, или нажми «Выделить» и отметь дни, недели или месяцы. Потом нажми «Новая группа».": "Press and hold a day on the board and drag, or tap “Select” and mark days, weeks or months. Then tap “New group”.","Авто": "Auto","Неделя начинается с": "Week starts on","Формат времени": "Time format","Прошедшие дни": "Past days","Закрашивать прошедшие дни": "Shade past days","Затемнить": "Dim","Зачеркнуть": "Cross out","Годы на доске": "Years on the board","Первый год": "First year","Год раньше": "Year earlier","Год позже": "Year later","Сколько лет": "Number of years","Убрать последний год": "Remove last year","Добавить год": "Add year","На доске: {0}. Можно до {1} лет. Заметки и группы убранных лет сохраняются.": "On the board: {0}. Up to {1} years. Notes and groups from removed years are kept.","Как расположить годы": "Year layout","Столбиком": "Column","В ряд": "Row","Блоки": "Blocks","Отмечать прошедшее полосками": "Stripe elapsed time","Данные": "Data","Всё хранится только на этом устройстве, в браузере. Сохраняй копию, чтобы не потерять данные и чтобы перенести их на другое устройство.": "Everything is stored only on this device, in the browser. Save a backup so you don’t lose your data and can move it to another device.","Сохранить резервную копию": "Save a backup","Последняя копия: {0}": "Last backup: {0}","Восстановить из копии": "Restore from backup","Файл .json, сохранённый раньше. Текущие данные будут заменены.": "A .json file you saved earlier. Current data will be replaced.","Экспорт": "Export","Экспорт заметок": "Export notes","Для Obsidian: заметки, расписание блоков и группы с комментариями": "For Obsidian: notes, block schedules and groups with comments","Выбрано: {0}": "Selected: {0}","Нажимай на блоки": "Tap blocks","Скопировано: {0}. Открой другой день и нажми «Вставить»": "Copied {0}. Open another day and tap “Paste”","Вставка блоков": "Paste blocks","Уже есть блоки в {0} из {1}.": "Blocks already exist on {0} of {1}.","Что сделать с ними?": "What should happen to them?","Добавить к ним": "Add to them","Пропустить эти дни": "Skip these days","Заменить": "Replace","Вставлено: {0} в {1}": "Pasted {0} into {1}","Все дни были заняты, ничего не вставлено": "All days were taken, nothing was pasted","Вставлено: {0}": "Pasted {0}","Буфер очищен": "Clipboard cleared","ещё не сохранялась": "none yet","сегодня": "today","вчера": "yesterday","{0} назад": "{0} ago","{0} с блоками": "{0} with blocks","Копия сохранена в «Загрузки»": "Backup saved to Downloads","Файл слишком большой для копии доски": "This file is too large to be a Doska backup","Это не файл копии доски": "This isn’t a Doska backup file","Не удалось прочитать файл": "Couldn’t read the file","Восстановление": "Restore","Заменить данные?": "Replace data?","В копии от {0}": "Backup from {0}","В копии": "In the backup","Сейчас на устройстве": "Now on this device","Текущие данные будут заменены копией. Если сомневаешься, сначала сохрани копию того, что есть сейчас.": "Current data will be replaced with the backup. If you’re not sure, save a backup of what you have now first.","Данные восстановлены": "Data restored","Доска года": "Doska","Без названия": "Untitled","## Расписание": "## Schedule","Расписание": "Schedule","доска-года": "doska","Группы:": "Groups:","Дни": "Days","группа": "group","доска-года/группа": "doska/group","Комментариев нет.": "No comments.","Дней нет.": "No days.","Экспорт от {0}. Заметок: {1}, дней с блоками: {2}, групп: {3}.": "Exported {0}. Notes: {1}, days with blocks: {2}, groups: {3}.","Групп нет.": "No groups.","заметки": "notes","Экспорт от {0}": "Exported {0}","Заметки в Obsidian": "Notes to Obsidian","Назад": "Back","Пока нечего выгружать: напиши заметку, добавь блоки или создай группу.": "Nothing to export yet: write a note, add blocks or create a group.","Папка для Obsidian (.zip)": "Folder for Obsidian (.zip)","Отдельный файл на каждый день с заметкой или блоками (2026-10-13.md, как ежедневные заметки) с разделом «Расписание», файл на каждую группу с комментариями и ссылками на её дни.": "A separate file for each day with a note or blocks (2026-10-13.md, like daily notes) with a “Schedule” section, plus a file for each group with its comments and links to its days.","Один файл (.md)": "Single file (.md)","Все дни по годам и месяцам: заметка и расписание, в конце группы с комментариями.": "All days by year and month: note and schedule, with groups and comments at the end.","Скопировать текстом": "Copy as text","Тот же Markdown, что в одном файле, в буфер обмена.": "The same Markdown as the single file, copied to the clipboard.","Распакуй архив внутрь папки своего хранилища (vault). В Obsidian появится папка «{0}» с подпапками «{1}» и «{2}».": "Unzip the archive into your vault folder. Obsidian will show a “{0}” folder with “{1}” and “{2}” subfolders.","Файл сохранён в «Загрузки».": "File saved to Downloads.","Не удалось сохранить файл. Нажми «Скопировать текстом» и вставь в Obsidian.": "Couldn’t save the file. Tap “Copy as text” and paste it into Obsidian.","Выдели текст и скопируй вручную.": "Select the text and copy it manually.","Скопировано. Вставь в новую заметку Obsidian.": "Copied. Paste it into a new Obsidian note.","Название": "Name","Например, Сессия": "E.g. Exams","Создать": "Create","Добавить {0} в группу": "Add {0} to a group","в дни «{0}»": "to the days of “{0}”","Точно удалить? Нажми ещё раз": "Delete for sure? Tap again","Группа удалена": "Group deleted","Точно?": "Sure?","Добавлено {0} в «{1}»": "Added {0} to “{1}”","Эти дни уже были в группе": "These days were already in the group","нед. {0}": "week {0}","Нет заметки. Нажми, чтобы написать": "No note. Tap to write one","{0} px на час · шаг {1} мин": "{0} px per hour · {1} min step","Новый блок": "New block","Блок": "Block","Название блока": "Block name","Начало": "Start","Конец": "End","Выполнено": "Completed","Выбрать несколько": "Select several","Сохранить": "Save","День": "Day","Блоков нет": "No blocks","Часть блока, через которую прошла красная линия, заштриховывается. Прошедшие дни целиком.": "The part of a block the red line has passed gets striped. Past days get striped entirely.","Выбрать блоки для копирования": "Select blocks to copy","Нажимай на блоки, потом «Копировать»": "Tap blocks, then “Copy”","Копировать все блоки дня": "Copy all blocks of the day","Сохранить день как шаблон": "Save day as a template","Откроется список шаблонов с полем для названия": "Opens the template list with a name field","Очистить этот день": "Clear this day","Шаблоны дня": "Day templates","Вставить в {0}": "Apply to {0}","tpl::Вставить {0}": "Apply {0}","{0} ч": "{0} h","tpl::Вставить": "Apply","Шаблонов пока нет. Открой день, разложи его по блокам и сохрани как шаблон.": "No templates yet. Open a day, lay it out in blocks and save it as a template.","Сохранить этот день как шаблон": "Save this day as a template","Название шаблона": "Template name","В этом дне нет блоков, сохранять в шаблон нечего.": "This day has no blocks, so there’s nothing to save as a template.","Шаблон «{0}» вставлен": "Template “{0}” applied","Шаблон «{0}» вставлен в {1}": "Template “{0}” applied to {1}","Проверь время начала и конца": "Check the start and end time","Блок удалён": "Block deleted","Удалить {0}? Нажми ещё раз": "Delete {0}? Tap again","День очищен. Шаблоны остались": "Day cleared. Templates are kept","Шаблон сохранён": "Template saved","В этом дне уже есть блоки.": "This day already has blocks.","Помощь": "Help","Как пользоваться": "How to use","Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия": "Gestures and features in brief: board, day, blocks, groups, backups","Показать подсказки снова": "Show the tips again","Те, что появляются при первом запуске": "The ones you saw on first launch","Жесты в дне: создать, перенести, растянуть, скопировать": "Day gestures: create, move, stretch, copy","Пропустить": "Skip","Дальше": "Next","Понятно": "Got it"};
+const EN={"<b>Сохрани резервную копию.</b> Данные хранятся только в этом браузере, а копии не было больше недели.": "<b>Save a backup.</b> Your data lives only in this browser, and there hasn’t been a backup for over a week.","Предыдущий год": "Previous year","Следующий год": "Next year","Сохранение": "Save status","Локально": "Local","Группы": "Groups","Настройки": "Settings","Позже": "Later","Сохранить копию": "Save backup","Выделить": "Select","Отдалить": "Zoom out","Приблизить": "Zoom in","Год": "Year","Сегодня": "Today","Назад к доске": "Back to board","Доска": "Board","Предыдущий день": "Previous day","Следующий день": "Next day","Действия с днём": "Day actions","Заметка": "Note","Что важно в этот день…": "What matters on this day…","Нажми на свободное место, и появится блок на час": "Tap an empty spot to add a one-hour block","Шаблоны": "Templates","Очистить буфер": "Clear clipboard","Отмена": "Cancel","Копировать": "Copy","Графит": "Graphite","Песок": "Sand","Спектр": "Spectrum","нет дней": "no days","с {0} по {1}": "from {0} to {1}","Всё сохранено на этом устройстве": "Everything is saved on this device","Сохраняю…": "Saving…","Ошибка сохранения": "Save error","Не удалось сохранить. Освободи место на устройстве и сохрани резервную копию.": "Couldn’t save. Free up some space on the device and save a backup.","Шаблон": "Template","Группа": "Group","Все годы": "All years","Сдвинуть на год назад": "Shift back one year","Сдвинуть на год вперёд": "Shift forward one year","Добавить {0} год": "Add {0}","{0} дней": "{0} days","Неделя {0}": "Week {0}","№": "Wk","Дни группы «{0}»: <b>{1}</b>": "Days in “{0}”: <b>{1}</b>","Нажимай на дни, недели, месяцы": "Tap days, weeks, months","Готово": "Done","Выбрано <b>{0}</b>": "Selected <b>{0}</b>","Снять выделение": "Clear selection","Вставить блоки": "Paste blocks","В группу": "Add to group","Новая группа": "New group","Нажимай на дни, номера недель или названия месяцев": "Tap days, week numbers or month names","в {0}": "to {0}","Дни группы обновлены": "Group days updated","Закрыть": "Close","Название группы": "Group name","Цвет": "Color","Показать на доске": "Show on board","Изменить дни": "Edit days","Вставить шаблон": "Apply template","Вставить {0}": "Paste {0}","Комментарии": "Comments","Новый комментарий…": "New comment…","Добавить": "Add","Удалить группу": "Delete group","Пока нет комментариев. Напиши, что это за период и что в нём важно.": "No comments yet. Write what this period is about and what matters in it.","Удалить": "Delete","Все группы": "All groups","Групп пока нет": "No groups yet","Зажми день на доске и проведи пальцем, или нажми «Выделить» и отметь дни, недели или месяцы. Потом нажми «Новая группа».": "Press and hold a day on the board and drag, or tap “Select” and mark days, weeks or months. Then tap “New group”.","Авто": "Auto","Неделя начинается с": "Week starts on","Формат времени": "Time format","Прошедшие дни": "Past days","Закрашивать прошедшие дни": "Shade past days","Затемнить": "Dim","Зачеркнуть": "Cross out","Годы на доске": "Years on the board","Первый год": "First year","Год раньше": "Year earlier","Год позже": "Year later","Сколько лет": "Number of years","Убрать последний год": "Remove last year","Добавить год": "Add year","На доске: {0}. Можно до {1} лет. Заметки и группы убранных лет сохраняются.": "On the board: {0}. Up to {1} years. Notes and groups from removed years are kept.","Как расположить годы": "Year layout","Столбиком": "Column","В ряд": "Row","Блоки": "Blocks","Отмечать прошедшее полосками": "Stripe elapsed time","Данные": "Data","Всё хранится только на этом устройстве, в браузере. Сохраняй копию, чтобы не потерять данные и чтобы перенести их на другое устройство.": "Everything is stored only on this device, in the browser. Save a backup so you don’t lose your data and can move it to another device.","Сохранить резервную копию": "Save a backup","Последняя копия: {0}": "Last backup: {0}","Восстановить из копии": "Restore from backup","Файл .json, сохранённый раньше. Текущие данные будут заменены.": "A .json file you saved earlier. Current data will be replaced.","Экспорт": "Export","Экспорт заметок": "Export notes","Для Obsidian: заметки, расписание блоков и группы с комментариями": "For Obsidian: notes, block schedules and groups with comments","Выбрано: {0}": "Selected: {0}","Нажимай на блоки": "Tap blocks","Скопировано: {0}. Открой другой день и нажми «Вставить»": "Copied {0}. Open another day and tap “Paste”","Вставка блоков": "Paste blocks","Уже есть блоки в {0} из {1}.": "Blocks already exist on {0} of {1}.","Что сделать с ними?": "What should happen to them?","Добавить к ним": "Add to them","Пропустить эти дни": "Skip these days","Заменить": "Replace","Вставлено: {0} в {1}": "Pasted {0} into {1}","Все дни были заняты, ничего не вставлено": "All days were taken, nothing was pasted","Вставлено: {0}": "Pasted {0}","Буфер очищен": "Clipboard cleared","ещё не сохранялась": "none yet","сегодня": "today","вчера": "yesterday","{0} назад": "{0} ago","{0} с блоками": "{0} with blocks","Копия сохранена в «Загрузки»": "Backup saved to Downloads","Файл слишком большой для копии доски": "This file is too large to be a Doska backup","Это не файл копии доски": "This isn’t a Doska backup file","Не удалось прочитать файл": "Couldn’t read the file","Восстановление": "Restore","Заменить данные?": "Replace data?","В копии от {0}": "Backup from {0}","В копии": "In the backup","Сейчас на устройстве": "Now on this device","Текущие данные будут заменены копией. Если сомневаешься, сначала сохрани копию того, что есть сейчас.": "Current data will be replaced with the backup. If you’re not sure, save a backup of what you have now first.","Данные восстановлены": "Data restored","Доска года": "Doska","Без названия": "Untitled","## Расписание": "## Schedule","Расписание": "Schedule","доска-года": "doska","Группы:": "Groups:","Дни": "Days","группа": "group","доска-года/группа": "doska/group","Комментариев нет.": "No comments.","Дней нет.": "No days.","Экспорт от {0}. Заметок: {1}, дней с блоками: {2}, групп: {3}.": "Exported {0}. Notes: {1}, days with blocks: {2}, groups: {3}.","Групп нет.": "No groups.","заметки": "notes","Экспорт от {0}": "Exported {0}","Заметки в Obsidian": "Notes to Obsidian","Назад": "Back","Пока нечего выгружать: напиши заметку, добавь блоки или создай группу.": "Nothing to export yet: write a note, add blocks or create a group.","Папка для Obsidian (.zip)": "Folder for Obsidian (.zip)","Отдельный файл на каждый день с заметкой или блоками (2026-10-13.md, как ежедневные заметки) с разделом «Расписание», файл на каждую группу с комментариями и ссылками на её дни.": "A separate file for each day with a note or blocks (2026-10-13.md, like daily notes) with a “Schedule” section, plus a file for each group with its comments and links to its days.","Один файл (.md)": "Single file (.md)","Все дни по годам и месяцам: заметка и расписание, в конце группы с комментариями.": "All days by year and month: note and schedule, with groups and comments at the end.","Скопировать текстом": "Copy as text","Тот же Markdown, что в одном файле, в буфер обмена.": "The same Markdown as the single file, copied to the clipboard.","Распакуй архив внутрь папки своего хранилища (vault). В Obsidian появится папка «{0}» с подпапками «{1}» и «{2}».": "Unzip the archive into your vault folder. Obsidian will show a “{0}” folder with “{1}” and “{2}” subfolders.","Файл сохранён в «Загрузки».": "File saved to Downloads.","Не удалось сохранить файл. Нажми «Скопировать текстом» и вставь в Obsidian.": "Couldn’t save the file. Tap “Copy as text” and paste it into Obsidian.","Выдели текст и скопируй вручную.": "Select the text and copy it manually.","Скопировано. Вставь в новую заметку Obsidian.": "Copied. Paste it into a new Obsidian note.","Название": "Name","Например, Сессия": "E.g. Exams","Создать": "Create","Добавить {0} в группу": "Add {0} to a group","в дни «{0}»": "to the days of “{0}”","Точно удалить? Нажми ещё раз": "Delete for sure? Tap again","Группа удалена": "Group deleted","Точно?": "Sure?","Добавлено {0} в «{1}»": "Added {0} to “{1}”","Эти дни уже были в группе": "These days were already in the group","нед. {0}": "week {0}","Нет заметки. Нажми, чтобы написать": "No note. Tap to write one","{0} px на час · шаг {1} мин": "{0} px per hour · {1} min step","Новый блок": "New block","Блок": "Block","Название блока": "Block name","Начало": "Start","Конец": "End","Выполнено": "Completed","Выбрать несколько": "Select several","Сохранить": "Save","День": "Day","Блоков нет": "No blocks","Часть блока, через которую прошла линия текущего времени, заштриховывается. Прошедшие дни — целиком.": "The part of a block the current-time line has passed gets striped. Past days get striped entirely.","Выбрать блоки для копирования": "Select blocks to copy","Нажимай на блоки, потом «Копировать»": "Tap blocks, then “Copy”","Копировать все блоки дня": "Copy all blocks of the day","Сохранить день как шаблон": "Save day as a template","Откроется список шаблонов с полем для названия": "Opens the template list with a name field","Очистить этот день": "Clear this day","Шаблоны дня": "Day templates","Вставить в {0}": "Apply to {0}","tpl::Вставить {0}": "Apply {0}","{0} ч": "{0} h","tpl::Вставить": "Apply","Шаблонов пока нет. Открой день, разложи его по блокам и сохрани как шаблон.": "No templates yet. Open a day, lay it out in blocks and save it as a template.","Сохранить этот день как шаблон": "Save this day as a template","Название шаблона": "Template name","В этом дне нет блоков, сохранять в шаблон нечего.": "This day has no blocks, so there’s nothing to save as a template.","Шаблон «{0}» вставлен": "Template “{0}” applied","Шаблон «{0}» вставлен в {1}": "Template “{0}” applied to {1}","Проверь время начала и конца": "Check the start and end time","Блок удалён": "Block deleted","Удалить {0}? Нажми ещё раз": "Delete {0}? Tap again","День очищен. Шаблоны остались": "Day cleared. Templates are kept","Шаблон сохранён": "Template saved","В этом дне уже есть блоки.": "This day already has blocks.","Помощь": "Help","Как пользоваться": "How to use","Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия": "Gestures and features in brief: board, day, blocks, groups, backups","Показать подсказки снова": "Show the tips again","Те, что появляются при первом запуске": "The ones you saw on first launch","Жесты в дне: создать, перенести, растянуть, скопировать": "Day gestures: create, move, stretch, copy","Пропустить": "Skip","Дальше": "Next","Понятно": "Got it","Мел": "Chalk","Классика": "Classic","Оформление": "Appearance","Свой цвет": "Custom color","Выбрать свой цвет": "Pick a custom color"};
 const DICT=LANG==='en'?EN:null;
 const I18N_MISS=new Set();window.__i18nMiss=I18N_MISS;
 function trRaw(k){if(!DICT)return k;const v=DICT[k];if(v!=null)return v;if(/[а-яё]/i.test(k)&&!I18N_MISS.has(k)){I18N_MISS.add(k);console.warn('[i18n] missing:',k);}return k;}
@@ -515,12 +646,14 @@ const BW=MX*2+3*CW+2*G, BH=TOP+4*CH+3*G+MX;
 const MIN_S=0.03,MAX_S=3;
 const YW=BW,YH=BH,ADD=240,MAX_YEARS=6;
 const DAY=1440,MINDUR=5,HOUR_MIN=38,HOUR_MAX=420,GUT=58;
+const THEME0=document.documentElement.dataset.theme==='classic'?'classic':'chalk';
 const PALETTES=[
+  {name:tr('Мел'),colors:['#F2D266','#EFA6B4','#F5B98A','#A8DCC0','#A7CCEB','#C9B8EE','#E6E3D8']},
   {name:tr('Графит'),colors:['#F2F3F5','#CFD2D6','#9CA1A8','#6B7079','#464B53','#25282E']},
   {name:tr('Песок'),colors:['#F6E8D3','#EBD4AC','#DBB77F','#C39355','#9C7340','#6B4E2C']},
   {name:tr('Спектр'),colors:['#FF5C5C','#FF9E3D','#FFD23F','#4FD06B','#3DA5F5','#6C63FF','#C46BFF']}
 ];
-const DEF_COLOR=PALETTES[2].colors[4];
+const DEF_COLOR=THEME0==='chalk'?'#A7CCEB':'#3DA5F5';
 
 /* ================= helpers ================= */
 const $=id=>document.getElementById(id);
@@ -753,7 +886,7 @@ function bgFor(ids){
 }
 function decorateCell(k){
   const cell=cells.get(k);if(!cell)return;
-  cell.style.background=bgFor(DG[k]);
+  cell.style.background=bgFor(DG[k]);cell.classList.toggle('grp',!!(DG[k]&&DG[k].length));
   const t=S.notes[k]||'';
   cell.classList.toggle('has-note',!!t);
   const np=cell.children[1];const p=t.slice(0,160);if(np.textContent!==p)np.textContent=p;
@@ -1045,6 +1178,7 @@ function openSettings(){
     <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
   <div class="sec"><h3>${tr('Помощь')}</h3><div class="olist"><button class="opt" data-a="openGuide"><b>${tr('Как пользоваться')}</b><span>${tr('Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия')}</span></button><button class="opt" data-a="replayTips"><b>${tr('Показать подсказки снова')}</b><span>${tr('Те, что появляются при первом запуске')}</span></button></div></div>
   <div class="sec"><h3>${LANG==='en'?'Language · Язык':'Язык · Language'}</h3><div class="seg" id="langSeg"><button data-lang="auto" class="${LANGS.includes(LOC.lang)?'':'on'}">${tr('Авто')}</button><button data-lang="ru" class="${LOC.lang==='ru'?'on':''}">Русский</button><button data-lang="en" class="${LOC.lang==='en'?'on':''}">English</button></div></div>
+  <div class="sec"><h3>${tr('Оформление')}</h3><div class="seg"><button data-th="chalk" class="${THEME==='chalk'?'on':''}">${tr('Мел')}</button><button data-th="classic" class="${THEME==='classic'?'on':''}">${tr('Классика')}</button></div></div>
   <div class="sec"><h3>${tr('Неделя начинается с')}</h3><div class="seg"><button data-wk="mon" class="${WEEK_SUN?'':'on'}">${WDFULL[0]}</button><button data-wk="sun" class="${WEEK_SUN?'on':''}">${WDFULL[6]}</button></div></div>
   <div class="sec"><h3>${tr('Формат времени')}</h3><div class="seg"><button data-tf="24" class="${H12?'':'on'}">13:30</button><button data-tf="12" class="${H12?'on':''}">1:30 PM</button></div></div>
   ${LANG==='en'?`<div class="sec"><h3>Date format</h3><div class="seg"><button data-df="md" class="${MD?'on':''}">November 30</button><button data-df="dm" class="${MD?'':'on'}">30 November</button></div></div>`:''}
@@ -1371,6 +1505,8 @@ $('sheet').addEventListener('click',e=>{
     const g=S.groups[sheetArg];if(!g)return;g.comments=g.comments.filter(c=>c.id!==del.dataset.del);saveGroup(sheetArg);renderComments();return;
   }
   if(handleDaySheetClick(t))return;
+  const th=t.closest('[data-th]');
+  if(th){if(th.dataset.th!==THEME)setTheme(th.dataset.th);return;}
   const lg=t.closest('[data-lang]');
   if(lg){const nv=LANGS.includes(lg.dataset.lang)?lg.dataset.lang:undefined;if(nv===LOC.lang)return;setLoc({lang:nv});if((nv||autoLang())===LANG){openSettings();return;}reloadSafe();return;}
   const wk=t.closest('[data-wk]');
@@ -1717,12 +1853,12 @@ function openBlock(id,isNew){
     <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
   <div class="sec"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}"></div>
   <div class="sec timerow"><div class="timebox"><label for="bStart">${tr('Начало')}</label><input id="bStart" type="time" step="60"></div><div class="timebox"><label for="bEnd">${tr('Конец')}</label><input id="bEnd" type="time" step="60"></div></div>
-  <div class="sec">${PALETTES.map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${p.colors.map(c=>`<button class="bsw${c===b.color?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name}"></button>`).join('')}</div></div>`).join('')}</div>
+  <div class="sec">${PALETTES.map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${p.colors.map(c=>`<button class="bsw${c===b.color?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name}"></button>`).join('')}</div></div>`).join('')}${customRowHTML(b.color)}</div>
   <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label></div>
   <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>
   <div class="sec row" style="justify-content:space-between"><button class="btn danger" data-a="blkDel">${tr('Удалить')}</button><button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button></div>`;
   openSheet('block',id,html);
-  $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);
+  $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);
   if(isNew)setTimeout(()=>{try{$('bName').focus();}catch{}},300);
 }
 function openDayMenu(){
@@ -1731,7 +1867,7 @@ function openDayMenu(){
   <div class="sh-head"><div class="t"><div class="eyebrow">${tr('День')}</div><div class="sh-title">${dayLabel(DV.key)}</div><div class="sh-meta">${n?`${n} ${plural(n,'блок','блока','блоков')}`:tr('Блоков нет')}</div></div>
     <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
   <div class="sec"><label class="toggle" for="autoStripe"><span>${tr('Отмечать прошедшее полосками')}</span><input type="checkbox" id="autoStripe"${S.cfg.autoStripe?' checked':''}></label>
-    <div class="sh-meta" style="margin-top:6px">${tr('Часть блока, через которую прошла красная линия, заштриховывается. Прошедшие дни целиком.')}</div></div>
+    <div class="sh-meta" style="margin-top:6px">${tr('Часть блока, через которую прошла линия текущего времени, заштриховывается. Прошедшие дни — целиком.')}</div></div>
   <div class="sec olist"><button class="opt" data-a="dayPick"${n?'':' disabled'}><b>${tr('Выбрать блоки для копирования')}</b><span>${tr('Нажимай на блоки, потом «Копировать»')}</span></button>
     <button class="opt" data-a="dayCopyAll"${n?'':' disabled'}><b>${tr('Копировать все блоки дня')}</b><span>${n?blocksWord(n):tr('Блоков нет')}</span></button></div>
   <div class="sec olist"><button class="opt" data-a="openTpls"${n?'':' disabled'}><b>${tr('Сохранить день как шаблон')}</b><span>${tr('Откроется список шаблонов с полем для названия')}</span></button></div>
@@ -1778,7 +1914,7 @@ function handleDayAction(act,a){
     if(en===0&&st>0)en=DAY;if(en<=st)en=st+MINDUR;
     b.title=$('bName').value.trim();
     b.start=clamp(st,0,DAY-MINDUR);b.dur=clamp(en-b.start,MINDUR,DAY-b.start);
-    const on=$('sheet').querySelector('.bsw.on');if(on){b.color=on.dataset.bc;lsSet('yearboard-color',b.color);}
+    const on=$('sheet').querySelector('.bsw.on');if(on){b.color=on.dataset.bc;lsSet('yearboard-color',b.color);pushRecent(b.color);}
     b.done=$('bDone').checked;
     persistDay(DV.key);renderBlocks();closeSheet();return true;
   }
@@ -1804,6 +1940,7 @@ function handleDayAction(act,a){
   return false;
 }
 function handleDaySheetClick(t){
+  if(t.closest('[data-cp]')){togglePicker();return true;}
   const bsw=t.closest('[data-bc]');
   if(bsw){$('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===bsw));return true;}
   const tu=t.closest('[data-tuse]');
@@ -1861,6 +1998,67 @@ let rT;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushAll();else{maybeNag();if(todayKey()!==builtToday){const v={...V};buildBoard();Object.assign(V,v);if(!DV.open)apply();}if(DV.open){renderDayHeader();renderBlocks();}}});
 window.addEventListener('pagehide',flushAll);
 
+
+/* ================= custom block color ================= */
+const RECENT_KEY='doska-recent-colors';
+const PRESET_COLORS=new Set(PALETTES.flatMap(p=>p.colors.map(c=>c.toUpperCase())));
+function recentColors(){try{const a=JSON.parse(lsGet(RECENT_KEY)||'[]');return Array.isArray(a)?a.filter(c=>/^#[0-9A-F]{6}$/i.test(c)).map(c=>c.toUpperCase()).slice(0,7):[];}catch{return [];}}
+function pushRecent(c){c=String(c).toUpperCase();if(PRESET_COLORS.has(c)||!/^#[0-9A-F]{6}$/.test(c))return;lsSet(RECENT_KEY,JSON.stringify([c,...recentColors().filter(x=>x!==c)].slice(0,7)));}
+function hsv2hex(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1));};return '#'+[f(5),f(3),f(1)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('').toUpperCase();}
+function hex2hsv(hex){const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+  if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360;}return {h,s:mx?d/mx:0,v:mx};}
+function customRowHTML(cur){
+  cur=String(cur||'').toUpperCase();const isPreset=PRESET_COLORS.has(cur);let rec=recentColors();
+  if(!isPreset&&/^#[0-9A-F]{6}$/.test(cur)&&!rec.includes(cur))rec=[cur,...rec].slice(0,7);
+  return `<div class="pal"><p>${tr('Свой цвет')}</p><div class="swatches" id="cpRow"><button class="bsw cpb" type="button" data-cp="1" aria-expanded="false" aria-label="${tr('Выбрать свой цвет')}"></button>${rec.map(c=>`<button class="bsw${!isPreset&&c===cur?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${c}"></button>`).join('')}</div>
+  <div class="cp" id="cp" hidden><div class="cp-sv" id="cpSv"><div class="cp-k" id="cpSvK"></div></div><div class="cp-h" id="cpH"><div class="cp-k" id="cpHK"></div></div>
+  <div class="cp-row"><span class="cp-prev" id="cpPrev"></span><input type="text" id="cpHex" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-label="HEX"></div></div></div>`;
+}
+let CP=null;
+function cpRender(apply){
+  if(!CP||!$('cp'))return;const hex=hsv2hex(CP.h,CP.s,CP.v);
+  $('cpSv').style.setProperty('--cph',`hsl(${CP.h.toFixed(1)},100%,50%)`);
+  const k=$('cpSvK');k.style.left=(CP.s*100)+'%';k.style.top=((1-CP.v)*100)+'%';k.style.background=hex;
+  const hk=$('cpHK');hk.style.left=(CP.h/360*100)+'%';hk.style.background=`hsl(${CP.h.toFixed(1)},100%,50%)`;
+  $('cpPrev').style.background=hex;if(document.activeElement!==$('cpHex'))$('cpHex').value=hex;
+  if(apply)selectCustom(hex);
+}
+function selectCustom(hex){
+  const row=$('cpRow');let sw=row.querySelector('.bsw.live');
+  if(!sw){sw=document.createElement('button');sw.type='button';sw.className='bsw live';row.querySelector('.cpb').after(sw);}
+  sw.style.background=hex;sw.dataset.bc=hex;sw.setAttribute('aria-label',hex);
+  $('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===sw));
+}
+function togglePicker(){
+  const p=$('cp');if(!p)return;const open=p.hidden;p.hidden=!open;
+  $('sheet').querySelector('.cpb').setAttribute('aria-expanded',String(open));
+  if(!open)return;
+  const on=$('sheet').querySelector('.bsw.on');CP=hex2hsv((on&&on.dataset.bc)||CP_START);cpRender(false);
+  requestAnimationFrame(()=>{try{p.scrollIntoView({block:'nearest',behavior:reduceMotion?'auto':'smooth'});}catch{}});
+}
+let CP_START='#A7CCEB';
+function cpDrag(el,fn){
+  el.addEventListener('pointerdown',e=>{
+    e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch{}
+    const mv=ev=>{const r=el.getBoundingClientRect();fn(clamp((ev.clientX-r.left)/r.width,0,1),clamp((ev.clientY-r.top)/r.height,0,1));cpRender(true);};
+    const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);};
+    mv(e);el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  });
+}
+function initPicker(cur){
+  CP_START=/^#[0-9a-fA-F]{6}$/.test(cur||'')?cur:'#A7CCEB';CP=null;if(!$('cp'))return;
+  cpDrag($('cpSv'),(x,y)=>{CP.s=x;CP.v=1-y;});
+  cpDrag($('cpH'),x=>{CP.h=Math.min(359.9,x*360);});
+  $('cpHex').addEventListener('input',e=>{let v=e.target.value.trim();if(v&&v[0]!=='#')v='#'+v;if(/^#[0-9a-fA-F]{6}$/.test(v)){CP=hex2hsv(v.toUpperCase());cpRender(true);}});
+  $('cpHex').addEventListener('blur',()=>cpRender(false));
+}
+/* ================= theme ================= */
+let THEME=THEME0;
+function setTheme(t){
+  THEME=t==='classic'?'classic':'chalk';lsSet('doska-theme',THEME);document.documentElement.dataset.theme=THEME;
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=THEME==='chalk'?'#2A3C35':'#F2F2EE';
+  openSettings();
+}
 /* ================= onboarding tips + guide ================= */
 const OB_ART=(()=>{
   const F=(cls,x,y)=>`<circle class="ff ${cls}" cx="${x}" cy="${y}" r="8"/>`;
@@ -1886,13 +2084,13 @@ const TOURS={
   board:{
     ru:[
       {art:'zoom',t:'Весь год на одной доске',p:'Двигай доску одним пальцем, приближай и отдаляй двумя. Кнопки внизу делают то же самое: «−», «+», «Год» и «Сегодня».',el:()=>$('zoomIn').parentElement},
-      {art:'tap',t:'Нажми на день',p:'Или приблизь его до упора. Внутри дня — блоки времени и заметка. Сегодняшний день отмечен синим.',el:()=>cells.get(todayKey()),go:()=>$('todayBtn').onclick()},
+      {art:'tap',t:'Нажми на день',p:'Или приблизь его до упора. Внутри дня — блоки времени и заметка. Сегодняшний день выделен.',el:()=>cells.get(todayKey()),go:()=>$('todayBtn').onclick()},
       {art:'select',t:'Собирай дни в группы',p:'Зажми день и проведи пальцем — выделятся несколько дней. Или нажми «Выделить». Из выделения получится группа с цветом и комментариями: сессия, каникулы, проект.',el:()=>$('selectBtn')},
       {art:'safe',t:'Данные только у тебя',p:'Всё хранится на этом устройстве, без аккаунта. Раз в неделю сохраняй резервную копию в настройках. Там же есть «Как пользоваться», если что-то забудешь.',el:()=>$('settingsBtn')}
     ],
     en:[
       {art:'zoom',t:'The whole year on one board',p:'Drag the board with one finger, zoom in and out with two. The buttons at the bottom do the same: “−”, “+”, “Year” and “Today”.',el:()=>$('zoomIn').parentElement},
-      {art:'tap',t:'Tap a day',p:'Or zoom all the way into it. Inside a day are time blocks and a note. Today is marked in blue.',el:()=>cells.get(todayKey()),go:()=>$('todayBtn').onclick()},
+      {art:'tap',t:'Tap a day',p:'Or zoom all the way into it. Inside a day are time blocks and a note. Today is highlighted.',el:()=>cells.get(todayKey()),go:()=>$('todayBtn').onclick()},
       {art:'select',t:'Gather days into groups',p:'Press and hold a day, then drag to select several days. Or tap “Select”. A selection becomes a group with a color and comments: exams, holidays, a project.',el:()=>$('selectBtn')},
       {art:'safe',t:'Your data stays with you',p:'Everything is stored on this device, no account needed. Save a backup in Settings once a week. That’s also where “How to use” lives if you forget something.',el:()=>$('settingsBtn')}
     ]
@@ -1973,7 +2171,7 @@ const GUIDE={
   ru:{intro:'Коротко о том, как всё устроено. Нажми на раздел, чтобы раскрыть его.',secs:[
     ['board','Доска года',['<b>Двигай</b> доску одним пальцем, <b>приближай и отдаляй</b> двумя. На компьютере: колёсико мыши, тачпад или Ctrl + колёсико.','«<b>Год</b>» показывает год целиком, «<b>Сегодня</b>» возвращает к текущему дню. Стрелки сверху листают годы.','Нажми на <b>название месяца</b>, чтобы приблизить его, на <b>номер года</b> — чтобы увидеть весь год.','Точка на дне — у него есть заметка, полоска — есть блоки.']],
     ['day','День',['<b>Нажми на день</b> или приблизь его до упора: откроются блоки времени и заметка.','<b>Свайп</b> влево или вправо — соседние дни. Стрелки сверху делают то же самое.','<b>Заметка</b> — жёлтая полоса сверху. Нажми на неё, чтобы написать.','Вернуться к доске: «<b>Доска</b>» слева вверху или щипок двумя пальцами на шкале.']],
-    ['block','Блоки времени',['<b>Нажми на свободное место</b> — появится блок на час.','<b>Нажми на блок</b>, чтобы поменять название, начало и конец, цвет или отметить «Выполнено».','<b>Зажми блок и веди</b>, чтобы перенести. <b>Тяни за полоски</b> в правом нижнем углу, чтобы поменять длину.','<b>Двумя пальцами</b> на шкале меняется масштаб часов. Красная линия — текущее время, прошедшее заштриховывается.']],
+    ['block','Блоки времени',['<b>Нажми на свободное место</b> — появится блок на час.','<b>Нажми на блок</b>, чтобы поменять название, начало и конец, цвет или отметить «Выполнено».','<b>Зажми блок и веди</b>, чтобы перенести. <b>Тяни за полоски</b> в правом нижнем углу, чтобы поменять длину.','<b>Двумя пальцами</b> на шкале меняется масштаб часов. Линия поперёк шкалы — текущее время, прошедшее заштриховывается.']],
     ['copy','Копирование и шаблоны',['<b>Один блок:</b> карточка блока → «Копировать». <b>Несколько:</b> «Выбрать несколько». <b>Весь день:</b> «⋯» → «Копировать все блоки дня».','Потом открой другой день и нажми «<b>Вставить</b>» внизу. Или выдели дни на доске и нажми «Вставить блоки» — сразу во все.','<b>Шаблон</b> — сохранённый день: «⋯» → «Сохранить день как шаблон». Вставить его можно кнопкой «Шаблоны» внизу дня или в выделенные дни на доске.','Если в дне уже есть блоки, приложение спросит: добавить к ним, пропустить или заменить.']],
     ['group','Группы дней',['<b>Зажми день и проведи</b> по доске — выделятся несколько дней. Или нажми «<b>Выделить</b>» и отмечай дни, номера недель и названия месяцев.','«<b>Новая группа</b>» — дай название и цвет: сессия, каникулы, проект. На доске группа видна цветной полосой.','В группе можно писать <b>комментарии</b>, менять её дни, вставлять в них шаблон или блоки.','Все группы открываются кнопкой «<b>Группы</b>» сверху.']],
     ['data','Данные и резервная копия',['Всё хранится <b>только на этом устройстве</b>: без аккаунта, работает без интернета.','Раз в неделю сохраняй <b>резервную копию</b>: Настройки → «Сохранить резервную копию». Файл появится в «Загрузках».','<b>На другое устройство:</b> перешли себе файл копии и на новом устройстве нажми «Восстановить из копии».','Если удалить приложение или очистить данные браузера, без копии всё пропадёт.','<b>Экспорт в Obsidian</b> — в настройках: заметки, расписание и группы в Markdown.']],
@@ -1983,7 +2181,7 @@ const GUIDE={
   en:{intro:'A quick look at how everything works. Tap a section to open it.',secs:[
     ['board','The year board',['<b>Drag</b> the board with one finger, <b>zoom in and out</b> with two. On a computer: mouse wheel, trackpad or Ctrl + wheel.','“<b>Year</b>” shows the whole year, “<b>Today</b>” brings you back to the current day. The arrows at the top switch years.','Tap a <b>month name</b> to zoom into it, or the <b>year number</b> to see the whole year.','A dot on a day means it has a note, a bar means it has blocks.']],
     ['day','A day',['<b>Tap a day</b> or zoom all the way into it to open its time blocks and note.','<b>Swipe</b> left or right for neighboring days. The arrows at the top do the same.','The <b>note</b> is the yellow strip at the top. Tap it to write.','Back to the board: “<b>Board</b>” in the top left, or pinch in on the timeline.']],
-    ['block','Time blocks',['<b>Tap an empty spot</b> to add a one-hour block.','<b>Tap a block</b> to change its name, start and end, color, or mark it “Completed”.','<b>Press and hold a block, then drag</b> to move it. <b>Pull the lines</b> in its bottom-right corner to change its length.','<b>Pinch with two fingers</b> on the timeline to change the hour scale. The red line is the current time; elapsed time gets striped.']],
+    ['block','Time blocks',['<b>Tap an empty spot</b> to add a one-hour block.','<b>Tap a block</b> to change its name, start and end, color, or mark it “Completed”.','<b>Press and hold a block, then drag</b> to move it. <b>Pull the lines</b> in its bottom-right corner to change its length.','<b>Pinch with two fingers</b> on the timeline to change the hour scale. The line across the timeline is the current time; elapsed time gets striped.']],
     ['copy','Copying and templates',['<b>One block:</b> its card → “Copy”. <b>Several:</b> “Select several”. <b>The whole day:</b> “⋯” → “Copy all blocks of the day”.','Then open another day and tap “<b>Paste</b>” at the bottom. Or select days on the board and tap “Paste blocks” to fill them all at once.','A <b>template</b> is a saved day: “⋯” → “Save day as a template”. Apply it with “Templates” at the bottom of a day, or to selected days on the board.','If a day already has blocks, the app asks whether to add to them, skip it or replace them.']],
     ['group','Groups of days',['<b>Press and hold a day, then drag</b> across the board to select several days. Or tap “<b>Select</b>” and mark days, week numbers and month names.','“<b>New group</b>” — give it a name and a color: exams, holidays, a project. The group shows up on the board as a colored bar.','A group can hold <b>comments</b>; you can change its days and apply a template or blocks to them.','All groups open with the “<b>Groups</b>” button at the top.']],
     ['data','Data and backups',['Everything is stored <b>only on this device</b>: no account, works offline.','Save a <b>backup</b> once a week: Settings → “Save a backup”. The file goes to Downloads.','<b>To another device:</b> send yourself the backup file and tap “Restore from backup” on the new device.','If you delete the app or clear the browser data, everything is gone unless you have a backup.','<b>Export to Obsidian</b> is in Settings: notes, schedules and groups as Markdown.']],

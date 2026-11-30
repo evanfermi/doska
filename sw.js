@@ -1,9 +1,9 @@
 /* Service worker: keeps the app working offline. Bump VERSION on every release. */
-const VERSION='doska-v4';
+const VERSION='doska-v5';
 const ASSETS=[
   './','./index.html','./manifest.webmanifest','./manifest.en.webmanifest',
   './icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png',
-  "./fonts/onest-cyrillic-400-normal.woff2",  "./fonts/onest-cyrillic-500-normal.woff2",  "./fonts/onest-cyrillic-600-normal.woff2",  "./fonts/onest-cyrillic-700-normal.woff2",  "./fonts/onest-latin-400-normal.woff2",  "./fonts/onest-latin-500-normal.woff2",  "./fonts/onest-latin-600-normal.woff2",  "./fonts/onest-latin-700-normal.woff2",  "./fonts/unbounded-cyrillic-500-normal.woff2",  "./fonts/unbounded-cyrillic-700-normal.woff2",  "./fonts/unbounded-latin-500-normal.woff2",  "./fonts/unbounded-latin-700-normal.woff2",
+  "./fonts/neucha-cyrillic-400-normal.woff2",  "./fonts/neucha-latin-400-normal.woff2",  "./fonts/onest-cyrillic-400-normal.woff2",  "./fonts/onest-cyrillic-500-normal.woff2",  "./fonts/onest-cyrillic-600-normal.woff2",  "./fonts/onest-cyrillic-700-normal.woff2",  "./fonts/onest-latin-400-normal.woff2",  "./fonts/onest-latin-500-normal.woff2",  "./fonts/onest-latin-600-normal.woff2",  "./fonts/onest-latin-700-normal.woff2",  "./fonts/unbounded-cyrillic-500-normal.woff2",  "./fonts/unbounded-cyrillic-700-normal.woff2",  "./fonts/unbounded-latin-500-normal.woff2",  "./fonts/unbounded-latin-700-normal.woff2",
 ];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VERSION).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
