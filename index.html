@@ -310,9 +310,9 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);ba
   </div>
 </div>
 
-<div id="hint" hidden><div class="card"><p><b>Нажми на день</b> или приближай его щипком, пока он не развернётся: там блоки времени и заметка. <b>Зажми день и проведи пальцем</b>, чтобы выделить несколько дней и собрать их в группу.</p><button id="hintClose" aria-label="Скрыть подсказку">✕</button></div></div>
+<div id="hint" hidden><div class="card"><p data-i18n-html><b>Нажми на день</b> или приближай его щипком, пока он не развернётся: там блоки времени и заметка. <b>Зажми день и проведи пальцем</b>, чтобы выделить несколько дней и собрать их в группу.</p><button id="hintClose" aria-label="Скрыть подсказку">✕</button></div></div>
 
-<div id="nag" hidden><div class="card" role="status"><p><b>Сохрани резервную копию.</b> Данные хранятся только в этом браузере, а копии не было больше недели.</p><div class="nag-b"><button type="button" id="nagLater">Позже</button><button type="button" class="pri" id="nagSave">Сохранить копию</button></div></div></div>
+<div id="nag" hidden><div class="card" role="status"><p data-i18n-html><b>Сохрани резервную копию.</b> Данные хранятся только в этом браузере, а копии не было больше недели.</p><div class="nag-b"><button type="button" id="nagLater">Позже</button><button type="button" class="pri" id="nagSave">Сохранить копию</button></div></div></div>
 
 <div id="actionbar" hidden></div>
 
@@ -348,12 +348,69 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);ba
 
 <script>
 (()=>{
+/* ================= i18n + regional formats ================= */
+const LOC_KEY='doska-locale',LANGS=['ru','en'];
+const LOC=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(LOC_KEY)||'null');}catch{}
+  if(!o||typeof o!=='object'){
+    let old=false;try{old=!!(localStorage.getItem('yearboard-cfg')||localStorage.getItem('yearboard-v1'));}catch{}
+    o=old?{lang:'ru',week:'mon',time:'24'}:{}; // existing installs keep the old look until changed in settings
+    try{localStorage.setItem(LOC_KEY,JSON.stringify(o));}catch{}
+  }
+  return o;})();
+const NAVL=(()=>{try{return (navigator.languages&&navigator.languages[0])||navigator.language||'en';}catch{return 'en';}})();
+const autoLang=()=>/^ru(-|_|$)/i.test(NAVL)?'ru':'en';
+const LANG=LANGS.includes(LOC.lang)?LOC.lang:autoLang();
+const REGION=(()=>{try{return (new Intl.Locale(NAVL).maximize().region||'').toUpperCase();}catch{const m=/[-_]([a-z]{2})(?:$|[-_])/i.exec(NAVL);return m?m[1].toUpperCase():'';}})();
+const SUN_REGIONS=['US','CA','MX','BR','JP','IL','PH','KR','TW','HK','MO','IN','ZA','SA','AR','CO','PE','VE','GT','HN','NI','PA','DO','PR','SV','PY','BO','EC','KE','TH','KH','LA','PK','BD','NP','ET','JM','TT','BS','BZ','ZW','GU','AS','VI','UM','MH','FM','PW','WS'];
+let WEEK_SUN=LOC.week==='sun'?true:LOC.week==='mon'?false:(()=>{try{const l=new Intl.Locale(NAVL);const w=typeof l.getWeekInfo==='function'?l.getWeekInfo():l.weekInfo;if(w&&w.firstDay)return w.firstDay===7;}catch{}return SUN_REGIONS.includes(REGION);})();
+let H12=LOC.time==='12'?true:LOC.time==='24'?false:(()=>{try{const o=new Intl.DateTimeFormat(NAVL,{hour:'numeric'}).resolvedOptions();return o.hourCycle?(o.hourCycle==='h11'||o.hourCycle==='h12'):!!o.hour12;}catch{return false;}})();
+let MD=LOC.date==='md'?true:LOC.date==='dm'?false:['US','PH','CA','FM','MH','PW','GU','AS','VI','UM','PR'].includes(REGION);
+function setLoc(p){Object.assign(LOC,p);for(const k of Object.keys(LOC))if(LOC[k]==null)delete LOC[k];try{localStorage.setItem(LOC_KEY,JSON.stringify(LOC));}catch{}}
+const APP=LANG==='en'?'Doska':'Доска';
+const EN={"<b>Нажми на день</b> или приближай его щипком, пока он не развернётся: там блоки времени и заметка. <b>Зажми день и проведи пальцем</b>, чтобы выделить несколько дней и собрать их в группу.": "<b>Tap a day</b> or pinch-zoom into it until it opens: that’s where the time blocks and the note are. <b>Press and hold a day, then drag</b> to select several days and gather them into a group.","<b>Сохрани резервную копию.</b> Данные хранятся только в этом браузере, а копии не было больше недели.": "<b>Save a backup.</b> Your data lives only in this browser, and there hasn’t been a backup for over a week.","Предыдущий год": "Previous year","Следующий год": "Next year","Сохранение": "Save status","Локально": "Local","Группы": "Groups","Настройки": "Settings","Скрыть подсказку": "Hide tip","Позже": "Later","Сохранить копию": "Save backup","Выделить": "Select","Отдалить": "Zoom out","Приблизить": "Zoom in","Год": "Year","Сегодня": "Today","Назад к доске": "Back to board","Доска": "Board","Предыдущий день": "Previous day","Следующий день": "Next day","Действия с днём": "Day actions","Заметка": "Note","Что важно в этот день…": "What matters on this day…","Нажми на свободное место, и появится блок на час": "Tap an empty spot to add a one-hour block","Шаблоны": "Templates","Очистить буфер": "Clear clipboard","Отмена": "Cancel","Копировать": "Copy","Графит": "Graphite","Песок": "Sand","Спектр": "Spectrum","нет дней": "no days","с {0} по {1}": "from {0} to {1}","Всё сохранено на этом устройстве": "Everything is saved on this device","Сохраняю…": "Saving…","Ошибка сохранения": "Save error","Не удалось сохранить. Освободи место на устройстве и сохрани резервную копию.": "Couldn’t save. Free up some space on the device and save a backup.","Шаблон": "Template","Группа": "Group","Все годы": "All years","Сдвинуть на год назад": "Shift back one year","Сдвинуть на год вперёд": "Shift forward one year","Добавить {0} год": "Add {0}","{0} дней": "{0} days","Неделя {0}": "Week {0}","№": "Wk","Дни группы «{0}»: <b>{1}</b>": "Days in “{0}”: <b>{1}</b>","Нажимай на дни, недели, месяцы": "Tap days, weeks, months","Готово": "Done","Выбрано <b>{0}</b>": "Selected <b>{0}</b>","Снять выделение": "Clear selection","Вставить блоки": "Paste blocks","В группу": "Add to group","Новая группа": "New group","Нажимай на дни, номера недель или названия месяцев": "Tap days, week numbers or month names","в {0}": "to {0}","Дни группы обновлены": "Group days updated","Закрыть": "Close","Название группы": "Group name","Цвет": "Color","Показать на доске": "Show on board","Изменить дни": "Edit days","Вставить шаблон": "Apply template","Вставить {0}": "Paste {0}","Комментарии": "Comments","Новый комментарий…": "New comment…","Добавить": "Add","Удалить группу": "Delete group","Пока нет комментариев. Напиши, что это за период и что в нём важно.": "No comments yet. Write what this period is about and what matters in it.","Удалить": "Delete","Все группы": "All groups","Групп пока нет": "No groups yet","Зажми день на доске и проведи пальцем, или нажми «Выделить» и отметь дни, недели или месяцы. Потом нажми «Новая группа».": "Press and hold a day on the board and drag, or tap “Select” and mark days, weeks or months. Then tap “New group”.","Авто": "Auto","Неделя начинается с": "Week starts on","Формат времени": "Time format","Прошедшие дни": "Past days","Закрашивать прошедшие дни": "Shade past days","Затемнить": "Dim","Зачеркнуть": "Cross out","Годы на доске": "Years on the board","Первый год": "First year","Год раньше": "Year earlier","Год позже": "Year later","Сколько лет": "Number of years","Убрать последний год": "Remove last year","Добавить год": "Add year","На доске: {0}. Можно до {1} лет. Заметки и группы убранных лет сохраняются.": "On the board: {0}. Up to {1} years. Notes and groups from removed years are kept.","Как расположить годы": "Year layout","Столбиком": "Column","В ряд": "Row","Блоки": "Blocks","Отмечать прошедшее полосками": "Stripe elapsed time","Данные": "Data","Всё хранится только на этом устройстве, в браузере. Сохраняй копию, чтобы не потерять данные и чтобы перенести их на другое устройство.": "Everything is stored only on this device, in the browser. Save a backup so you don’t lose your data and can move it to another device.","Сохранить резервную копию": "Save a backup","Последняя копия: {0}": "Last backup: {0}","Восстановить из копии": "Restore from backup","Файл .json, сохранённый раньше. Текущие данные будут заменены.": "A .json file you saved earlier. Current data will be replaced.","Экспорт": "Export","Экспорт заметок": "Export notes","Для Obsidian: заметки, расписание блоков и группы с комментариями": "For Obsidian: notes, block schedules and groups with comments","Выбрано: {0}": "Selected: {0}","Нажимай на блоки": "Tap blocks","Скопировано: {0}. Открой другой день и нажми «Вставить»": "Copied {0}. Open another day and tap “Paste”","Вставка блоков": "Paste blocks","Уже есть блоки в {0} из {1}.": "Blocks already exist on {0} of {1}.","Что сделать с ними?": "What should happen to them?","Добавить к ним": "Add to them","Пропустить эти дни": "Skip these days","Заменить": "Replace","Вставлено: {0} в {1}": "Pasted {0} into {1}","Все дни были заняты, ничего не вставлено": "All days were taken, nothing was pasted","Вставлено: {0}": "Pasted {0}","Буфер очищен": "Clipboard cleared","ещё не сохранялась": "none yet","сегодня": "today","вчера": "yesterday","{0} назад": "{0} ago","{0} с блоками": "{0} with blocks","Копия сохранена в «Загрузки»": "Backup saved to Downloads","Файл слишком большой для копии доски": "This file is too large to be a Doska backup","Это не файл копии доски": "This isn’t a Doska backup file","Не удалось прочитать файл": "Couldn’t read the file","Восстановление": "Restore","Заменить данные?": "Replace data?","В копии от {0}": "Backup from {0}","В копии": "In the backup","Сейчас на устройстве": "Now on this device","Текущие данные будут заменены копией. Если сомневаешься, сначала сохрани копию того, что есть сейчас.": "Current data will be replaced with the backup. If you’re not sure, save a backup of what you have now first.","Данные восстановлены": "Data restored","Доска года": "Doska","Без названия": "Untitled","## Расписание": "## Schedule","Расписание": "Schedule","доска-года": "doska","Группы:": "Groups:","Дни": "Days","группа": "group","доска-года/группа": "doska/group","Комментариев нет.": "No comments.","Дней нет.": "No days.","Экспорт от {0}. Заметок: {1}, дней с блоками: {2}, групп: {3}.": "Exported {0}. Notes: {1}, days with blocks: {2}, groups: {3}.","Групп нет.": "No groups.","заметки": "notes","Экспорт от {0}": "Exported {0}","Заметки в Obsidian": "Notes to Obsidian","Назад": "Back","Пока нечего выгружать: напиши заметку, добавь блоки или создай группу.": "Nothing to export yet: write a note, add blocks or create a group.","Папка для Obsidian (.zip)": "Folder for Obsidian (.zip)","Отдельный файл на каждый день с заметкой или блоками (2026-10-13.md, как ежедневные заметки) с разделом «Расписание», файл на каждую группу с комментариями и ссылками на её дни.": "A separate file for each day with a note or blocks (2026-10-13.md, like daily notes) with a “Schedule” section, plus a file for each group with its comments and links to its days.","Один файл (.md)": "Single file (.md)","Все дни по годам и месяцам: заметка и расписание, в конце группы с комментариями.": "All days by year and month: note and schedule, with groups and comments at the end.","Скопировать текстом": "Copy as text","Тот же Markdown, что в одном файле, в буфер обмена.": "The same Markdown as the single file, copied to the clipboard.","Распакуй архив внутрь папки своего хранилища (vault). В Obsidian появится папка «{0}» с подпапками «{1}» и «{2}».": "Unzip the archive into your vault folder. Obsidian will show a “{0}” folder with “{1}” and “{2}” subfolders.","Файл сохранён в «Загрузки».": "File saved to Downloads.","Не удалось сохранить файл. Нажми «Скопировать текстом» и вставь в Obsidian.": "Couldn’t save the file. Tap “Copy as text” and paste it into Obsidian.","Выдели текст и скопируй вручную.": "Select the text and copy it manually.","Скопировано. Вставь в новую заметку Obsidian.": "Copied. Paste it into a new Obsidian note.","Название": "Name","Например, Сессия": "E.g. Exams","Создать": "Create","Добавить {0} в группу": "Add {0} to a group","в дни «{0}»": "to the days of “{0}”","Точно удалить? Нажми ещё раз": "Delete for sure? Tap again","Группа удалена": "Group deleted","Точно?": "Sure?","Добавлено {0} в «{1}»": "Added {0} to “{1}”","Эти дни уже были в группе": "These days were already in the group","нед. {0}": "week {0}","Нет заметки. Нажми, чтобы написать": "No note. Tap to write one","{0} px на час · шаг {1} мин": "{0} px per hour · {1} min step","Новый блок": "New block","Блок": "Block","Название блока": "Block name","Начало": "Start","Конец": "End","Выполнено": "Completed","Выбрать несколько": "Select several","Сохранить": "Save","День": "Day","Блоков нет": "No blocks","Часть блока, через которую прошла красная линия, заштриховывается. Прошедшие дни целиком.": "The part of a block the red line has passed gets striped. Past days get striped entirely.","Выбрать блоки для копирования": "Select blocks to copy","Нажимай на блоки, потом «Копировать»": "Tap blocks, then “Copy”","Копировать все блоки дня": "Copy all blocks of the day","Сохранить день как шаблон": "Save day as a template","Откроется список шаблонов с полем для названия": "Opens the template list with a name field","Очистить этот день": "Clear this day","Шаблоны дня": "Day templates","Вставить в {0}": "Apply to {0}","tpl::Вставить {0}": "Apply {0}","{0} ч": "{0} h","tpl::Вставить": "Apply","Шаблонов пока нет. Открой день, разложи его по блокам и сохрани как шаблон.": "No templates yet. Open a day, lay it out in blocks and save it as a template.","Сохранить этот день как шаблон": "Save this day as a template","Название шаблона": "Template name","В этом дне нет блоков, сохранять в шаблон нечего.": "This day has no blocks, so there’s nothing to save as a template.","Шаблон «{0}» вставлен": "Template “{0}” applied","Шаблон «{0}» вставлен в {1}": "Template “{0}” applied to {1}","Проверь время начала и конца": "Check the start and end time","Блок удалён": "Block deleted","Удалить {0}? Нажми ещё раз": "Delete {0}? Tap again","День очищен. Шаблоны остались": "Day cleared. Templates are kept","Шаблон сохранён": "Template saved","В этом дне уже есть блоки.": "This day already has blocks."};
+const DICT=LANG==='en'?EN:null;
+const I18N_MISS=new Set();window.__i18nMiss=I18N_MISS;
+function trRaw(k){if(!DICT)return k;const v=DICT[k];if(v!=null)return v;if(/[а-яё]/i.test(k)&&!I18N_MISS.has(k)){I18N_MISS.add(k);console.warn('[i18n] missing:',k);}return k;}
+const trFill=(r,a)=>a.length?r.replace(/\{(\d)\}/g,(_,i)=>a[i]):r;
+function tr(s,...a){return trFill(trRaw(s),a);}
+function trc(ctx,s,...a){const ck=ctx+'::'+s;return trFill(DICT&&DICT[ck]!=null?DICT[ck]:trRaw(s),a);}
+const PL_EN={'день':['day','days'],'дне':['day','days'],'неделя':['week','weeks'],'группа':['group','groups'],'комментарий':['comment','comments'],'блок':['block','blocks'],'заметка':['note','notes'],'шаблон':['template','templates']};
+/* dates: "30 ноября" / "November 30" or "30 November" */
+const fDM=(d,m)=>LANG==='en'?(MD?`${MONTHS[m]} ${d}`:`${d} ${MONTHS[m]}`):`${d} ${MGEN[m]}`;
+const fDMs=(d,m)=>LANG==='en'&&MD?`${MSHORT[m]} ${d}`:`${d} ${MSHORT[m]}`;
+const fDMY=dt=>`${fDM(dt.getDate(),dt.getMonth())}${LANG==='en'&&MD?',':''} ${dt.getFullYear()}`;
+const wdName=(dt,lower)=>{const w=WDFULL[dow(dt)];return lower&&LANG!=='en'?w.toLowerCase():w;};
+/* week start: column of a date in the month grid, header order, week number of a row */
+const colOf=dt=>WEEK_SUN?dt.getDay():dow(dt);
+const wdOrder=()=>WEEK_SUN?[6,0,1,2,3,4,5]:[0,1,2,3,4,5,6];
+const weekNo=dt=>isoWeek(WEEK_SUN&&dt.getDay()===0?new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+1):dt);
+/* time display: 24h "14:30" or 12h "2:30 PM"; <input type=time> values always use hhmm() */
+function hm12(m){m=((Math.round(m)%DAY)+DAY)%DAY;const h=Math.floor(m/60);return {h:(h%12)||12,mi:pad(m%60),ap:h<12?'AM':'PM'};}
+function fmtHM(m){if(!H12)return hhmm(m);const t=hm12(m);return `${t.h}:${t.mi} ${t.ap}`;}
+function fmtRange(a,b){if(!H12)return hhmm(a)+' – '+hhmmE(b);const x=hm12(a),y=hm12(b);a=Math.round(a);b=Math.round(b);
+  return x.ap===y.ap&&b<DAY&&b-a<720?`${x.h}:${x.mi} – ${y.h}:${y.mi} ${y.ap}`:`${x.h}:${x.mi} ${x.ap} – ${y.h}:${y.mi} ${y.ap}`;}
+function fmtRangeMd(a,b){return H12?fmtRange(a,b):hhmm(a)+'–'+hhmmE(b);}
+function fmtLab(m,hour){if(!H12)return hhmm(m);const t=hm12(m);return hour?`${t.h} ${t.ap}`:`${t.h}:${t.mi}`;}
+/* static markup: translate text nodes, labels and [data-i18n-html] blocks once at boot */
+function i18nStatic(){
+  document.documentElement.lang=LANG;
+  if(!DICT)return;
+  document.title=APP;
+  const q=s=>document.querySelector(s);
+  if(q('link[rel="manifest"]'))q('link[rel="manifest"]').href='manifest.en.webmanifest';
+  if(q('meta[name="apple-mobile-web-app-title"]'))q('meta[name="apple-mobile-web-app-title"]').content=APP;
+  if(q('meta[name="description"]'))q('meta[name="description"]').content='The whole year on one board: notes, groups of days and time blocks. Your data stays on your device.';
+  document.body.querySelectorAll('[data-i18n-html]').forEach(e=>{e.innerHTML=trRaw(e.innerHTML.trim());});
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
+  for(const n of ns){const p=n.parentElement;if(!p||p.closest('script,style,[data-i18n-html]'))continue;const s=n.nodeValue,k=s.trim();if(k)n.nodeValue=s.replace(k,trRaw(k));}
+  document.body.querySelectorAll('[aria-label],[title],[placeholder]').forEach(e=>{for(const a of ['aria-label','title','placeholder']){const v=e.getAttribute(a);if(v)e.setAttribute(a,trRaw(v));}});
+}
 /* ================= constants ================= */
-const MONTHS=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-const MGEN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-const MSHORT=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
-const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-const WDFULL=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+const MONTHS=LANG==='en'?['January','February','March','April','May','June','July','August','September','October','November','December']:['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MGEN=LANG==='en'?MONTHS:['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MSHORT=LANG==='en'?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']:['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const WD=LANG==='en'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const WDFULL=LANG==='en'?['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']:['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
 const COLORS={
   yellow:{f:'#FFF0A0',i:'#6E5B00'}, orange:{f:'#FFD7AE',i:'#7A3E00'}, pink:{f:'#FFC9DD',i:'#8A1F4D'},
   violet:{f:'#DDD0FF',i:'#4B2A9A'}, blue:{f:'#C9DFFF',i:'#1D4C96'}, teal:{f:'#BFEDE2',i:'#0F5E4E'},
@@ -368,9 +425,9 @@ const MIN_S=0.03,MAX_S=3;
 const YW=BW,YH=BH,ADD=240,MAX_YEARS=6;
 const DAY=1440,MINDUR=5,HOUR_MIN=38,HOUR_MAX=420,GUT=58;
 const PALETTES=[
-  {name:'Графит',colors:['#F2F3F5','#CFD2D6','#9CA1A8','#6B7079','#464B53','#25282E']},
-  {name:'Песок',colors:['#F6E8D3','#EBD4AC','#DBB77F','#C39355','#9C7340','#6B4E2C']},
-  {name:'Спектр',colors:['#FF5C5C','#FF9E3D','#FFD23F','#4FD06B','#3DA5F5','#6C63FF','#C46BFF']}
+  {name:tr('Графит'),colors:['#F2F3F5','#CFD2D6','#9CA1A8','#6B7079','#464B53','#25282E']},
+  {name:tr('Песок'),colors:['#F6E8D3','#EBD4AC','#DBB77F','#C39355','#9C7340','#6B4E2C']},
+  {name:tr('Спектр'),colors:['#FF5C5C','#FF9E3D','#FFD23F','#4FD06B','#3DA5F5','#6C63FF','#C46BFF']}
 ];
 const DEF_COLOR=PALETTES[2].colors[4];
 
@@ -383,21 +440,21 @@ const parseKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,
 const dow=dt=>(dt.getDay()+6)%7;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function isoWeek(dt){const d=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate()));const day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);const ys=new Date(Date.UTC(d.getUTCFullYear(),0,1));return Math.ceil(((d-ys)/864e5+1)/7);}
-const plural=(n,a,b,c)=>{const m10=n%10,m100=n%100;if(m10===1&&m100!==11)return a;if(m10>=2&&m10<=4&&(m100<12||m100>14))return b;return c;};
+const plural=(n,a,b,c)=>{if(LANG==='en'&&PL_EN[a])return n===1?PL_EN[a][0]:PL_EN[a][1];const m10=n%10,m100=n%100;if(m10===1&&m100!==11)return a;if(m10>=2&&m10<=4&&(m100<12||m100>14))return b;return c;};
 const daysWord=n=>`${n} ${plural(n,'день','дня','дней')}`;
 const todayKey=()=>keyOfDate(new Date());
 function rangeKeys(a,b){if(a>b)[a,b]=[b,a];const out=[];const d=parseKey(a),end=parseKey(b);let guard=0;while(d<=end&&guard++<4000){out.push(keyOfDate(d));d.setDate(d.getDate()+1);}return out;}
-const shortDate=k=>{const d=parseKey(k);return `${d.getDate()} ${MSHORT[d.getMonth()]}`;};
+const shortDate=k=>{const d=parseKey(k);return fDMs(d.getDate(),d.getMonth());};
 function groupSpan(days){
-  if(!days.length) return 'нет дней';
+  if(!days.length) return tr('нет дней');
   const s=[...days].sort();const a=s[0],b=s[s.length-1];
   const contiguous=rangeKeys(a,b).length===s.length;
   const ya=a.slice(0,4),yb=b.slice(0,4);
   const fa=shortDate(a)+(ya!==yb?` ${ya}`:''),fb=shortDate(b)+(ya!==yb?` ${yb}`:'');
   if(s.length===1) return `${daysWord(1)} · ${fa}`;
-  return contiguous?`${daysWord(s.length)} · ${fa} – ${fb}`:`${daysWord(s.length)} · с ${fa} по ${fb}`;
+  return contiguous?`${daysWord(s.length)} · ${fa} – ${fb}`:`${daysWord(s.length)} · ${tr('с {0} по {1}',fa,fb)}`;
 }
-function fmtTime(ts){const d=new Date(ts);return `${d.getDate()} ${MSHORT[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+function fmtTime(ts){const d=new Date(ts);return `${fDMs(d.getDate(),d.getMonth())}${d.getFullYear()!==new Date().getFullYear()?(LANG==='en'&&MD?', ':' ')+d.getFullYear():''}, ${fmtHM(d.getHours()*60+d.getMinutes())}`;}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function colorOf(id){return COLORS[id]||COLORS.yellow;}
@@ -449,7 +506,7 @@ async function loadState(){
 }
 let cacheT=null,saveSeq=0;
 const noteTimers=new Map();
-function setSync(st){const el=$('sync');el.className='sync '+st;el.title=st==='ok'?'Всё сохранено на этом устройстве':st==='saving'?'Сохраняю…':st==='err'?'Ошибка сохранения':'Сохранение';}
+function setSync(st){const el=$('sync');el.className='sync '+st;el.title=st==='ok'?tr('Всё сохранено на этом устройстве'):st==='saving'?tr('Сохраняю…'):st==='err'?tr('Ошибка сохранения'):tr('Сохранение');}
 async function writeNow(){
   clearTimeout(cacheT);cacheT=null;
   const snap=snapshot(),seq=++saveSeq;
@@ -458,7 +515,7 @@ async function writeNow(){
   if(seq!==saveSeq)return;
   lastSavedAt=snap.savedAt;
   if(okDb||okLs){if(!noteTimers.size)setSync('ok');}
-  else{setSync('err');toast('Не удалось сохранить. Освободи место на устройстве и сохрани резервную копию.');}
+  else{setSync('err');toast(tr('Не удалось сохранить. Освободи место на устройстве и сохрани резервную копию.'));}
 }
 function saveCache(){setSync('saving');clearTimeout(cacheT);cacheT=setTimeout(writeNow,250);}
 function persist(){saveCache();}
@@ -484,12 +541,12 @@ function cleanBlocks(arr){
 }
 function cleanTemplate(v){
   if(!v||typeof v!=='object')return null;
-  return {name:typeof v.name==='string'&&v.name.trim()?v.name.slice(0,80):'Шаблон',
+  return {name:typeof v.name==='string'&&v.name.trim()?v.name.slice(0,80):tr('Шаблон'),
     blocks:cleanBlocks(v.blocks).map(b=>({title:b.title,start:b.start,dur:b.dur,color:b.color})),createdAt:Number(v.createdAt)||0};
 }
 function cleanGroup(v){
   if(!v||typeof v!=='object') return null;
-  return {name:typeof v.name==='string'?v.name:'Группа',color:COLORS[v.color]?v.color:'yellow',
+  return {name:typeof v.name==='string'?v.name:tr('Группа'),color:COLORS[v.color]?v.color:'yellow',
     days:Array.isArray(v.days)?v.days.filter(k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)):[],
     comments:Array.isArray(v.comments)?v.comments.filter(c=>c&&typeof c.text==='string').map(c=>({id:String(c.id||uid()),text:c.text,at:Number(c.at)||0})):[],
     createdAt:Number(v.createdAt)||0};
@@ -519,15 +576,15 @@ function buildBoard(){
   yearsOn().forEach((y,i)=>buildYear(y,blockOrigin(i)));
   if(n<MAX_YEARS){addBar('before',S.cfg.start-1);addBar('after',S.cfg.start+n);}
   $('yearLabel').textContent=n===1?String(S.cfg.start):`${S.cfg.start}–${S.cfg.start+n-1}`;
-  $('fitBtn').textContent=n===1?'Год':'Все годы';
-  $('prevYear').setAttribute('aria-label',n===1?'Предыдущий год':'Сдвинуть на год назад');
-  $('nextYear').setAttribute('aria-label',n===1?'Следующий год':'Сдвинуть на год вперёд');
+  $('fitBtn').textContent=n===1?tr('Год'):tr('Все годы');
+  $('prevYear').setAttribute('aria-label',n===1?tr('Предыдущий год'):tr('Сдвинуть на год назад'));
+  $('nextYear').setAttribute('aria-label',n===1?tr('Следующий год'):tr('Сдвинуть на год вперёд'));
   applyPast();decorate();
 }
 function addBar(dir,y){
   const row=S.cfg.layout==='row',n=S.cfg.count;
   const b=el('button','addyear'+(row?' v':''),`<span class="plus">+</span><span>${y}</span>`);
-  b.type='button';b.tabIndex=-1;b.dataset.add=dir;b.setAttribute('aria-label',`Добавить ${y} год`);
+  b.type='button';b.tabIndex=-1;b.dataset.add=dir;b.setAttribute('aria-label',tr('Добавить {0} год',y));
   if(row)b.style.cssText=`left:${dir==='before'?40:ADD+n*YW}px;top:${TOP}px;width:160px;height:${YH-TOP-MX}px`;
   else b.style.cssText=`left:${MX}px;top:${dir==='before'?40:ADD+n*YH}px;width:${YW-2*MX}px;height:160px`;
   board.appendChild(b);
@@ -535,7 +592,7 @@ function addBar(dir,y){
 function buildYear(y,o){
   const nDays=((new Date(y,11,31)-new Date(y,0,1))/864e5|0)+1;
   const nWeeks=isoWeek(new Date(y,11,28));
-  const head=el('div','yhead',`<div class="ynum">${y}</div><div class="ymeta">${nDays} дней · ${nWeeks} ${plural(nWeeks,'неделя','недели','недель')}</div>`);
+  const head=el('div','yhead',`<div class="ynum">${y}</div><div class="ymeta">${tr('{0} дней',nDays)} · ${nWeeks} ${plural(nWeeks,'неделя','недели','недель')}</div>`);
   head.dataset.y=y;head.style.left=(o.x+MX)+'px';head.style.top=(o.y+70)+'px';
   board.appendChild(head);
   const now=new Date(),tk=builtToday;
@@ -547,21 +604,21 @@ function buildYear(y,o){
     const dim=new Date(y,m+1,0).getDate();
     const title=el('div','mtitle',`<span class="mn">${MONTHS[m]}</span><span class="mc">${dim} ${plural(dim,'день','дня','дней')}</span>`);
     title.dataset.m=m;title.dataset.y=y;card.appendChild(title);
-    card.appendChild(el('div','wdrow','<span>№</span>'+WD.map((w,i)=>`<span${i===6?' class="sun"':''}>${w}</span>`).join('')));
+    card.appendChild(el('div','wdrow','<span>'+tr('№')+'</span>'+wdOrder().map(i=>`<span${i===6?' class="sun"':''}>${WD[i]}</span>`).join('')));
     const grid=el('div','mgrid');
-    const off=dow(new Date(y,m,1));
+    const off=colOf(new Date(y,m,1));
     const rowsSeen=new Set();
     for(let d=1;d<=dim;d++){
       const idx=off+d-1,r=Math.floor(idx/7),c=idx%7;
       const k=keyOf(y,m,d);
       if(!rowsSeen.has(r)){rowsSeen.add(r);
         const dt=new Date(y,m,d);const mon=new Date(y,m,d-c);
-        const wk=el('button','wk',String(isoWeek(dt)));wk.type='button';wk.tabIndex=-1;wk.dataset.week=keyOfDate(mon);
-        wk.style.gridArea=`${r+1} / 1`;wk.setAttribute('aria-label',`Неделя ${isoWeek(dt)}`);grid.appendChild(wk);
+        const wk=el('button','wk',String(weekNo(dt)));wk.type='button';wk.tabIndex=-1;wk.dataset.week=keyOfDate(mon);
+        wk.style.gridArea=`${r+1} / 1`;wk.setAttribute('aria-label',tr('Неделя {0}',weekNo(dt)));grid.appendChild(wk);
       }
       const cell=el('button','day');cell.type='button';cell.tabIndex=-1;cell.dataset.k=k;
       cell.style.gridArea=`${r+1} / ${c+2}`;
-      if(c>=5)cell.classList.add('we');if(c===6)cell.classList.add('sun');
+      {const w=dow(new Date(y,m,d));if(w>=5)cell.classList.add('we');if(w===6)cell.classList.add('sun');}
       if(k<tk)cell.classList.add('past');if(k===tk)cell.classList.add('today');
       cell.innerHTML=`<span class="dn">${d}</span><span class="np"></span><i class="dot"></i><i class="strip"></i>`;
       grid.appendChild(cell);cells.set(k,cell);
@@ -638,7 +695,7 @@ function decorate(){
     const a=el('div','anchor');a.style.left=(WKW+GAP+c*(CELL+GAP))+'px';a.style.top=(r*(CELL+GAP))+'px';
     const rowEl=el('div','chiprow');
     for(const id of firsts[k]){const g=S.groups[id],col=colorOf(g.color);
-      const ch=el('button','chip');ch.type='button';ch.tabIndex=-1;ch.dataset.g=id;ch.textContent=g.name||'Группа';
+      const ch=el('button','chip');ch.type='button';ch.tabIndex=-1;ch.dataset.g=id;ch.textContent=g.name||tr('Группа');
       ch.style.setProperty('--gf',col.f);ch.style.setProperty('--gi',col.i);rowEl.appendChild(ch);}
     a.appendChild(rowEl);L.grid.appendChild(a);
   }
@@ -800,17 +857,17 @@ function renderBar(){
   board.classList.toggle('selecting',selecting());
   if(S.editGroup&&S.groups[S.editGroup]){
     const g=S.groups[S.editGroup];bar.hidden=false;
-    bar.innerHTML=`<div class="bar"><div class="msg">Дни группы «${esc(g.name)}»: <b>${n}</b><br><span style="opacity:.7">Нажимай на дни, недели, месяцы</span></div><button class="bb" data-a="cancelEdit">Отмена</button><button class="bb pri" data-a="saveEdit">Готово</button></div>`;
+    bar.innerHTML=`<div class="bar"><div class="msg">${tr('Дни группы «{0}»: <b>{1}</b>',esc(g.name),n)}<br><span style="opacity:.7">${tr('Нажимай на дни, недели, месяцы')}</span></div><button class="bb" data-a="cancelEdit">${tr('Отмена')}</button><button class="bb pri" data-a="saveEdit">${tr('Готово')}</button></div>`;
     return;
   }
   if(n>0){
     bar.hidden=false;const hasG=Object.keys(S.groups).length>0;
-    bar.innerHTML=`<div class="bar"><div class="msg">Выбрано <b>${daysWord(n)}</b></div><button class="bb" data-a="clear" aria-label="Снять выделение">✕</button><button class="bb" data-a="selTpl">Шаблон</button>${CLIP?'<button class="bb" data-a="selPaste">Вставить блоки</button>':''}${hasG?'<button class="bb" data-a="addTo">В группу</button>':''}<button class="bb pri" data-a="newGroup">Новая группа</button></div>`;
+    bar.innerHTML=`<div class="bar"><div class="msg">${tr('Выбрано <b>{0}</b>',daysWord(n))}</div><button class="bb" data-a="clear" aria-label="${tr('Снять выделение')}">✕</button><button class="bb" data-a="selTpl">${tr('Шаблон')}</button>${CLIP?'<button class="bb" data-a="selPaste">'+tr('Вставить блоки')+'</button>':''}${hasG?'<button class="bb" data-a="addTo">'+tr('В группу')+'</button>':''}<button class="bb pri" data-a="newGroup">${tr('Новая группа')}</button></div>`;
     return;
   }
   if(S.mode==='select'){
     bar.hidden=false;
-    bar.innerHTML=`<div class="bar"><div class="msg">Нажимай на дни, номера недель или названия месяцев</div><button class="bb pri" data-a="exitSelect">Готово</button></div>`;
+    bar.innerHTML=`<div class="bar"><div class="msg">${tr('Нажимай на дни, номера недель или названия месяцев')}</div><button class="bb pri" data-a="exitSelect">${tr('Готово')}</button></div>`;
     return;
   }
   bar.hidden=true;bar.innerHTML='';
@@ -822,11 +879,11 @@ $('actionbar').addEventListener('click',e=>{
     case 'exitSelect':S.mode='normal';S.sel.clear();decorateSel();renderBar();break;
     case 'newGroup':openNewGroup();break;
     case 'addTo':openAddTo();break;
-    case 'selTpl':openTplPicker({keys:[...S.sel].sort(),label:`в ${daysWord(S.sel.size)}`,fromSel:true});break;
-    case 'selPaste':openPaste({keys:[...S.sel].sort(),label:`в ${daysWord(S.sel.size)}`,fromSel:true});break;
+    case 'selTpl':openTplPicker({keys:[...S.sel].sort(),label:tr('в {0}',daysWord(S.sel.size)),fromSel:true});break;
+    case 'selPaste':openPaste({keys:[...S.sel].sort(),label:tr('в {0}',daysWord(S.sel.size)),fromSel:true});break;
     case 'cancelEdit':S.editGroup=null;S.mode='normal';S.sel.clear();decorateSel();renderBar();break;
     case 'saveEdit':{const id=S.editGroup,g=S.groups[id];if(g){g.days=[...S.sel].sort();saveGroup(id);}
-      S.editGroup=null;S.mode='normal';S.sel.clear();decorate();renderBar();toast('Дни группы обновлены');break;}
+      S.editGroup=null;S.mode='normal';S.sel.clear();decorate();renderBar();toast(tr('Дни группы обновлены'));break;}
   }
 });
 $('selectBtn').onclick=()=>{
@@ -858,58 +915,64 @@ function openGroup(id){
   const g=S.groups[id];if(!g){closeSheet();return;}
   const html=`
   <div class="sh-head">
-    <div class="t"><div class="eyebrow">Группа</div></div>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button>
+    <div class="t"><div class="eyebrow">${tr('Группа')}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button>
   </div>
-  <input type="text" id="gName" class="nameInput" maxlength="60" aria-label="Название группы">
+  <input type="text" id="gName" class="nameInput" maxlength="60" aria-label="${tr('Название группы')}">
   <div class="sh-meta" style="margin-top:8px">${esc(groupSpan(g.days))}</div>
-  <div class="sec"><h3>Цвет</h3><div class="swatches">${COLOR_IDS.map(c=>`<button class="sw${c===g.color?' on':''}" style="--gf:${COLORS[c].f}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div></div>
-  <div class="sec row"><button class="btn" data-a="show">Показать на доске</button><button class="btn" data-a="editDays">Изменить дни</button><button class="btn" data-a="grpTpl">Вставить шаблон</button>${CLIP?`<button class="btn" data-a="grpPaste">Вставить ${blocksWord(CLIP.length)}</button>`:''}</div>
-  <div class="sec"><h3>Комментарии</h3><div class="comments" id="cList"></div>
-    <div style="margin-top:10px"><textarea id="cInput" rows="3" placeholder="Новый комментарий…"></textarea></div>
-    <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn pri" data-a="addComment" id="cAdd" disabled>Добавить</button></div></div>
-  <div class="sec row" style="justify-content:space-between"><button class="btn danger" data-a="delGroup" id="delG">Удалить группу</button></div>`;
+  <div class="sec"><h3>${tr('Цвет')}</h3><div class="swatches">${COLOR_IDS.map(c=>`<button class="sw${c===g.color?' on':''}" style="--gf:${COLORS[c].f}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div></div>
+  <div class="sec row"><button class="btn" data-a="show">${tr('Показать на доске')}</button><button class="btn" data-a="editDays">${tr('Изменить дни')}</button><button class="btn" data-a="grpTpl">${tr('Вставить шаблон')}</button>${CLIP?`<button class="btn" data-a="grpPaste">${tr('Вставить {0}',blocksWord(CLIP.length))}</button>`:''}</div>
+  <div class="sec"><h3>${tr('Комментарии')}</h3><div class="comments" id="cList"></div>
+    <div style="margin-top:10px"><textarea id="cInput" rows="3" placeholder="${tr('Новый комментарий…')}"></textarea></div>
+    <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn pri" data-a="addComment" id="cAdd" disabled>${tr('Добавить')}</button></div></div>
+  <div class="sec row" style="justify-content:space-between"><button class="btn danger" data-a="delGroup" id="delG">${tr('Удалить группу')}</button></div>`;
   openSheet('group',id,html);
   const n=$('gName');n.value=g.name;
-  n.addEventListener('change',()=>{const v=n.value.trim()||'Группа';g.name=v;saveGroup(id);decorate();});
+  n.addEventListener('change',()=>{const v=n.value.trim()||tr('Группа');g.name=v;saveGroup(id);decorate();});
   const ci=$('cInput');ci.addEventListener('input',()=>{$('cAdd').disabled=!ci.value.trim();});
   renderComments();
 }
 function renderComments(){
   const g=S.groups[sheetArg];const L=$('cList');if(!g||!L)return;
-  if(!g.comments.length){L.innerHTML='<div class="empty">Пока нет комментариев. Напиши, что это за период и что в нём важно.</div>';return;}
-  L.innerHTML=[...g.comments].sort((a,b)=>a.at-b.at).map(c=>`<div class="cm"><div class="ct">${esc(c.text)}<div class="cw">${fmtTime(c.at)}</div></div><button class="x" data-del="${esc(c.id)}">Удалить</button></div>`).join('');
+  if(!g.comments.length){L.innerHTML='<div class="empty">'+tr('Пока нет комментариев. Напиши, что это за период и что в нём важно.')+'</div>';return;}
+  L.innerHTML=[...g.comments].sort((a,b)=>a.at-b.at).map(c=>`<div class="cm"><div class="ct">${esc(c.text)}<div class="cw">${fmtTime(c.at)}</div></div><button class="x" data-del="${esc(c.id)}">${tr('Удалить')}</button></div>`).join('');
 }
 function openGroups(){
   const gs=Object.entries(S.groups).sort((a,b)=>{const fa=[...a[1].days].sort()[0]||'9',fb=[...b[1].days].sort()[0]||'9';return fa<fb?-1:fa>fb?1:0;});
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">Все группы</div><div class="sh-title">${gs.length?`${gs.length} ${plural(gs.length,'группа','группы','групп')}`:'Групп пока нет'}</div></div>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('Все группы')}</div><div class="sh-title">${gs.length?`${gs.length} ${plural(gs.length,'группа','группы','групп')}`:tr('Групп пока нет')}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
   <div class="sec">${gs.length?`<div class="glist">${gs.map(([id,g])=>`<button class="gitem" data-g="${id}"><span class="sw" style="${gStyle(id)}"></span><span class="gt"><div class="gn">${esc(g.name)}</div><div class="gm">${esc(groupSpan(g.days))}${g.comments.length?` · ${g.comments.length} ${plural(g.comments.length,'комментарий','комментария','комментариев')}`:''}</div></span></button>`).join('')}</div>`
-    :'<div class="empty">Зажми день на доске и проведи пальцем, или нажми «Выделить» и отметь дни, недели или месяцы. Потом нажми «Новая группа».</div>'}</div>`;
+    :'<div class="empty">'+tr('Зажми день на доске и проведи пальцем, или нажми «Выделить» и отметь дни, недели или месяцы. Потом нажми «Новая группа».')+'</div>'}</div>`;
   openSheet('groups',null,html);
 }
 const ICON_PLUS='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 const ICON_MINUS='<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
+async function reloadSafe(){for(const [k,t] of [...noteTimers]){clearTimeout(t);noteTimers.delete(k);}try{await writeNow();}catch{}location.reload();}
+function regionChanged(){const v={...V};buildBoard();Object.assign(V,v);if(DV.open)renderDay(false);else apply();openSettings();}
 function openSettings(){
   const c=S.cfg,last=c.start+c.count-1,keep=sheetKind==='settings'?$('sheet').scrollTop:0;
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">Доска</div><div class="sh-title">Настройки</div></div>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
-  <div class="sec"><h3>Прошедшие дни</h3>
-    <label class="toggle" for="pastOn"><span>Закрашивать прошедшие дни</span><input type="checkbox" id="pastOn"${c.pastOn?' checked':''}></label>
-    <div class="seg" id="pastSeg" style="margin-top:8px"${c.pastOn?'':' hidden'}><button data-ps="fill" class="${c.pastStyle==='fill'?'on':''}">Затемнить</button><button data-ps="cross" class="${c.pastStyle==='cross'?'on':''}">Зачеркнуть</button></div></div>
-  <div class="sec"><h3>Годы на доске</h3>
-    <div class="stepper"><span>Первый год<span class="sv">${c.start}</span></span><span class="sb"><button class="sq" data-a="startDec" aria-label="Год раньше">${ICON_L}</button><button class="sq" data-a="startInc" aria-label="Год позже">${ICON_R}</button></span></div>
-    <div class="stepper" style="margin-top:8px"><span>Сколько лет<span class="sv">${c.count}</span></span><span class="sb"><button class="sq" data-a="cntDec" aria-label="Убрать последний год"${c.count<=1?' disabled':''}>${ICON_MINUS}</button><button class="sq" data-a="cntInc" aria-label="Добавить год"${c.count>=MAX_YEARS?' disabled':''}>${ICON_PLUS}</button></span></div>
-    <div class="sh-meta" style="margin-top:8px">На доске: ${c.count===1?c.start:`${c.start}–${last}`}. Можно до ${MAX_YEARS} лет. Заметки и группы убранных лет сохраняются.</div></div>
-  <div class="sec"><h3>Как расположить годы</h3><div class="seg"><button data-lay="col" class="${c.layout==='col'?'on':''}">Столбиком</button><button data-lay="row" class="${c.layout==='row'?'on':''}">В ряд</button></div></div>
-  <div class="sec"><h3>Блоки</h3><label class="toggle" for="autoStripe"><span>Отмечать прошедшее полосками</span><input type="checkbox" id="autoStripe"${c.autoStripe?' checked':''}></label></div>
-  <div class="sec"><h3>Данные</h3>
-    <div class="sh-meta" style="margin-bottom:10px">Всё хранится только на этом устройстве, в браузере. Сохраняй копию, чтобы не потерять данные и чтобы перенести их на другое устройство.</div>
-    <div class="olist"><button class="opt" data-a="backupSave"><b>Сохранить резервную копию</b><span>Последняя копия: ${agoText(+lsGet('doska-last-backup')||0)}</span></button>
-    <button class="opt" data-a="backupLoad"><b>Восстановить из копии</b><span>Файл .json, сохранённый раньше. Текущие данные будут заменены.</span></button></div></div>
-  <div class="sec"><h3>Экспорт</h3><button class="opt" data-a="openExport"><b>Экспорт заметок</b><span>Для Obsidian: заметки, расписание блоков и группы с комментариями</span></button></div>`;
+  <div class="sh-head"><div class="t"><div class="eyebrow">${APP}</div><div class="sh-title">${tr('Настройки')}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="sec"><h3>${LANG==='en'?'Language · Язык':'Язык · Language'}</h3><div class="seg" id="langSeg"><button data-lang="auto" class="${LANGS.includes(LOC.lang)?'':'on'}">${tr('Авто')}</button><button data-lang="ru" class="${LOC.lang==='ru'?'on':''}">Русский</button><button data-lang="en" class="${LOC.lang==='en'?'on':''}">English</button></div></div>
+  <div class="sec"><h3>${tr('Неделя начинается с')}</h3><div class="seg"><button data-wk="mon" class="${WEEK_SUN?'':'on'}">${WDFULL[0]}</button><button data-wk="sun" class="${WEEK_SUN?'on':''}">${WDFULL[6]}</button></div></div>
+  <div class="sec"><h3>${tr('Формат времени')}</h3><div class="seg"><button data-tf="24" class="${H12?'':'on'}">13:30</button><button data-tf="12" class="${H12?'on':''}">1:30 PM</button></div></div>
+  ${LANG==='en'?`<div class="sec"><h3>Date format</h3><div class="seg"><button data-df="md" class="${MD?'on':''}">November 30</button><button data-df="dm" class="${MD?'':'on'}">30 November</button></div></div>`:''}
+  <div class="sec"><h3>${tr('Прошедшие дни')}</h3>
+    <label class="toggle" for="pastOn"><span>${tr('Закрашивать прошедшие дни')}</span><input type="checkbox" id="pastOn"${c.pastOn?' checked':''}></label>
+    <div class="seg" id="pastSeg" style="margin-top:8px"${c.pastOn?'':' hidden'}><button data-ps="fill" class="${c.pastStyle==='fill'?'on':''}">${tr('Затемнить')}</button><button data-ps="cross" class="${c.pastStyle==='cross'?'on':''}">${tr('Зачеркнуть')}</button></div></div>
+  <div class="sec"><h3>${tr('Годы на доске')}</h3>
+    <div class="stepper"><span>${tr('Первый год')}<span class="sv">${c.start}</span></span><span class="sb"><button class="sq" data-a="startDec" aria-label="${tr('Год раньше')}">${ICON_L}</button><button class="sq" data-a="startInc" aria-label="${tr('Год позже')}">${ICON_R}</button></span></div>
+    <div class="stepper" style="margin-top:8px"><span>${tr('Сколько лет')}<span class="sv">${c.count}</span></span><span class="sb"><button class="sq" data-a="cntDec" aria-label="${tr('Убрать последний год')}"${c.count<=1?' disabled':''}>${ICON_MINUS}</button><button class="sq" data-a="cntInc" aria-label="${tr('Добавить год')}"${c.count>=MAX_YEARS?' disabled':''}>${ICON_PLUS}</button></span></div>
+    <div class="sh-meta" style="margin-top:8px">${tr('На доске: {0}. Можно до {1} лет. Заметки и группы убранных лет сохраняются.',c.count===1?c.start:`${c.start}–${last}`,MAX_YEARS)}</div></div>
+  <div class="sec"><h3>${tr('Как расположить годы')}</h3><div class="seg"><button data-lay="col" class="${c.layout==='col'?'on':''}">${tr('Столбиком')}</button><button data-lay="row" class="${c.layout==='row'?'on':''}">${tr('В ряд')}</button></div></div>
+  <div class="sec"><h3>${tr('Блоки')}</h3><label class="toggle" for="autoStripe"><span>${tr('Отмечать прошедшее полосками')}</span><input type="checkbox" id="autoStripe"${c.autoStripe?' checked':''}></label></div>
+  <div class="sec"><h3>${tr('Данные')}</h3>
+    <div class="sh-meta" style="margin-bottom:10px">${tr('Всё хранится только на этом устройстве, в браузере. Сохраняй копию, чтобы не потерять данные и чтобы перенести их на другое устройство.')}</div>
+    <div class="olist"><button class="opt" data-a="backupSave"><b>${tr('Сохранить резервную копию')}</b><span>${tr('Последняя копия: {0}',agoText(+lsGet('doska-last-backup')||0))}</span></button>
+    <button class="opt" data-a="backupLoad"><b>${tr('Восстановить из копии')}</b><span>${tr('Файл .json, сохранённый раньше. Текущие данные будут заменены.')}</span></button></div></div>
+  <div class="sec"><h3>${tr('Экспорт')}</h3><button class="opt" data-a="openExport"><b>${tr('Экспорт заметок')}</b><span>${tr('Для Obsidian: заметки, расписание блоков и группы с комментариями')}</span></button></div>`;
   openSheet('settings',null,html);$('sheet').scrollTop=keep;
 }
 /* ================= block clipboard ================= */
@@ -924,8 +987,8 @@ function setClip(list){
 function updateDvBars(){
   const pick=!!DV.pick;
   $('dvPick').hidden=!pick;$('dvPaste').hidden=pick||!CLIP;$('dvBot').hidden=pick||!!CLIP;
-  if(pick){const n=DV.pick.size;$('dvPickMsg').textContent=n?`Выбрано: ${blocksWord(n)}`:'Нажимай на блоки';$('dvPickCopy').disabled=!n;}
-  if(CLIP)$('dvPasteBtn').textContent=`Вставить ${blocksWord(CLIP.length)}`;
+  if(pick){const n=DV.pick.size;$('dvPickMsg').textContent=n?tr('Выбрано: {0}',blocksWord(n)):tr('Нажимай на блоки');$('dvPickCopy').disabled=!n;}
+  if(CLIP)$('dvPasteBtn').textContent=tr('Вставить {0}',blocksWord(CLIP.length));
 }
 function startPick(id){DV.pick=new Set(id?[id]:[]);closeSheet();renderBlocks();updateDvBars();}
 function endPick(){DV.pick=null;renderBlocks();updateDvBars();}
@@ -934,7 +997,7 @@ function tapBlock(id){
     const el=tlc.querySelector(`.blk[data-id="${id}"]`);if(el)el.classList.toggle('picked',DV.pick.has(id));updateDvBars();buzz(6);return;}
   openBlock(id);
 }
-function copyBlocks(list){if(!list.length)return;setClip(list);toast(`Скопировано: ${blocksWord(list.length)}. Открой другой день и нажми «Вставить»`);}
+function copyBlocks(list){if(!list.length)return;setClip(list);toast(tr('Скопировано: {0}. Открой другой день и нажми «Вставить»',blocksWord(list.length)));}
 function insertBlocks(keys,mode){
   let n=0;
   for(const k of keys){
@@ -950,10 +1013,10 @@ function openPaste(arg){
   const keys=arg.keys,busy=keys.filter(k=>dayBlocks(k).length);
   if(!busy.length){pasteApply(arg,'add');return;}
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">Вставка блоков</div><div class="sh-title">${blocksWord(CLIP.length)} ${esc(arg.label||'')}</div><div class="sh-meta">${daysWord(keys.length)}</div></div>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
-  <div class="sec"><div class="choice"><b>Уже есть блоки в ${busy.length} ${plural(busy.length,'дне','днях','днях')} из ${keys.length}.</b> Что сделать с ними?
-    <div class="row"><button class="btn" data-papply="add">Добавить к ним</button><button class="btn" data-papply="skip">Пропустить эти дни</button><button class="btn danger" data-papply="replace">Заменить</button></div></div></div>`;
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('Вставка блоков')}</div><div class="sh-title">${blocksWord(CLIP.length)} ${esc(arg.label||'')}</div><div class="sh-meta">${daysWord(keys.length)}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="sec"><div class="choice"><b>${tr('Уже есть блоки в {0} из {1}.',`${busy.length} ${plural(busy.length,'дне','днях','днях')}`,keys.length)}</b> ${tr('Что сделать с ними?')}
+    <div class="row"><button class="btn" data-papply="add">${tr('Добавить к ним')}</button><button class="btn" data-papply="skip">${tr('Пропустить эти дни')}</button><button class="btn danger" data-papply="replace">${tr('Заменить')}</button></div></div></div>`;
   openSheet('paste',arg,html);
 }
 function pasteApply(arg,mode){
@@ -961,12 +1024,12 @@ function pasteApply(arg,mode){
   if(DV.open)renderBlocks();decorate();
   if(arg.fromSel){S.sel.clear();S.mode='normal';decorateSel();renderBar();}
   if(sheetKind)closeSheet();buzz(12);
-  toast(n?`Вставлено: ${blocksWord(CLIP.length)} в ${daysWord(n)}`:'Все дни были заняты, ничего не вставлено');
+  toast(n?tr('Вставлено: {0} в {1}',blocksWord(CLIP.length),daysWord(n)):tr('Все дни были заняты, ничего не вставлено'));
 }
 $('dvPickCancel').onclick=endPick;
 $('dvPickCopy').onclick=()=>{const ids=DV.pick;if(!ids||!ids.size)return;const list=dayBlocks(DV.key).filter(b=>ids.has(b.id));endPick();copyBlocks(list);};
-$('dvPasteBtn').onclick=()=>{if(!CLIP||!DV.open)return;const k=DV.key;insertBlocks([k],'add');renderBlocks();decorateCell(k);buzz(12);toast(`Вставлено: ${blocksWord(CLIP.length)}`);};
-$('dvPasteX').onclick=()=>{setClip(null);toast('Буфер очищен');};
+$('dvPasteBtn').onclick=()=>{if(!CLIP||!DV.open)return;const k=DV.key;insertBlocks([k],'add');renderBlocks();decorateCell(k);buzz(12);toast(tr('Вставлено: {0}',blocksWord(CLIP.length)));};
+$('dvPasteX').onclick=()=>{setClip(null);toast(tr('Буфер очищен'));};
 
 /* ================= backup ================= */
 const DAYMS=864e5;
@@ -975,42 +1038,42 @@ function downloadBlob(name,blob){
   a.href=url;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
-function agoText(ts){if(!ts)return 'ещё не сохранялась';const d=Math.floor((Date.now()-ts)/DAYMS);
-  return d<=0?'сегодня':d===1?'вчера':`${d} ${plural(d,'день','дня','дней')} назад`;}
+function agoText(ts){if(!ts)return tr('ещё не сохранялась');const d=Math.floor((Date.now()-ts)/DAYMS);
+  return d<=0?tr('сегодня'):d===1?tr('вчера'):tr('{0} назад',`${d} ${plural(d,'день','дня','дней')}`);}
 function countsText(d){const n=Object.keys(d.notes).length,b=Object.keys(d.days).length,g=Object.keys(d.groups).length,t=Object.keys(d.templates).length;
-  return `${n} ${plural(n,'заметка','заметки','заметок')} · ${b} ${plural(b,'день','дня','дней')} с блоками · ${g} ${plural(g,'группа','группы','групп')} · ${t} ${plural(t,'шаблон','шаблона','шаблонов')}`;}
+  return `${n} ${plural(n,'заметка','заметки','заметок')} · ${tr('{0} с блоками',`${b} ${plural(b,'день','дня','дней')}`)} · ${g} ${plural(g,'группа','группы','групп')} · ${t} ${plural(t,'шаблон','шаблона','шаблонов')}`;}
 function backupSave(){
   for(const [k,t] of [...noteTimers]){clearTimeout(t);noteTimers.delete(k);}
   const s=snapshot();
   const file={app:'doska',format:1,exportedAt:new Date().toISOString(),data:{notes:s.notes,groups:s.groups,days:s.days,templates:s.templates,cfg:s.cfg}};
   downloadBlob(`doska-backup-${todayKey()}.json`,new Blob([JSON.stringify(file)],{type:'application/json'}));
   lsSet('doska-last-backup',String(Date.now()));$('nag').hidden=true;writeNow();
-  toast('Копия сохранена в «Загрузки»');
+  toast(tr('Копия сохранена в «Загрузки»'));
   if(sheetKind==='settings')openSettings();
 }
 let pendingImport=null;
 function backupLoad(){
   const inp=document.createElement('input');inp.type='file';inp.accept='.json,.txt,.md,application/json,text/plain,text/markdown';
   inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;
-    if(f.size>20*1024*1024){toast('Файл слишком большой для копии доски');return;}
+    if(f.size>20*1024*1024){toast(tr('Файл слишком большой для копии доски'));return;}
     const r=new FileReader();
     r.onload=()=>{let j=null;try{j=JSON.parse(String(r.result));}catch{}
       const raw=j&&j.app==='doska'&&j.data?j.data:j;
-      if(!raw||typeof raw!=='object'||!('notes' in raw||'days' in raw||'groups' in raw||'templates' in raw)){toast('Это не файл копии доски');return;}
+      if(!raw||typeof raw!=='object'||!('notes' in raw||'days' in raw||'groups' in raw||'templates' in raw)){toast(tr('Это не файл копии доски'));return;}
       pendingImport=cleanData(raw);openImportConfirm(j&&j.exportedAt);};
-    r.onerror=()=>toast('Не удалось прочитать файл');
+    r.onerror=()=>toast(tr('Не удалось прочитать файл'));
     r.readAsText(f);};
   inp.click();
 }
 function openImportConfirm(when){
   const d=pendingImport;const dt=when&&!isNaN(Date.parse(when))?new Date(when):null;
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">Восстановление</div><div class="sh-title">Заменить данные?</div></div>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
-  <div class="sec"><h3>В копии${dt?` от ${dt.getDate()} ${MGEN[dt.getMonth()]} ${dt.getFullYear()}`:''}</h3><div class="sh-meta">${countsText(d)}</div></div>
-  <div class="sec"><h3>Сейчас на устройстве</h3><div class="sh-meta">${countsText(S)}</div></div>
-  <div class="sec sh-meta">Текущие данные будут заменены копией. Если сомневаешься, сначала сохрани копию того, что есть сейчас.</div>
-  <div class="sec row" style="justify-content:flex-end"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="importConfirm">Заменить</button></div>`;
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('Восстановление')}</div><div class="sh-title">${tr('Заменить данные?')}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="sec"><h3>${dt?tr('В копии от {0}',fDMY(dt)):tr('В копии')}</h3><div class="sh-meta">${countsText(d)}</div></div>
+  <div class="sec"><h3>${tr('Сейчас на устройстве')}</h3><div class="sh-meta">${countsText(S)}</div></div>
+  <div class="sec sh-meta">${tr('Текущие данные будут заменены копией. Если сомневаешься, сначала сохрани копию того, что есть сейчас.')}</div>
+  <div class="sec row" style="justify-content:flex-end"><button class="btn" data-a="close">${tr('Отмена')}</button><button class="btn pri" data-a="importConfirm">${tr('Заменить')}</button></div>`;
   openSheet('import',null,html);
 }
 async function importConfirm(){
@@ -1021,7 +1084,7 @@ async function importConfirm(){
   closeSheet();
   if(DV.open)closeDayView();
   buildBoard();fitAll(false);
-  toast('Данные восстановлены');
+  toast(tr('Данные восстановлены'));
 }
 function maybeNag(){
   const now=Date.now(),last=+lsGet('doska-last-backup')||0,first=+lsGet('doska-first-use')||now,snooze=+lsGet('doska-nag-snooze')||0;
@@ -1052,18 +1115,18 @@ function makeZip(files){
   const end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
   return new Blob([...parts,...central,new Uint8Array(end.buffer)],{type:'application/zip'});
 }
-const EXP_ROOT='Доска года';
-const safeName=s=>(String(s||'').replace(/[\\/:*?"<>|#^\[\]]/g,' ').replace(/\s+/g,' ').trim().slice(0,80))||'Группа';
+const EXP_ROOT=tr('Доска года');
+const safeName=s=>(String(s||'').replace(/[\\/:*?"<>|#^\[\]]/g,' ').replace(/\s+/g,' ').trim().slice(0,80))||tr('Группа');
 const yq=s=>JSON.stringify(String(s));
-function dayTitle(k){const d=parseKey(k);return `${WDFULL[dow(d)]}, ${d.getDate()} ${MGEN[d.getMonth()]} ${d.getFullYear()}`;}
+function dayTitle(k){const d=parseKey(k);return `${WDFULL[dow(d)]}, ${fDMY(d)}`;}
 function groupNames(){const used={},out={};
   for(const [id,g] of Object.entries(S.groups).sort((a,b)=>a[1].createdAt-b[1].createdAt)){let base=safeName(g.name),n=base,i=2;while(used[n.toLowerCase()])n=`${base} ${i++}`;used[n.toLowerCase()]=1;out[id]=n;}
   return out;}
 const noteKeys=()=>Object.keys(S.notes).filter(k=>S.notes[k]&&S.notes[k].trim()).sort();
 const blockKeys=()=>Object.keys(S.days).filter(k=>S.days[k]&&S.days[k].length).sort();
 const allDayKeys=()=>[...new Set([...noteKeys(),...blockKeys()])].sort();
-function schedMd(k){return (S.days[k]||[]).slice().sort((a,b)=>a.start-b.start||a.dur-b.dur).map(b=>`- ${hhmm(b.start)}–${hhmmE(b.start+b.dur)} ${(b.title||'Без названия').replace(/\n/g,' ')}${b.done?' ✓':''}`).join('\n');}
-function dayBodyMd(k){const note=(S.notes[k]||'').trim(),bl=S.days[k]||[];let out='';if(note)out+=note+'\n';if(bl.length)out+=(note?'\n':'')+'## Расписание\n\n'+schedMd(k)+'\n';return out;}
+function schedMd(k){return (S.days[k]||[]).slice().sort((a,b)=>a.start-b.start||a.dur-b.dur).map(b=>`- ${fmtRangeMd(b.start,b.start+b.dur)} ${(b.title||tr('Без названия')).replace(/\n/g,' ')}${b.done?' ✓':''}`).join('\n');}
+function dayBodyMd(k){const note=(S.notes[k]||'').trim(),bl=S.days[k]||[];let out='';if(note)out+=note+'\n';if(bl.length)out+=(note?'\n':'')+tr('## Расписание')+'\n\n'+schedMd(k)+'\n';return out;}
 const firstLine=t=>{const l=(t||'').trim().split('\n')[0];return l.length>80?l.slice(0,79)+'…':l;};
 function commentMd(c){const lines=c.text.trim().split('\n');return `- **${fmtTime(c.at)}** — ${lines[0]}`+lines.slice(1).map(l=>'\n  '+l).join('');}
 function buildObsidianFiles(){
@@ -1073,41 +1136,41 @@ function buildObsidianFiles(){
     const fm=['---',`date: ${k}`];
     if((S.days[k]||[]).length)fm.push(`blocks: ${S.days[k].length}`);
     if(gids.length){fm.push('groups:');gids.forEach(id=>fm.push(`  - ${yq(names[id])}`));}
-    fm.push('tags:','  - доска-года','---');
+    fm.push('tags:','  - '+tr('доска-года'),'---');
     let body=`# ${dayTitle(k)}\n\n${dayBodyMd(k)}`;
-    if(gids.length)body+=`\nГруппы: ${gids.map(id=>`[[${names[id]}]]`).join(', ')}\n`;
-    files.push({name:`${EXP_ROOT}/Дни/${k}.md`,text:fm.join('\n')+'\n'+body});
+    if(gids.length)body+=`\n${tr('Группы:')} ${gids.map(id=>`[[${names[id]}]]`).join(', ')}\n`;
+    files.push({name:`${EXP_ROOT}/${tr('Дни')}/${k}.md`,text:fm.join('\n')+'\n'+body});
   }
   for(const [id,g] of Object.entries(S.groups)){
     const days=[...g.days].sort();
-    const fm=['---','type: группа',`color: ${g.color}`,`days: ${days.length}`];
+    const fm=['---','type: '+tr('группа'),`color: ${g.color}`,`days: ${days.length}`];
     if(days.length)fm.push(`from: ${days[0]}`,`to: ${days[days.length-1]}`);
-    fm.push('tags:','  - доска-года/группа','---');
-    let body=`# ${names[id]}\n\n${groupSpan(days)}\n\n## Комментарии\n\n`;
+    fm.push('tags:','  - '+tr('доска-года/группа'),'---');
+    let body=`# ${names[id]}\n\n${groupSpan(days)}\n\n## ${tr('Комментарии')}\n\n`;
     const cs=[...g.comments].sort((a,b)=>a.at-b.at);
-    body+=cs.length?cs.map(commentMd).join('\n')+'\n':'_Комментариев нет._\n';
-    body+=`\n## Дни\n\n`+(days.length?days.map(k=>`- [[${k}]]`+(S.notes[k]&&S.notes[k].trim()?` — ${firstLine(S.notes[k])}`:(S.days[k]||[]).length?` — ${S.days[k].length} ${plural(S.days[k].length,'блок','блока','блоков')}`:'')).join('\n')+'\n':'_Дней нет._\n');
-    files.push({name:`${EXP_ROOT}/Группы/${names[id]}.md`,text:fm.join('\n')+'\n'+body});
+    body+=cs.length?cs.map(commentMd).join('\n')+'\n':'_'+tr('Комментариев нет.')+'_\n';
+    body+=`\n## ${tr('Дни')}\n\n`+(days.length?days.map(k=>`- [[${k}]]`+(S.notes[k]&&S.notes[k].trim()?` — ${firstLine(S.notes[k])}`:(S.days[k]||[]).length?` — ${S.days[k].length} ${plural(S.days[k].length,'блок','блока','блоков')}`:'')).join('\n')+'\n':'_'+tr('Дней нет.')+'_\n');
+    files.push({name:`${EXP_ROOT}/${tr('Группы')}/${names[id]}.md`,text:fm.join('\n')+'\n'+body});
   }
   const gl=Object.entries(S.groups).sort((a,b)=>((a[1].days.slice().sort()[0]||'9')<(b[1].days.slice().sort()[0]||'9')?-1:1));
-  let idx=`# ${EXP_ROOT}\n\nЭкспорт от ${dayTitle(todayKey())}. Заметок: ${noteKeys().length}, дней с блоками: ${blockKeys().length}, групп: ${gl.length}.\n\n## Группы\n\n`;
-  idx+=gl.length?gl.map(([id,g])=>`- [[${names[id]}]] — ${groupSpan(g.days)}`).join('\n')+'\n':'_Групп нет._\n';
+  let idx=`# ${EXP_ROOT}\n\n${tr('Экспорт от {0}. Заметок: {1}, дней с блоками: {2}, групп: {3}.',dayTitle(todayKey()),noteKeys().length,blockKeys().length,gl.length)}\n\n## ${tr('Группы')}\n\n`;
+  idx+=gl.length?gl.map(([id,g])=>`- [[${names[id]}]] — ${groupSpan(g.days)}`).join('\n')+'\n':'_'+tr('Групп нет.')+'_\n';
   files.push({name:`${EXP_ROOT}/${EXP_ROOT}.md`,text:idx});
   return files;
 }
 function buildSingleMd(){
   const names=groupNames(),dgm=dayGroupsMap();
-  let out=`# ${EXP_ROOT} — заметки\n\nЭкспорт от ${dayTitle(todayKey())}\n`;
+  let out=`# ${EXP_ROOT} — ${tr('заметки')}\n\n${tr('Экспорт от {0}',dayTitle(todayKey()))}\n`;
   let cy='',cm='';
   for(const k of allDayKeys()){
     const y=k.slice(0,4),m=+k.slice(5,7)-1,d=parseKey(k);
     if(y!==cy){cy=y;cm='';out+=`\n## ${y}\n`;}
     if(m!==cm){cm=m;out+=`\n### ${MONTHS[m]}\n`;}
     const gids=(dgm[k]||[]).filter(id=>S.groups[id]);
-    out+=`\n#### ${d.getDate()} ${MGEN[m]}, ${WDFULL[dow(d)].toLowerCase()}${gids.length?` · ${gids.map(id=>names[id]).join(', ')}`:''}\n\n${dayBodyMd(k).replace(/^## Расписание/m,'**Расписание**')}`;
+    out+=`\n#### ${fDM(d.getDate(),m)}, ${wdName(d,true)}${gids.length?` · ${gids.map(id=>names[id]).join(', ')}`:''}\n\n${dayBodyMd(k).replace(new RegExp('^'+tr('## Расписание'),'m'),'**'+tr('Расписание')+'**')}`;
   }
   const gl=Object.entries(S.groups);
-  if(gl.length){out+=`\n## Группы\n`;
+  if(gl.length){out+=`\n## ${tr('Группы')}\n`;
     for(const [id,g] of gl){const cs=[...g.comments].sort((a,b)=>a.at-b.at);
       out+=`\n### ${names[id]}\n\n${groupSpan(g.days)}\n`+(cs.length?'\n'+cs.map(commentMd).join('\n')+'\n':'');}}
   return out;
@@ -1116,48 +1179,48 @@ function openExport(){
   flushNotes();
   const nN=noteKeys().length,nB=blockKeys().length,nG=Object.keys(S.groups).length,empty=!nN&&!nG&&!nB;
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">Экспорт</div><div class="sh-title">Заметки в Obsidian</div>
-    <div class="sh-meta">${nN} ${plural(nN,'заметка','заметки','заметок')} · ${nB} ${plural(nB,'день','дня','дней')} с блоками · ${nG} ${plural(nG,'группа','группы','групп')}</div></div>
-    <button class="sq" data-a="openSettings" aria-label="Назад">${ICON_L}</button>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
-  ${empty?'<div class="sec empty">Пока нечего выгружать: напиши заметку, добавь блоки или создай группу.</div>':''}
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('Экспорт')}</div><div class="sh-title">${tr('Заметки в Obsidian')}</div>
+    <div class="sh-meta">${nN} ${plural(nN,'заметка','заметки','заметок')} · ${tr('{0} с блоками',`${nB} ${plural(nB,'день','дня','дней')}`)} · ${nG} ${plural(nG,'группа','группы','групп')}</div></div>
+    <button class="sq" data-a="openSettings" aria-label="${tr('Назад')}">${ICON_L}</button>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  ${empty?'<div class="sec empty">'+tr('Пока нечего выгружать: напиши заметку, добавь блоки или создай группу.')+'</div>':''}
   <div class="sec olist">
-    <button class="opt" data-a="expZip"${empty?' disabled':''}><b>Папка для Obsidian (.zip)</b><span>Отдельный файл на каждый день с заметкой или блоками (2026-10-13.md, как ежедневные заметки) с разделом «Расписание», файл на каждую группу с комментариями и ссылками на её дни.</span></button>
-    <button class="opt" data-a="expMd"${empty?' disabled':''}><b>Один файл (.md)</b><span>Все дни по годам и месяцам: заметка и расписание, в конце группы с комментариями.</span></button>
-    <button class="opt" data-a="expCopy"${empty?' disabled':''}><b>Скопировать текстом</b><span>Тот же Markdown, что в одном файле, в буфер обмена.</span></button>
+    <button class="opt" data-a="expZip"${empty?' disabled':''}><b>${tr('Папка для Obsidian (.zip)')}</b><span>${tr('Отдельный файл на каждый день с заметкой или блоками (2026-10-13.md, как ежедневные заметки) с разделом «Расписание», файл на каждую группу с комментариями и ссылками на её дни.')}</span></button>
+    <button class="opt" data-a="expMd"${empty?' disabled':''}><b>${tr('Один файл (.md)')}</b><span>${tr('Все дни по годам и месяцам: заметка и расписание, в конце группы с комментариями.')}</span></button>
+    <button class="opt" data-a="expCopy"${empty?' disabled':''}><b>${tr('Скопировать текстом')}</b><span>${tr('Тот же Markdown, что в одном файле, в буфер обмена.')}</span></button>
   </div>
   <div class="sec sh-meta" id="expStatus" aria-live="polite"></div>
-  <div class="sec sh-meta">Распакуй архив внутрь папки своего хранилища (vault). В Obsidian появится папка «${EXP_ROOT}» с подпапками «Дни» и «Группы».</div>`;
+  <div class="sec sh-meta">${tr('Распакуй архив внутрь папки своего хранилища (vault). В Obsidian появится папка «{0}» с подпапками «{1}» и «{2}».',EXP_ROOT,tr('Дни'),tr('Группы'))}</div>`;
   openSheet('export',null,html);
 }
 async function saveExport(filename,data){
   const st=$('expStatus');const say=t=>{if(st)st.textContent=t;};
-  try{downloadBlob(filename,data instanceof Blob?data:new Blob([data],{type:'text/markdown;charset=utf-8'}));say('Файл сохранён в «Загрузки».');}
-  catch{say('Не удалось сохранить файл. Нажми «Скопировать текстом» и вставь в Obsidian.');}
+  try{downloadBlob(filename,data instanceof Blob?data:new Blob([data],{type:'text/markdown;charset=utf-8'}));say(tr('Файл сохранён в «Загрузки».'));}
+  catch{say(tr('Не удалось сохранить файл. Нажми «Скопировать текстом» и вставь в Obsidian.'));}
 }
 function copyExport(){
   const text=buildSingleMd();const st=$('expStatus');
-  const fallback=()=>{if(!st)return;st.innerHTML='<textarea id="copyBox" readonly></textarea><div style="margin-top:6px">Выдели текст и скопируй вручную.</div>';const b=$('copyBox');b.value=text;b.focus();b.select();};
-  try{navigator.clipboard.writeText(text).then(()=>{if(st)st.textContent='Скопировано. Вставь в новую заметку Obsidian.';},fallback);}catch{fallback();}
+  const fallback=()=>{if(!st)return;st.innerHTML='<textarea id="copyBox" readonly></textarea><div style="margin-top:6px">'+tr('Выдели текст и скопируй вручную.')+'</div>';const b=$('copyBox');b.value=text;b.focus();b.select();};
+  try{navigator.clipboard.writeText(text).then(()=>{if(st)st.textContent=tr('Скопировано. Вставь в новую заметку Obsidian.');},fallback);}catch{fallback();}
 }
 let newColor='yellow';
 function openNewGroup(){
   const used=new Set(Object.values(S.groups).map(g=>g.color));newColor=COLOR_IDS.find(c=>!used.has(c))||COLOR_IDS[Object.keys(S.groups).length%COLOR_IDS.length];
   const ks=[...S.sel].sort();
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">Новая группа</div><div class="sh-meta" style="margin-top:4px">${esc(groupSpan(ks))}</div></div>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
-  <div class="sec"><h3>Название</h3><input type="text" id="ngName" class="nameInput" maxlength="60" placeholder="Например, Сессия"></div>
-  <div class="sec"><h3>Цвет</h3><div class="swatches" id="ngColors">${COLOR_IDS.map(c=>`<button class="sw${c===newColor?' on':''}" style="--gf:${COLORS[c].f}" data-nc="${c}" aria-label="${c}"></button>`).join('')}</div></div>
-  <div class="sec row" style="justify-content:flex-end"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="createGroup">Создать</button></div>`;
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('Новая группа')}</div><div class="sh-meta" style="margin-top:4px">${esc(groupSpan(ks))}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="sec"><h3>${tr('Название')}</h3><input type="text" id="ngName" class="nameInput" maxlength="60" placeholder="${tr('Например, Сессия')}"></div>
+  <div class="sec"><h3>${tr('Цвет')}</h3><div class="swatches" id="ngColors">${COLOR_IDS.map(c=>`<button class="sw${c===newColor?' on':''}" style="--gf:${COLORS[c].f}" data-nc="${c}" aria-label="${c}"></button>`).join('')}</div></div>
+  <div class="sec row" style="justify-content:flex-end"><button class="btn" data-a="close">${tr('Отмена')}</button><button class="btn pri" data-a="createGroup">${tr('Создать')}</button></div>`;
   openSheet('new',null,html);
   setTimeout(()=>{try{$('ngName').focus();}catch{}},60);
 }
 function openAddTo(){
   const gs=Object.entries(S.groups).sort((a,b)=>b[1].createdAt-a[1].createdAt);
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">Добавить ${daysWord(S.sel.size)} в группу</div></div>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('Добавить {0} в группу',daysWord(S.sel.size))}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
   <div class="sec"><div class="glist">${gs.map(([id,g])=>`<button class="gitem" data-addto="${id}"><span class="sw" style="${gStyle(id)}"></span><span class="gt"><div class="gn">${esc(g.name)}</div><div class="gm">${esc(groupSpan(g.days))}</div></span></button>`).join('')}</div></div>`;
   openSheet('addto',null,html);
 }
@@ -1181,8 +1244,8 @@ $('sheet').addEventListener('click',e=>{
     if(act==='backupLoad'){backupLoad();return;}
     if(act==='importConfirm'){importConfirm();return;}
     if(act==='openSettings'){openSettings();return;}
-    if(act==='expZip'){saveExport(`doska-goda-${todayKey()}.zip`,makeZip(buildObsidianFiles()));return;}
-    if(act==='expMd'){saveExport(`Доска года ${todayKey()}.md`,buildSingleMd());return;}
+    if(act==='expZip'){saveExport(`${LANG==='en'?'doska':'doska-goda'}-${todayKey()}.zip`,makeZip(buildObsidianFiles()));return;}
+    if(act==='expMd'){saveExport(`${EXP_ROOT} ${todayKey()}.md`,buildSingleMd());return;}
     if(act==='expCopy'){copyExport();return;}
     if(act==='startDec'){setRange(S.cfg.start-1,S.cfg.count,S.cfg.start-1);return;}
     if(act==='startInc'){setRange(S.cfg.start+1,S.cfg.count,S.cfg.start+S.cfg.count);return;}
@@ -1190,12 +1253,12 @@ $('sheet').addEventListener('click',e=>{
     if(act==='cntInc'){setRange(S.cfg.start,S.cfg.count+1,S.cfg.start+S.cfg.count);return;}
     if(handleDayAction(act,a))return;
     if(act==='createGroup'){
-      const name=($('ngName').value||'').trim()||'Группа';const id=uid();
+      const name=($('ngName').value||'').trim()||tr('Группа');const id=uid();
       S.groups[id]={name,color:newColor,days:[...S.sel].sort(),comments:[],createdAt:Date.now()};
       saveGroup(id);S.sel.clear();S.mode='normal';decorate();renderBar();openGroup(id);return;
     }
-    if(act==='grpPaste'){const g=S.groups[sheetArg];if(!g||!CLIP)return;openPaste({keys:[...g.days].sort(),label:`в дни «${g.name}»`});return;}
-    if(act==='grpTpl'){const g=S.groups[sheetArg];if(!g)return;openTplPicker({keys:[...g.days].sort(),label:`в дни «${g.name}»`});return;}
+    if(act==='grpPaste'){const g=S.groups[sheetArg];if(!g||!CLIP)return;openPaste({keys:[...g.days].sort(),label:tr('в дни «{0}»',g.name)});return;}
+    if(act==='grpTpl'){const g=S.groups[sheetArg];if(!g)return;openTplPicker({keys:[...g.days].sort(),label:tr('в дни «{0}»',g.name)});return;}
     if(act==='show'){const id=sheetArg,g=S.groups[id];closeSheet();hideDayInstant();if(!g||!g.days.length)return;
       const ks=[...g.days].sort();
       if(!ks.some(k=>onBoard(+k.slice(0,4))))ensureYear(+ks[0].slice(0,4));
@@ -1207,15 +1270,23 @@ $('sheet').addEventListener('click',e=>{
       g.comments.push({id:uid(),text:v,at:Date.now()});saveGroup(sheetArg);ci.value='';$('cAdd').disabled=true;renderComments();
       return;}
     if(act==='delGroup'){
-      if(!a.classList.contains('armed')){a.classList.add('armed');a.textContent='Точно удалить? Нажми ещё раз';setTimeout(()=>{if(a.isConnected){a.classList.remove('armed');a.textContent='Удалить группу';}},3500);return;}
-      const id=sheetArg;delete S.groups[id];saveGroup(id);closeSheet();decorate();toast('Группа удалена');return;}
+      if(!a.classList.contains('armed')){a.classList.add('armed');a.textContent=tr('Точно удалить? Нажми ещё раз');setTimeout(()=>{if(a.isConnected){a.classList.remove('armed');a.textContent=tr('Удалить группу');}},3500);return;}
+      const id=sheetArg;delete S.groups[id];saveGroup(id);closeSheet();decorate();toast(tr('Группа удалена'));return;}
   }
   const del=t.closest('[data-del]');
   if(del){
-    if(!del.classList.contains('armed')){del.classList.add('armed');del.textContent='Точно?';setTimeout(()=>{if(del.isConnected){del.classList.remove('armed');del.textContent='Удалить';}},3000);return;}
+    if(!del.classList.contains('armed')){del.classList.add('armed');del.textContent=tr('Точно?');setTimeout(()=>{if(del.isConnected){del.classList.remove('armed');del.textContent=tr('Удалить');}},3000);return;}
     const g=S.groups[sheetArg];if(!g)return;g.comments=g.comments.filter(c=>c.id!==del.dataset.del);saveGroup(sheetArg);renderComments();return;
   }
   if(handleDaySheetClick(t))return;
+  const lg=t.closest('[data-lang]');
+  if(lg){const nv=LANGS.includes(lg.dataset.lang)?lg.dataset.lang:undefined;if(nv===LOC.lang)return;setLoc({lang:nv});if((nv||autoLang())===LANG){openSettings();return;}reloadSafe();return;}
+  const wk=t.closest('[data-wk]');
+  if(wk){setLoc({week:wk.dataset.wk});WEEK_SUN=wk.dataset.wk==='sun';regionChanged();return;}
+  const tf=t.closest('[data-tf]');
+  if(tf){setLoc({time:tf.dataset.tf});H12=tf.dataset.tf==='12';regionChanged();return;}
+  const df=t.closest('[data-df]');
+  if(df){setLoc({date:df.dataset.df});MD=df.dataset.df==='md';regionChanged();return;}
   const ps=t.closest('[data-ps]');
   if(ps){S.cfg.pastStyle=ps.dataset.ps;saveCfg();applyPast();openSettings();return;}
   const lay=t.closest('[data-lay]');
@@ -1228,7 +1299,7 @@ $('sheet').addEventListener('click',e=>{
   const add=t.closest('[data-addto]');
   if(add){const id=add.dataset.addto,g=S.groups[id];if(!g)return;const set=new Set(g.days);const before=set.size;for(const k of S.sel)set.add(k);
     g.days=[...set].sort();saveGroup(id);const added=set.size-before;S.sel.clear();S.mode='normal';decorate();renderBar();closeSheet();
-    toast(added?`Добавлено ${daysWord(added)} в «${g.name}»`:'Эти дни уже были в группе');return;}
+    toast(added?tr('Добавлено {0} в «{1}»',daysWord(added),g.name):tr('Эти дни уже были в группе'));return;}
   if(gchip){openGroup(gchip.dataset.g);return;}
 });
 $('sheet').addEventListener('change',e=>{if(e.target.id==='autoStripe'){S.cfg.autoStripe=e.target.checked;saveCfg();if(DV.open)renderBlocks();return;}if(e.target.id==='pastOn'){S.cfg.pastOn=e.target.checked;saveCfg();applyPast();const sg=$('pastSeg');if(sg)sg.hidden=!S.cfg.pastOn;}});
@@ -1288,7 +1359,7 @@ function drawGrid(){
   let out='<div class="gutl"></div>';
   for(let m=0;m<=DAY;m+=st.minor){const y=(m*per).toFixed(1),h=m%60===0;
     out+=`<div class="${h?'hl':'ml'}" style="top:${y}px"></div>`;
-    if(m<DAY&&m%st.label===0)out+=`<div class="hlab${h?'':' mi'}" style="top:${y}px">${hhmm(m)}</div>`;}
+    if(m<DAY&&m%st.label===0)out+=`<div class="hlab${h?'':' mi'}" style="top:${y}px">${fmtLab(m,h)}</div>`;}
   out+='<div id="nowl" hidden></div>';tlc.innerHTML=out;
 }
 function blockFrac(b){
@@ -1307,8 +1378,8 @@ function renderBlocks(){
     const f=blockFrac(b);
     node.style.setProperty('--hc',ink(b.color)==='#FFFFFF'?'rgba(255,255,255,.4)':'rgba(20,22,30,.22)');
     node.innerHTML=(f>0?`<div class="hatch" style="height:${(f*100).toFixed(2)}%"></div>`:'')+'<div class="t"></div><div class="r"></div><div class="grip"><i></i></div>';
-    node.querySelector('.t').textContent=(b.done?'✓ ':'')+(b.title||'Без названия');
-    node.querySelector('.r').textContent=hhmm(b.start)+' – '+hhmmE(b.start+b.dur);
+    node.querySelector('.t').textContent=(b.done?'✓ ':'')+(b.title||tr('Без названия'));
+    node.querySelector('.r').textContent=fmtRange(b.start,b.start+b.dur);
     tlc.appendChild(node);
   }
   $('tlHint').hidden=list.length>0;
@@ -1322,11 +1393,14 @@ function centerNow(){
   if(k===todayKey())m=nowMin();else if(list.length)m=Math.min(...list.map(b=>b.start))+20;else m=8*60;
   setOff(m*ppm()-tlH()*0.3);
 }
+function fitDate(d){const dd=$('dvDate');const fit=()=>{dd.style.fontSize='';for(let fs=17;fs>=14&&dd.scrollWidth>dd.clientWidth;fs--)dd.style.fontSize=fs+'px';};
+  dd.textContent=fDMY(d);if(!dd.clientWidth)return;fit();
+  if(dd.scrollWidth>dd.clientWidth){dd.textContent=`${fDMs(d.getDate(),d.getMonth())}${LANG==='en'&&MD?',':''} ${d.getFullYear()}`;fit();}}
 function renderDayHeader(){
   if(!DV.key)return;
   const d=parseKey(DV.key),isT=DV.key===todayKey();
-  $('dvDate').textContent=`${d.getDate()} ${MGEN[d.getMonth()]} ${d.getFullYear()}`;
-  $('dvMeta').innerHTML=(isT?'<b>сегодня</b> · ':'')+`${WDFULL[dow(d)].toLowerCase()} · нед. ${isoWeek(d)}`;
+  fitDate(d);
+  $('dvMeta').innerHTML=(isT?'<b>'+tr('сегодня')+'</b> · ':'')+`${wdName(d,true)} · ${tr('нед. {0}',weekNo(d))}`;
   const gids=(DG[DV.key]||[]).filter(id=>S.groups[id]);
   $('dvChips').innerHTML=gids.map(id=>`<button class="gchip" type="button" style="${gStyle(id)}" data-g="${id}">${esc(S.groups[id].name)}</button>`).join('');
 }
@@ -1335,7 +1409,7 @@ function renderNote(){
   const t=S.notes[DV.key]||'',pv=$('dnPrev'),ta=$('dnText');
   $('dnote').classList.toggle('open',DV.noteOpen);
   pv.classList.toggle('ph',!t.trim());
-  pv.textContent=t.trim()?firstLine(t):'Нет заметки. Нажми, чтобы написать';
+  pv.textContent=t.trim()?firstLine(t):tr('Нет заметки. Нажми, чтобы написать');
   ta.hidden=!DV.noteOpen;
   if(document.activeElement!==ta&&!isLocalDirty('notes',DV.key))ta.value=t;
   if(DV.noteOpen)fitNote();
@@ -1407,7 +1481,7 @@ const tp={};let tG=null,tMom=null,tEdge=null,zoomT;
 const stopMom=()=>{if(tMom){cancelAnimationFrame(tMom);tMom=null;}};
 const stopEdge=()=>{if(tEdge){cancelAnimationFrame(tEdge);tEdge=null;}};
 function yToMin(cy){const r=tl.getBoundingClientRect();return (cy-r.top+DV.offset)/ppm();}
-function showZoom(){const z=$('zoomTag');z.textContent=`${Math.round(DV.hourPx)} px на час · шаг ${snapStep()} мин`;z.classList.add('show');clearTimeout(zoomT);zoomT=setTimeout(()=>z.classList.remove('show'),900);}
+function showZoom(){const z=$('zoomTag');z.textContent=tr('{0} px на час · шаг {1} мин',Math.round(DV.hourPx),snapStep());z.classList.add('show');clearTimeout(zoomT);zoomT=setTimeout(()=>z.classList.remove('show'),900);}
 function cancelBlockG(){
   if(!tG)return;clearTimeout(tG.timer);stopEdge();
   if(tG.ghost)tG.ghost.remove();if(tG.el)tG.el.classList.remove('lift');
@@ -1477,13 +1551,13 @@ tl.addEventListener('pointermove',e=>{
 function dragUpd(){
   const b=tG.b,m=clamp(snapM(yToMin(tG.lastY)-tG.grab),0,DAY-b.dur);
   b.start=m;tG.el.style.top=(m*ppm()).toFixed(1)+'px';
-  tG.el.querySelector('.r').textContent=hhmm(m)+' – '+hhmmE(m+b.dur);
+  tG.el.querySelector('.r').textContent=fmtRange(m,m+b.dur);
 }
 function resizeUpd(){
   const b=tG.b,d=clamp(snapM(yToMin(tG.lastY)-b.start),MINDUR,DAY-b.start);
   b.dur=d;const hPx=Math.max(14,d*ppm()-2);
   tG.el.style.height=hPx.toFixed(1)+'px';tG.el.classList.toggle('tiny',hPx<36);
-  tG.el.querySelector('.r').textContent=hhmm(b.start)+' – '+hhmmE(b.start+d);
+  tG.el.querySelector('.r').textContent=fmtRange(b.start,b.start+d);
 }
 function edgeLoop(){
   stopEdge();
@@ -1543,18 +1617,18 @@ function createAt(cy){
 }
 
 /* ----- day sheets ----- */
-function dayLabel(k){const d=parseKey(k);return `${d.getDate()} ${MGEN[d.getMonth()]}`;}
+function dayLabel(k){const d=parseKey(k);return fDM(d.getDate(),d.getMonth());}
 function openBlock(id,isNew){
   const b=findB(id);if(!b)return;
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">${isNew?'Новый блок':'Блок'} · ${dayLabel(DV.key)}</div></div>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
-  <div class="sec"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="Название блока" autocomplete="off" enterkeyhint="done" aria-label="Название блока"></div>
-  <div class="sec timerow"><div class="timebox"><label for="bStart">Начало</label><input id="bStart" type="time" step="60"></div><div class="timebox"><label for="bEnd">Конец</label><input id="bEnd" type="time" step="60"></div></div>
+  <div class="sh-head"><div class="t"><div class="eyebrow">${isNew?tr('Новый блок'):tr('Блок')} · ${dayLabel(DV.key)}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="sec"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}"></div>
+  <div class="sec timerow"><div class="timebox"><label for="bStart">${tr('Начало')}</label><input id="bStart" type="time" step="60"></div><div class="timebox"><label for="bEnd">${tr('Конец')}</label><input id="bEnd" type="time" step="60"></div></div>
   <div class="sec">${PALETTES.map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${p.colors.map(c=>`<button class="bsw${c===b.color?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name}"></button>`).join('')}</div></div>`).join('')}</div>
-  <div class="sec"><label class="toggle" for="bDone"><span>Выполнено</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label></div>
-  <div class="sec row"><button class="btn" data-a="blkCopy">Копировать</button><button class="btn" data-a="blkPick">Выбрать несколько</button></div>
-  <div class="sec row" style="justify-content:space-between"><button class="btn danger" data-a="blkDel">Удалить</button><button class="btn pri" data-a="blkSave">Сохранить</button></div>`;
+  <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label></div>
+  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>
+  <div class="sec row" style="justify-content:space-between"><button class="btn danger" data-a="blkDel">${tr('Удалить')}</button><button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button></div>`;
   openSheet('block',id,html);
   $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);
   if(isNew)setTimeout(()=>{try{$('bName').focus();}catch{}},300);
@@ -1562,30 +1636,30 @@ function openBlock(id,isNew){
 function openDayMenu(){
   const n=dayBlocks(DV.key).length;
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">День</div><div class="sh-title">${dayLabel(DV.key)}</div><div class="sh-meta">${n?`${n} ${plural(n,'блок','блока','блоков')}`:'Блоков нет'}</div></div>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
-  <div class="sec"><label class="toggle" for="autoStripe"><span>Отмечать прошедшее полосками</span><input type="checkbox" id="autoStripe"${S.cfg.autoStripe?' checked':''}></label>
-    <div class="sh-meta" style="margin-top:6px">Часть блока, через которую прошла красная линия, заштриховывается. Прошедшие дни целиком.</div></div>
-  <div class="sec olist"><button class="opt" data-a="dayPick"${n?'':' disabled'}><b>Выбрать блоки для копирования</b><span>Нажимай на блоки, потом «Копировать»</span></button>
-    <button class="opt" data-a="dayCopyAll"${n?'':' disabled'}><b>Копировать все блоки дня</b><span>${n?blocksWord(n):'Блоков нет'}</span></button></div>
-  <div class="sec olist"><button class="opt" data-a="openTpls"${n?'':' disabled'}><b>Сохранить день как шаблон</b><span>Откроется список шаблонов с полем для названия</span></button></div>
-  <div class="sec"><button class="btn danger" data-a="clearDay"${n?'':' disabled'}>Очистить этот день</button></div>`;
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('День')}</div><div class="sh-title">${dayLabel(DV.key)}</div><div class="sh-meta">${n?`${n} ${plural(n,'блок','блока','блоков')}`:tr('Блоков нет')}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="sec"><label class="toggle" for="autoStripe"><span>${tr('Отмечать прошедшее полосками')}</span><input type="checkbox" id="autoStripe"${S.cfg.autoStripe?' checked':''}></label>
+    <div class="sh-meta" style="margin-top:6px">${tr('Часть блока, через которую прошла красная линия, заштриховывается. Прошедшие дни целиком.')}</div></div>
+  <div class="sec olist"><button class="opt" data-a="dayPick"${n?'':' disabled'}><b>${tr('Выбрать блоки для копирования')}</b><span>${tr('Нажимай на блоки, потом «Копировать»')}</span></button>
+    <button class="opt" data-a="dayCopyAll"${n?'':' disabled'}><b>${tr('Копировать все блоки дня')}</b><span>${n?blocksWord(n):tr('Блоков нет')}</span></button></div>
+  <div class="sec olist"><button class="opt" data-a="openTpls"${n?'':' disabled'}><b>${tr('Сохранить день как шаблон')}</b><span>${tr('Откроется список шаблонов с полем для названия')}</span></button></div>
+  <div class="sec"><button class="btn danger" data-a="clearDay"${n?'':' disabled'}>${tr('Очистить этот день')}</button></div>`;
   openSheet('daymenu',null,html);
 }
-function tplHours(t){const m=t.blocks.reduce((a,b)=>a+b.dur,0);return (Math.round(m/6)/10).toLocaleString('ru-RU');}
+function tplHours(t){const m=t.blocks.reduce((a,b)=>a+b.dur,0);return (Math.round(m/6)/10).toLocaleString(LANG==='en'?'en-US':'ru-RU');}
 function openTplPicker(arg){
   const keys=arg.keys||[],single=keys.length===1&&DV.open&&keys[0]===DV.key;
   const ts=Object.entries(S.templates).sort((a,b)=>b[1].createdAt-a[1].createdAt);
   const cur=single?dayBlocks(keys[0]):[];
   const defName=single?`${WDFULL[dow(parseKey(keys[0]))]}`:'';
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">Шаблоны дня</div><div class="sh-title">${single?`Вставить в ${dayLabel(keys[0])}`:`Вставить ${esc(arg.label||'')}`}</div>${single?'':`<div class="sh-meta">${daysWord(keys.length)}</div>`}</div>
-    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
-  <div class="sec">${ts.length?`<div class="glist">${ts.map(([id,t])=>`<div class="tplrow"><div class="gt"><div class="gn">${esc(t.name)}</div><div class="gm">${t.blocks.length} ${plural(t.blocks.length,'блок','блока','блоков')} · ${tplHours(t)} ч</div><div class="tbar">${t.blocks.map(b=>`<b style="left:${(b.start/14.4).toFixed(2)}%;width:${Math.max(b.dur/14.4,.8).toFixed(2)}%;background:${b.color}"></b>`).join('')}</div></div><button class="btn" data-tuse="${id}"${keys.length?'':' disabled'}>Вставить</button><button class="x" data-tdel="${id}">Удалить</button></div>`).join('')}</div>`
-    :`<div class="empty">Шаблонов пока нет. Открой день, разложи его по блокам и сохрани как шаблон.</div>`}
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('Шаблоны дня')}</div><div class="sh-title">${single?tr('Вставить в {0}',dayLabel(keys[0])):trc('tpl','Вставить {0}',esc(arg.label||''))}</div>${single?'':`<div class="sh-meta">${daysWord(keys.length)}</div>`}</div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="sec">${ts.length?`<div class="glist">${ts.map(([id,t])=>`<div class="tplrow"><div class="gt"><div class="gn">${esc(t.name)}</div><div class="gm">${t.blocks.length} ${plural(t.blocks.length,'блок','блока','блоков')} · ${tr('{0} ч',tplHours(t))}</div><div class="tbar">${t.blocks.map(b=>`<b style="left:${(b.start/14.4).toFixed(2)}%;width:${Math.max(b.dur/14.4,.8).toFixed(2)}%;background:${b.color}"></b>`).join('')}</div></div><button class="btn" data-tuse="${id}"${keys.length?'':' disabled'}>${trc('tpl','Вставить')}</button><button class="x" data-tdel="${id}">${tr('Удалить')}</button></div>`).join('')}</div>`
+    :`<div class="empty">${tr('Шаблонов пока нет. Открой день, разложи его по блокам и сохрани как шаблон.')}</div>`}
   <div id="tplChoice"></div></div>
-  ${single?(cur.length?`<div class="sec"><h3>Сохранить этот день как шаблон</h3><div class="row"><input type="text" id="tplName" maxlength="80" placeholder="Название шаблона" style="flex:1;min-width:0" value="${esc(defName)}"><button class="btn pri" data-a="tplSave">Сохранить</button></div><div class="sh-meta" style="margin-top:6px">${cur.length} ${plural(cur.length,'блок','блока','блоков')}</div></div>`
-    :`<div class="sec sh-meta">В этом дне нет блоков, сохранять в шаблон нечего.</div>`):''}`;
+  ${single?(cur.length?`<div class="sec"><h3>${tr('Сохранить этот день как шаблон')}</h3><div class="row"><input type="text" id="tplName" maxlength="80" placeholder="${tr('Название шаблона')}" style="flex:1;min-width:0" value="${esc(defName)}"><button class="btn pri" data-a="tplSave">${tr('Сохранить')}</button></div><div class="sh-meta" style="margin-top:6px">${cur.length} ${plural(cur.length,'блок','блока','блоков')}</div></div>`
+    :`<div class="sec sh-meta">${tr('В этом дне нет блоков, сохранять в шаблон нечего.')}</div>`):''}`;
   openSheet('tpls',arg,html);
 }
 function applyTemplate(tid,mode){
@@ -1601,13 +1675,13 @@ function applyTemplate(tid,mode){
   if(DV.open)renderBlocks();
   if(arg.fromSel){S.sel.clear();S.mode='normal';decorateSel();renderBar();}
   closeSheet();buzz(12);
-  toast(arg.keys.length===1?`Шаблон «${t.name}» вставлен`:n?`Шаблон «${t.name}» вставлен в ${daysWord(n)}`:'Все дни были заняты, ничего не вставлено');
+  toast(arg.keys.length===1?tr('Шаблон «{0}» вставлен',t.name):n?tr('Шаблон «{0}» вставлен в {1}',t.name,daysWord(n)):tr('Все дни были заняты, ничего не вставлено'));
 }
 function handleDayAction(act,a){
   if(act==='blkSave'){
     const b=findB(sheetArg);if(!b){closeSheet();return true;}
     let st=parseHM($('bStart').value),en=parseHM($('bEnd').value);
-    if(st===null||en===null){toast('Проверь время начала и конца');return true;}
+    if(st===null||en===null){toast(tr('Проверь время начала и конца'));return true;}
     if(en===0&&st>0)en=DAY;if(en<=st)en=st+MINDUR;
     b.title=$('bName').value.trim();
     b.start=clamp(st,0,DAY-MINDUR);b.dur=clamp(en-b.start,MINDUR,DAY-b.start);
@@ -1616,12 +1690,12 @@ function handleDayAction(act,a){
     persistDay(DV.key);renderBlocks();closeSheet();return true;
   }
   if(act==='blkDel'){
-    const k=DV.key;S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks();closeSheet();toast('Блок удалён');return true;
+    const k=DV.key;S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks();closeSheet();toast(tr('Блок удалён'));return true;
   }
   if(act==='clearDay'){
     const n=dayBlocks(DV.key).length;if(!n)return true;
-    if(!a.classList.contains('armed')){a.classList.add('armed');a.textContent=`Удалить ${n} ${plural(n,'блок','блока','блоков')}? Нажми ещё раз`;setTimeout(()=>{if(a.isConnected){a.classList.remove('armed');a.textContent='Очистить этот день';}},3500);return true;}
-    S.days[DV.key]=[];persistDay(DV.key);renderBlocks();closeSheet();toast('День очищен. Шаблоны остались');return true;
+    if(!a.classList.contains('armed')){a.classList.add('armed');a.textContent=tr('Удалить {0}? Нажми ещё раз',`${n} ${plural(n,'блок','блока','блоков')}`);setTimeout(()=>{if(a.isConnected){a.classList.remove('armed');a.textContent=tr('Очистить этот день');}},3500);return true;}
+    S.days[DV.key]=[];persistDay(DV.key);renderBlocks();closeSheet();toast(tr('День очищен. Шаблоны остались'));return true;
   }
   if(act==='openTpls'){openTplPicker({keys:[DV.key]});return true;}
   if(act==='blkCopy'){const b=findB(sheetArg);closeSheet();if(b)copyBlocks([b]);return true;}
@@ -1632,7 +1706,7 @@ function handleDayAction(act,a){
     const list=dayBlocks(DV.key);if(!list.length)return true;
     const name=($('tplName').value||'').trim()||dayLabel(DV.key);const id=uid();
     S.templates[id]={name,blocks:list.map(b=>({title:b.title,start:b.start,dur:b.dur,color:b.color})),createdAt:Date.now()};
-    persist('templates',id,{...S.templates[id]});openTplPicker(sheetArg);toast('Шаблон сохранён');return true;
+    persist('templates',id,{...S.templates[id]});openTplPicker(sheetArg);toast(tr('Шаблон сохранён'));return true;
   }
   return false;
 }
@@ -1644,8 +1718,8 @@ function handleDaySheetClick(t){
     const tid=tu.dataset.tuse,arg=sheetArg,busy=arg.keys.filter(k=>dayBlocks(k).length);
     if(!busy.length){applyTemplate(tid,'add');return true;}
     const one=arg.keys.length===1;
-    $('tplChoice').innerHTML=`<div class="choice"><b>${one?'В этом дне уже есть блоки.':`Уже есть блоки в ${busy.length} ${plural(busy.length,'дне','днях','днях')} из ${arg.keys.length}.`}</b> Что сделать с ними?
-      <div class="row"><button class="btn" data-tapply="add" data-tid="${tid}">Добавить к ним</button>${one?'':`<button class="btn" data-tapply="skip" data-tid="${tid}">Пропустить эти дни</button>`}<button class="btn danger" data-tapply="replace" data-tid="${tid}">Заменить</button></div></div>`;
+    $('tplChoice').innerHTML=`<div class="choice"><b>${one?tr('В этом дне уже есть блоки.'):tr('Уже есть блоки в {0} из {1}.',`${busy.length} ${plural(busy.length,'дне','днях','днях')}`,arg.keys.length)}</b> ${tr('Что сделать с ними?')}
+      <div class="row"><button class="btn" data-tapply="add" data-tid="${tid}">${tr('Добавить к ним')}</button>${one?'':`<button class="btn" data-tapply="skip" data-tid="${tid}">${tr('Пропустить эти дни')}</button>`}<button class="btn danger" data-tapply="replace" data-tid="${tid}">${tr('Заменить')}</button></div></div>`;
     {const sh=$('sheet');sh.scrollTop=sh.scrollHeight;}
     return true;
   }
@@ -1655,7 +1729,7 @@ function handleDaySheetClick(t){
   if(ta){applyTemplate(ta.dataset.tid,ta.dataset.tapply);return true;}
   const td=t.closest('[data-tdel]');
   if(td){
-    if(!td.classList.contains('armed')){td.classList.add('armed');td.textContent='Точно?';setTimeout(()=>{if(td.isConnected){td.classList.remove('armed');td.textContent='Удалить';}},3000);return true;}
+    if(!td.classList.contains('armed')){td.classList.add('armed');td.textContent=tr('Точно?');setTimeout(()=>{if(td.isConnected){td.classList.remove('armed');td.textContent=tr('Удалить');}},3000);return true;}
     const id=td.dataset.tdel;delete S.templates[id];persist('templates',id,null);openTplPicker(sheetArg);return true;
   }
   return false;
@@ -1677,7 +1751,7 @@ $('dnToggle').onclick=()=>{
   requestAnimationFrame(()=>setOff(DV.offset));
 };
 $('dnText').addEventListener('input',e=>{setNote(DV.key,e.target.value,false);fitNote();
-  const t=e.target.value.trim(),pv=$('dnPrev');pv.classList.toggle('ph',!t);pv.textContent=t?firstLine(t):'Нет заметки. Нажми, чтобы написать';
+  const t=e.target.value.trim(),pv=$('dnPrev');pv.classList.toggle('ph',!t);pv.textContent=t?firstLine(t):tr('Нет заметки. Нажми, чтобы написать');
   requestAnimationFrame(()=>setOff(DV.offset));});
 setInterval(()=>{if(!DV.open)return;updateNow();if(S.cfg.autoStripe&&DV.key===todayKey()&&!tG)renderBlocks();},30000);
 
@@ -1697,6 +1771,7 @@ window.addEventListener('pagehide',flushAll);
 
 /* ================= boot ================= */
 (async()=>{
+i18nStatic();
 await loadState();
 let restored=false;
 try{const v=JSON.parse(lsGet('yearboard-view')||'null');if(v&&v.sig===cfgSig()&&isFinite(v.s)&&v.s>=MIN_S&&v.s<=MAX_S){V.x=v.x;V.y=v.y;V.s=v.s;restored=true;}}catch{}
