@@ -117,9 +117,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #board.selecting .wk{background:var(--accent-soft);color:var(--accent)}
 #board.selecting .mtitle{background:var(--accent-soft)}
 
-.anchor{position:absolute;width:0;height:0}
-.chiprow{position:absolute;left:0;bottom:3px;display:flex;gap:4px;transform:scale(var(--ls,1));transform-origin:0 100%;pointer-events:none}
-.chip{pointer-events:auto;border:1px solid currentColor;background:var(--gf);color:var(--gi);font-size:12px;font-weight:600;line-height:1;padding:4px 8px;border-radius:7px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(24,26,48,.12)}
+.chipbox{position:absolute;width:0;height:0;pointer-events:none}
+.chip{position:absolute;left:0;bottom:3px;transform:scale(var(--ls,1));transform-origin:0 100%;box-sizing:border-box;pointer-events:auto;border:1px solid currentColor;background:var(--gf);color:var(--gi);font-size:12px;font-weight:600;line-height:1;padding:4px 8px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(24,26,48,.12)}
 
 /* ---------- floating UI ---------- */
 .ui{position:fixed;z-index:10}
@@ -428,14 +427,17 @@ html[data-theme="chalk"] #board.z-far .day.today.sel{box-shadow:inset 0 0 0 9px 
 html[data-theme="chalk"] #board.past-fill .day.past::before{background:rgba(233,231,222,.07)}
 html[data-theme="chalk"] .day.past .dn{opacity:.38}
 html[data-theme="chalk"] #board.past-cross .day.past::before{background:linear-gradient(to top right,transparent calc(50% - var(--pw,2px)),rgba(233,231,222,.5) calc(50% - var(--pw,2px)),rgba(233,231,222,.5) calc(50% + var(--pw,2px)),transparent calc(50% + var(--pw,2px)))}
-html[data-theme="chalk"] .day.grp{background-image:repeating-linear-gradient(-45deg,rgba(42,60,53,.8) 0 5px,transparent 5px 8px)!important}
+html[data-theme="chalk"]{--gmix:58%}
+html[data-theme="chalk"] .day.grp .dn{text-shadow:0 1px 2px rgba(0,0,0,.5)}
+html[data-theme="chalk"] .day.grp.sun .dn{color:#FFD9E0}
+html[data-theme="chalk"].nomix .day.grp .dn{color:#2A3C35;text-shadow:none}
 html[data-theme="chalk"] .day .dot{background:var(--ink)}
 html[data-theme="chalk"] .day .strip{background:rgba(233,231,222,.1)}
 html[data-theme="chalk"] .day .np{color:var(--ink-2)}
 html[data-theme="chalk"] .day.sel{box-shadow:inset 0 0 0 3px var(--accent)}
 html[data-theme="chalk"] .day.sel::after{background:rgba(242,210,102,.10)}
 html[data-theme="chalk"] #board.z-far .day.sel{box-shadow:inset 0 0 0 9px var(--accent)}
-html[data-theme="chalk"] .chip{background:transparent;color:var(--gf);border:0;border-bottom:3px solid var(--gf);border-radius:0;box-shadow:none;font-family:var(--f-display);font-size:15px;font-weight:400;padding:2px 2px 1px}
+html[data-theme="chalk"] .chip{background:var(--ground);color:var(--gf);border:0;border-bottom:3px solid var(--gf);border-radius:4px 4px 0 0;box-shadow:none;font-family:var(--f-display);font-size:15px;font-weight:400;padding:2px 5px 1px}
 html[data-theme="chalk"] .ynum{font-weight:400;font-size:190px;text-shadow:0 0 2px rgba(233,231,222,.35)}
 html[data-theme="chalk"] .ymeta{font-family:var(--f-display);font-size:34px}
 html[data-theme="chalk"] .addyear{border:3px dashed rgba(233,231,222,.22);background:transparent;color:rgba(233,231,222,.45);font-weight:400}
@@ -691,6 +693,7 @@ const V={x:0,y:0,s:0.2};
 const vp=$('vp'),board=$('board');
 const cells=new Map();      // key -> cell element
 const chipLayers={};        // "y-m" -> {grid,off}
+const CHIPS=[];let chipLs=0,chipRAF=0;  // group labels on the board
 let db=null;
 
 /* ================= storage ================= */
@@ -878,11 +881,14 @@ function dayGroupsMap(){
   return map;
 }
 let DG={};
+const MIXOK=(()=>{try{return CSS.supports('color','color-mix(in srgb, red 50%, blue)');}catch{return false;}})();
+if(!MIXOK)document.documentElement.classList.add('nomix');
+const gcol=f=>MIXOK?`color-mix(in srgb, ${f} var(--gmix,100%), var(--ground))`:f;
 function bgFor(ids){
   if(!ids||!ids.length) return '';
-  if(ids.length===1) return colorOf(S.groups[ids[0]].color).f;
+  if(ids.length===1) return gcol(colorOf(S.groups[ids[0]].color).f);
   const n=ids.length;
-  return 'linear-gradient(90deg,'+ids.map((id,i)=>`${colorOf(S.groups[id].color).f} ${(i/n*100).toFixed(2)}% ${((i+1)/n*100).toFixed(2)}%`).join(',')+')';
+  return 'linear-gradient(90deg,'+ids.map((id,i)=>`${gcol(colorOf(S.groups[id].color).f)} ${(i/n*100).toFixed(2)}% ${((i+1)/n*100).toFixed(2)}%`).join(',')+')';
 }
 function decorateCell(k){
   const cell=cells.get(k);if(!cell)return;
@@ -902,8 +908,8 @@ function decorateSel(){for(const [k,c] of cells)c.classList.toggle('sel',S.sel.h
 function decorate(){
   DG=dayGroupsMap();
   for(const k of cells.keys())decorateCell(k);
-  // chips: one per group per month, on the group's first day in that month
-  board.querySelectorAll('.anchor').forEach(a=>a.remove());
+  // labels: one per group per month, at the group's first day in that month
+  board.querySelectorAll('.chipbox').forEach(a=>a.remove());CHIPS.length=0;for(const k in TITLE_W)delete TITLE_W[k];
   const firsts={}; // key -> [ids]
   const gs=Object.entries(S.groups).sort((a,b)=>a[1].createdAt-b[1].createdAt);
   for(const [id,g] of gs){
@@ -916,16 +922,55 @@ function decorate(){
   for(const k in firsts){
     const d=parseKey(k),m=d.getMonth(),L=chipLayers[d.getFullYear()+'-'+m];if(!L)continue;
     const idx=L.off+d.getDate()-1,r=Math.floor(idx/7),c=idx%7;
-    const a=el('div','anchor');a.style.left=(WKW+GAP+c*(CELL+GAP))+'px';a.style.top=(r*(CELL+GAP))+'px';
-    const rowEl=el('div','chiprow');
     for(const id of firsts[k]){const g=S.groups[id],col=colorOf(g.color);
+      const box=el('div','chipbox');box.style.top=(r*(CELL+GAP))+'px';
       const ch=el('button','chip');ch.type='button';ch.tabIndex=-1;ch.dataset.g=id;ch.textContent=g.name||tr('Группа');
-      ch.style.setProperty('--gf',col.f);ch.style.setProperty('--gi',col.i);rowEl.appendChild(ch);}
-    a.appendChild(rowEl);L.grid.appendChild(a);
+      ch.style.setProperty('--gf',col.f);ch.style.setProperty('--gi',col.i);box.appendChild(ch);L.grid.appendChild(box);
+      CHIPS.push({box,ch,key:d.getFullYear()+'-'+m,r,x:WKW+GAP+c*(CELL+GAP),order:g.createdAt||0,w:0,h:0});}
   }
+  refreshChips();
   updateHint();
   if(typeof DV!=='undefined'&&DV.open)renderDayHeader();
 }
+
+/* group labels: placed left to right, shifted or shortened so they never overlap, hidden when there is no room */
+const GRID_W=WKW+GAP+7*CELL+6*GAP;
+const chipScale=()=>clamp(0.75/V.s,1,3.6);
+const TITLE_W={};  // month key -> width of the month name + day count (labels keep clear of it)
+function refreshChips(){
+  for(const k in TITLE_W)delete TITLE_W[k];
+  for(const c of CHIPS){c.box.hidden=false;c.ch.style.maxWidth='none';}
+  for(const c of CHIPS){c.w=c.ch.offsetWidth;c.h=c.ch.offsetHeight;
+    if(!(c.key in TITLE_W)){const t=chipLayers[c.key]&&chipLayers[c.key].grid.parentNode.querySelector('.mtitle');
+      TITLE_W[c.key]=t?[...t.children].reduce((a,e)=>a+e.offsetWidth,0)+24:0;}}
+  layoutChips(true);
+}
+function layoutChips(force){
+  const ls=chipScale();if(!force&&Math.abs(ls-chipLs)<0.02)return;chipLs=ls;
+  const byM={};for(const c of CHIPS)(byM[c.key]||(byM[c.key]=[])).push(c);
+  const pad=4*ls,minW=34*ls;
+  for(const key in byM){
+    const placed=[{x0:-8,x1:TITLE_W[key]||0,y0:-102,y1:-38}];
+    for(const c of byM[key].sort((a,b)=>a.r-b.r||a.x-b.x||a.order-b.order)){
+      if(!c.w){c.box.hidden=true;continue;}
+      const y1=c.r*(CELL+GAP)-3,y0=y1-c.h*ls;let x=c.x,w=0;
+      for(let guard=0;guard<30;guard++){
+        w=Math.min(c.w*ls,GRID_W-x);if(w<Math.min(minW,c.w*ls)){w=0;break;}
+        const hits=placed.filter(p=>y0<p.y1&&y1>p.y0&&x<p.x1+pad&&x+w>p.x0-pad);
+        if(!hits.length)break;
+        const left=hits.find(p=>p.x0<=x+pad);
+        if(left){x=left.x1+pad;continue;}
+        const room=Math.min(...hits.map(p=>p.x0))-pad-x;
+        if(room>=Math.min(minW,c.w*ls)){w=room;break;}
+        x=Math.max(...hits.map(p=>p.x1))+pad;
+      }
+      if(!w){c.box.hidden=true;continue;}
+      c.box.hidden=false;c.box.style.left=x+'px';c.ch.style.maxWidth=(w/ls).toFixed(1)+'px';
+      placed.push({x0:x,x1:x+w,y0,y1});
+    }
+  }
+}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(CHIPS.length)refreshChips();});
 function updateHint(){}
 
 /* ================= view ================= */
@@ -935,6 +980,7 @@ function apply(){
   board.classList.toggle('z-far',V.s<0.42);
   board.classList.toggle('z-near',V.s>=0.8);
   board.style.setProperty('--ls',clamp(0.75/V.s,1,3.6).toFixed(3));
+  if(CHIPS.length&&!chipRAF&&Math.abs(clamp(0.75/V.s,1,3.6)-chipLs)>=0.02)chipRAF=requestAnimationFrame(()=>{chipRAF=0;layoutChips(false);});
   board.style.setProperty('--pw',clamp(1.6/V.s,2,16).toFixed(1)+'px');
   let g=32*V.s;while(g<14)g*=2;
   vp.style.backgroundSize=`${g}px ${g}px`;
@@ -2058,6 +2104,7 @@ function setTheme(t){
   THEME=t==='classic'?'classic':'chalk';lsSet('doska-theme',THEME);document.documentElement.dataset.theme=THEME;
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=THEME==='chalk'?'#2A3C35':'#F2F2EE';
   openSettings();
+  requestAnimationFrame(()=>{refreshChips();(document.fonts&&document.fonts.ready||Promise.resolve()).then(refreshChips);});
 }
 /* ================= onboarding tips + guide ================= */
 const OB_ART=(()=>{
