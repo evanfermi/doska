@@ -1,5 +1,5 @@
 /* Service worker: keeps the app working offline. Bump VERSION on every release. */
-const VERSION='doska-v1';
+const VERSION='doska-v2';
 const ASSETS=[
   './','./index.html','./manifest.webmanifest',
   './icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png',

@@ -280,6 +280,11 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);ba
 .dv-bot{display:flex;gap:10px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);background:var(--card);border-top:1px solid var(--line);flex:none}
 .dv-bot button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .dv-bot button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dv-bot .msg{flex:1.4;display:flex;align-items:center;font-size:14px;line-height:1.3}
+.dv-bot button.x{flex:none;width:44px;padding:0;font-size:16px}
+.dv-bot button:disabled{opacity:.45}
+.blk.picked{box-shadow:inset 0 0 0 3px var(--ink),0 0 0 2px var(--card)}
+.blk.picked::after{content:"\2713";position:absolute;right:6px;top:4px;z-index:2;width:18px;height:18px;border-radius:9px;background:var(--ink);color:#fff;font-size:11px;line-height:18px;text-align:center}
 .localnote{font-size:12px;color:var(--muted);padding:0 8px 0 2px;white-space:nowrap}
 #nag{position:fixed;z-index:8;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);display:flex;justify-content:center;pointer-events:none}
 #nag .card{pointer-events:auto;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-ui);padding:12px 14px;font-size:14px;line-height:1.45}
@@ -332,7 +337,9 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);ba
   <div class="dv-chips" id="dvChips"></div>
   <div class="dnote" id="dnote"><button class="dnote-h" id="dnToggle" type="button"><span class="lbl">Заметка</span><span class="pv" id="dnPrev"></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="dnText" placeholder="Что важно в этот день…" hidden></textarea></div>
   <div id="tl"><div id="tlc"></div><div id="zoomTag"></div><div id="tlHint" hidden>Нажми на свободное место, и появится блок на час</div></div>
-  <div class="dv-bot"><button id="dvTpl" type="button">Шаблоны</button><button id="dvToday" type="button">Сегодня</button></div>
+  <div class="dv-bot" id="dvBot"><button id="dvTpl" type="button">Шаблоны</button><button id="dvToday" type="button">Сегодня</button></div>
+  <div class="dv-bot" id="dvPaste" hidden><button class="pri" id="dvPasteBtn" type="button"></button><button class="x" id="dvPasteX" type="button" aria-label="Очистить буфер">✕</button></div>
+  <div class="dv-bot" id="dvPick" hidden><div class="msg" id="dvPickMsg"></div><button id="dvPickCancel" type="button">Отмена</button><button class="pri" id="dvPickCopy" type="button">Копировать</button></div>
 </div>
 
 <div id="scrim" hidden></div>
@@ -798,7 +805,7 @@ function renderBar(){
   }
   if(n>0){
     bar.hidden=false;const hasG=Object.keys(S.groups).length>0;
-    bar.innerHTML=`<div class="bar"><div class="msg">Выбрано <b>${daysWord(n)}</b></div><button class="bb" data-a="clear" aria-label="Снять выделение">✕</button><button class="bb" data-a="selTpl">Шаблон</button>${hasG?'<button class="bb" data-a="addTo">В группу</button>':''}<button class="bb pri" data-a="newGroup">Новая группа</button></div>`;
+    bar.innerHTML=`<div class="bar"><div class="msg">Выбрано <b>${daysWord(n)}</b></div><button class="bb" data-a="clear" aria-label="Снять выделение">✕</button><button class="bb" data-a="selTpl">Шаблон</button>${CLIP?'<button class="bb" data-a="selPaste">Вставить блоки</button>':''}${hasG?'<button class="bb" data-a="addTo">В группу</button>':''}<button class="bb pri" data-a="newGroup">Новая группа</button></div>`;
     return;
   }
   if(S.mode==='select'){
@@ -816,6 +823,7 @@ $('actionbar').addEventListener('click',e=>{
     case 'newGroup':openNewGroup();break;
     case 'addTo':openAddTo();break;
     case 'selTpl':openTplPicker({keys:[...S.sel].sort(),label:`в ${daysWord(S.sel.size)}`,fromSel:true});break;
+    case 'selPaste':openPaste({keys:[...S.sel].sort(),label:`в ${daysWord(S.sel.size)}`,fromSel:true});break;
     case 'cancelEdit':S.editGroup=null;S.mode='normal';S.sel.clear();decorateSel();renderBar();break;
     case 'saveEdit':{const id=S.editGroup,g=S.groups[id];if(g){g.days=[...S.sel].sort();saveGroup(id);}
       S.editGroup=null;S.mode='normal';S.sel.clear();decorate();renderBar();toast('Дни группы обновлены');break;}
@@ -856,7 +864,7 @@ function openGroup(id){
   <input type="text" id="gName" class="nameInput" maxlength="60" aria-label="Название группы">
   <div class="sh-meta" style="margin-top:8px">${esc(groupSpan(g.days))}</div>
   <div class="sec"><h3>Цвет</h3><div class="swatches">${COLOR_IDS.map(c=>`<button class="sw${c===g.color?' on':''}" style="--gf:${COLORS[c].f}" data-c="${c}" aria-label="${c}"></button>`).join('')}</div></div>
-  <div class="sec row"><button class="btn" data-a="show">Показать на доске</button><button class="btn" data-a="editDays">Изменить дни</button><button class="btn" data-a="grpTpl">Вставить шаблон</button></div>
+  <div class="sec row"><button class="btn" data-a="show">Показать на доске</button><button class="btn" data-a="editDays">Изменить дни</button><button class="btn" data-a="grpTpl">Вставить шаблон</button>${CLIP?`<button class="btn" data-a="grpPaste">Вставить ${blocksWord(CLIP.length)}</button>`:''}</div>
   <div class="sec"><h3>Комментарии</h3><div class="comments" id="cList"></div>
     <div style="margin-top:10px"><textarea id="cInput" rows="3" placeholder="Новый комментарий…"></textarea></div>
     <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn pri" data-a="addComment" id="cAdd" disabled>Добавить</button></div></div>
@@ -904,6 +912,62 @@ function openSettings(){
   <div class="sec"><h3>Экспорт</h3><button class="opt" data-a="openExport"><b>Экспорт заметок</b><span>Для Obsidian: заметки, расписание блоков и группы с комментариями</span></button></div>`;
   openSheet('settings',null,html);$('sheet').scrollTop=keep;
 }
+/* ================= block clipboard ================= */
+let CLIP=null;
+try{const c=JSON.parse(lsGet('doska-clip')||'null');if(Array.isArray(c)&&c.length)CLIP=cleanBlocks(c).map(b=>({title:b.title,start:b.start,dur:b.dur,color:b.color}));}catch{CLIP=null;}
+function blocksWord(n){return `${n} ${plural(n,'блок','блока','блоков')}`;}
+function setClip(list){
+  CLIP=list&&list.length?list.map(b=>({title:b.title,start:b.start,dur:b.dur,color:b.color})).sort((a,b)=>a.start-b.start):null;
+  try{if(CLIP)localStorage.setItem('doska-clip',JSON.stringify(CLIP));else localStorage.removeItem('doska-clip');}catch{}
+  updateDvBars();renderBar();
+}
+function updateDvBars(){
+  const pick=!!DV.pick;
+  $('dvPick').hidden=!pick;$('dvPaste').hidden=pick||!CLIP;$('dvBot').hidden=pick||!!CLIP;
+  if(pick){const n=DV.pick.size;$('dvPickMsg').textContent=n?`Выбрано: ${blocksWord(n)}`:'Нажимай на блоки';$('dvPickCopy').disabled=!n;}
+  if(CLIP)$('dvPasteBtn').textContent=`Вставить ${blocksWord(CLIP.length)}`;
+}
+function startPick(id){DV.pick=new Set(id?[id]:[]);closeSheet();renderBlocks();updateDvBars();}
+function endPick(){DV.pick=null;renderBlocks();updateDvBars();}
+function tapBlock(id){
+  if(DV.pick){if(DV.pick.has(id))DV.pick.delete(id);else DV.pick.add(id);
+    const el=tlc.querySelector(`.blk[data-id="${id}"]`);if(el)el.classList.toggle('picked',DV.pick.has(id));updateDvBars();buzz(6);return;}
+  openBlock(id);
+}
+function copyBlocks(list){if(!list.length)return;setClip(list);toast(`Скопировано: ${blocksWord(list.length)}. Открой другой день и нажми «Вставить»`);}
+function insertBlocks(keys,mode){
+  let n=0;
+  for(const k of keys){
+    const ex=dayBlocks(k);if(mode==='skip'&&ex.length)continue;
+    const base=mode==='replace'?[]:ex.slice();
+    for(const b of CLIP)base.push({id:uid(),title:b.title,start:b.start,dur:b.dur,color:b.color,done:false});
+    S.days[k]=base;persistDay(k);n++;
+  }
+  return n;
+}
+function openPaste(arg){
+  if(!CLIP)return;
+  const keys=arg.keys,busy=keys.filter(k=>dayBlocks(k).length);
+  if(!busy.length){pasteApply(arg,'add');return;}
+  const html=`
+  <div class="sh-head"><div class="t"><div class="eyebrow">Вставка блоков</div><div class="sh-title">${blocksWord(CLIP.length)} ${esc(arg.label||'')}</div><div class="sh-meta">${daysWord(keys.length)}</div></div>
+    <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
+  <div class="sec"><div class="choice"><b>Уже есть блоки в ${busy.length} ${plural(busy.length,'дне','днях','днях')} из ${keys.length}.</b> Что сделать с ними?
+    <div class="row"><button class="btn" data-papply="add">Добавить к ним</button><button class="btn" data-papply="skip">Пропустить эти дни</button><button class="btn danger" data-papply="replace">Заменить</button></div></div></div>`;
+  openSheet('paste',arg,html);
+}
+function pasteApply(arg,mode){
+  const n=insertBlocks(arg.keys,mode);
+  if(DV.open)renderBlocks();decorate();
+  if(arg.fromSel){S.sel.clear();S.mode='normal';decorateSel();renderBar();}
+  if(sheetKind)closeSheet();buzz(12);
+  toast(n?`Вставлено: ${blocksWord(CLIP.length)} в ${daysWord(n)}`:'Все дни были заняты, ничего не вставлено');
+}
+$('dvPickCancel').onclick=endPick;
+$('dvPickCopy').onclick=()=>{const ids=DV.pick;if(!ids||!ids.size)return;const list=dayBlocks(DV.key).filter(b=>ids.has(b.id));endPick();copyBlocks(list);};
+$('dvPasteBtn').onclick=()=>{if(!CLIP||!DV.open)return;const k=DV.key;insertBlocks([k],'add');renderBlocks();decorateCell(k);buzz(12);toast(`Вставлено: ${blocksWord(CLIP.length)}`);};
+$('dvPasteX').onclick=()=>{setClip(null);toast('Буфер очищен');};
+
 /* ================= backup ================= */
 const DAYMS=864e5;
 function downloadBlob(name,blob){
@@ -1130,6 +1194,7 @@ $('sheet').addEventListener('click',e=>{
       S.groups[id]={name,color:newColor,days:[...S.sel].sort(),comments:[],createdAt:Date.now()};
       saveGroup(id);S.sel.clear();S.mode='normal';decorate();renderBar();openGroup(id);return;
     }
+    if(act==='grpPaste'){const g=S.groups[sheetArg];if(!g||!CLIP)return;openPaste({keys:[...g.days].sort(),label:`в дни «${g.name}»`});return;}
     if(act==='grpTpl'){const g=S.groups[sheetArg];if(!g)return;openTplPicker({keys:[...g.days].sort(),label:`в дни «${g.name}»`});return;}
     if(act==='show'){const id=sheetArg,g=S.groups[id];closeSheet();hideDayInstant();if(!g||!g.days.length)return;
       const ks=[...g.days].sort();
@@ -1237,7 +1302,7 @@ function renderBlocks(){
   for(const b of list){
     const p=pos[b.id]||{col:0,total:1},w=width/p.total,hPx=Math.max(14,b.dur*per-2);
     const node=document.createElement('div');
-    node.className='blk'+(hPx<36?' tiny':'')+(b.done?' done':'');node.dataset.id=b.id;
+    node.className='blk'+(hPx<36?' tiny':'')+(b.done?' done':'')+(DV.pick&&DV.pick.has(b.id)?' picked':'');node.dataset.id=b.id;
     node.style.cssText=`top:${(b.start*per).toFixed(1)}px;height:${hPx.toFixed(1)}px;left:${(GUT+p.col*w+(p.col?2:0)).toFixed(1)}px;width:${(w-(p.total>1?3:0)).toFixed(1)}px;background:${b.color};color:${ink(b.color)}`;
     const f=blockFrac(b);
     node.style.setProperty('--hc',ink(b.color)==='#FFFFFF'?'rgba(255,255,255,.4)':'rgba(20,22,30,.22)');
@@ -1293,8 +1358,8 @@ function openDayView(k){
   const r=cellScreenRect(k);
   let sv={x:V.x,y:V.y,s:V.s};
   if(sv.s>MAX_S){const cx=r?r.x+r.w/2:innerWidth/2,cy=r?r.y+r.h/2:innerHeight/2,bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;sv={s:MAX_S,x:cx-bx*MAX_S,y:cy-by*MAX_S};}
-  DV.savedV=sv;DV.key=k;DV.open=true;
-  dv.hidden=false;renderDay(true);
+  DV.savedV=sv;DV.key=k;DV.open=true;DV.pick=null;
+  dv.hidden=false;renderDay(true);updateDvBars();
   if(reduceMotion||!r){dv.style.clipPath='';return;}
   DV.anim=true;
   dv.classList.remove('anim');dv.style.clipPath=clipFor(r,9*V.s);
@@ -1333,7 +1398,7 @@ function hideDayInstant(){
   board.classList.remove('anim');if(DV.savedV)Object.assign(V,DV.savedV);apply();
 }
 function stepDayView(delta){
-  flushNotes();const d=parseKey(DV.key);d.setDate(d.getDate()+delta);
+  flushNotes();if(DV.pick){DV.pick=null;updateDvBars();}const d=parseKey(DV.key);d.setDate(d.getDate()+delta);
   DV.key=keyOfDate(d);renderDay(true);buzz(8);
 }
 
@@ -1447,13 +1512,13 @@ function tlEnd(e){
   const up=e.type==='pointerup';
   if(g.type==='block'||g.type==='resize'){
     if(g.ghost)g.ghost.remove();g.el.classList.remove('lift');
-    if(g.moved){persistDay(DV.key);renderBlocks();}else if(up)openBlock(g.b.id);
+    if(g.moved){persistDay(DV.key);renderBlocks();}else if(up)tapBlock(g.b.id);
     return;
   }
-  if(g.type==='maybe'){if(up&&!g.moved&&Date.now()-g.t0<500)openBlock(g.b.id);return;}
+  if(g.type==='maybe'){if(up&&!g.moved&&Date.now()-g.t0<500)tapBlock(g.b.id);return;}
   if(g.type==='pan'){
     if(g.horiz){applyOff();const dx=e.clientX-g.x0;if(up&&Math.abs(dx)>70)stepDayView(dx<0?1:-1);return;}
-    if(up&&!g.moved&&Date.now()-g.t0<500){createAt(g.y0);return;}
+    if(up&&!g.moved&&Date.now()-g.t0<500){if(!DV.pick)createAt(g.y0);return;}
     let v=g.vy*16;
     if(Math.abs(v)>1){const stepM=()=>{DV.offset=clamp(DV.offset-v,0,maxOff());applyOff();v*=0.94;
       if(Math.abs(v)>0.4&&DV.offset>0&&DV.offset<maxOff())tMom=requestAnimationFrame(stepM);else tMom=null;};
@@ -1488,6 +1553,7 @@ function openBlock(id,isNew){
   <div class="sec timerow"><div class="timebox"><label for="bStart">Начало</label><input id="bStart" type="time" step="60"></div><div class="timebox"><label for="bEnd">Конец</label><input id="bEnd" type="time" step="60"></div></div>
   <div class="sec">${PALETTES.map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${p.colors.map(c=>`<button class="bsw${c===b.color?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name}"></button>`).join('')}</div></div>`).join('')}</div>
   <div class="sec"><label class="toggle" for="bDone"><span>Выполнено</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label></div>
+  <div class="sec row"><button class="btn" data-a="blkCopy">Копировать</button><button class="btn" data-a="blkPick">Выбрать несколько</button></div>
   <div class="sec row" style="justify-content:space-between"><button class="btn danger" data-a="blkDel">Удалить</button><button class="btn pri" data-a="blkSave">Сохранить</button></div>`;
   openSheet('block',id,html);
   $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);
@@ -1500,6 +1566,8 @@ function openDayMenu(){
     <button class="sq" data-a="close" aria-label="Закрыть">${ICON_X}</button></div>
   <div class="sec"><label class="toggle" for="autoStripe"><span>Отмечать прошедшее полосками</span><input type="checkbox" id="autoStripe"${S.cfg.autoStripe?' checked':''}></label>
     <div class="sh-meta" style="margin-top:6px">Часть блока, через которую прошла красная линия, заштриховывается. Прошедшие дни целиком.</div></div>
+  <div class="sec olist"><button class="opt" data-a="dayPick"${n?'':' disabled'}><b>Выбрать блоки для копирования</b><span>Нажимай на блоки, потом «Копировать»</span></button>
+    <button class="opt" data-a="dayCopyAll"${n?'':' disabled'}><b>Копировать все блоки дня</b><span>${n?blocksWord(n):'Блоков нет'}</span></button></div>
   <div class="sec olist"><button class="opt" data-a="openTpls"${n?'':' disabled'}><b>Сохранить день как шаблон</b><span>Откроется список шаблонов с полем для названия</span></button></div>
   <div class="sec"><button class="btn danger" data-a="clearDay"${n?'':' disabled'}>Очистить этот день</button></div>`;
   openSheet('daymenu',null,html);
@@ -1556,6 +1624,10 @@ function handleDayAction(act,a){
     S.days[DV.key]=[];persistDay(DV.key);renderBlocks();closeSheet();toast('День очищен. Шаблоны остались');return true;
   }
   if(act==='openTpls'){openTplPicker({keys:[DV.key]});return true;}
+  if(act==='blkCopy'){const b=findB(sheetArg);closeSheet();if(b)copyBlocks([b]);return true;}
+  if(act==='blkPick'){startPick(sheetArg);return true;}
+  if(act==='dayPick'){startPick(null);return true;}
+  if(act==='dayCopyAll'){const list=dayBlocks(DV.key);closeSheet();copyBlocks(list);return true;}
   if(act==='tplSave'){
     const list=dayBlocks(DV.key);if(!list.length)return true;
     const name=($('tplName').value||'').trim()||dayLabel(DV.key);const id=uid();
@@ -1577,6 +1649,8 @@ function handleDaySheetClick(t){
     {const sh=$('sheet');sh.scrollTop=sh.scrollHeight;}
     return true;
   }
+  const pa=t.closest('[data-papply]');
+  if(pa){pasteApply(sheetArg,pa.dataset.papply);return true;}
   const ta=t.closest('[data-tapply]');
   if(ta){applyTemplate(ta.dataset.tid,ta.dataset.tapply);return true;}
   const td=t.closest('[data-tdel]');
@@ -1593,7 +1667,7 @@ $('dvPrev').onclick=()=>stepDayView(-1);
 $('dvNext').onclick=()=>stepDayView(1);
 $('dvMore').onclick=openDayMenu;
 $('dvTpl').onclick=()=>openTplPicker({keys:[DV.key]});
-$('dvToday').onclick=()=>{flushNotes();DV.key=todayKey();renderDay(true);};
+$('dvToday').onclick=()=>{flushNotes();DV.pick=null;DV.key=todayKey();renderDay(true);updateDvBars();};
 $('dvChips').addEventListener('click',e=>{const c=e.target.closest('[data-g]');if(c)openGroup(c.dataset.g);});
 $('dnToggle').onclick=()=>{
   DV.noteOpen=!DV.noteOpen;lsSet('yearboard-noteopen',DV.noteOpen?'1':'0');
