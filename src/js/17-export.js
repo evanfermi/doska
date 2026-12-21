@@ -182,12 +182,14 @@ $('sheet').addEventListener('click',e=>{
       return;}
     if(act==='delGroup'){
       if(!a.classList.contains('armed')){a.classList.add('armed');a.textContent=tr('Точно удалить? Нажми ещё раз');setTimeout(()=>{if(a.isConnected){a.classList.remove('armed');a.textContent=tr('Удалить группу');}},3500);return;}
-      const id=sheetArg;delete S.groups[id];saveGroup(id);closeSheet();decorate();toast(tr('Группа удалена'));return;}
+      const id=sheetArg,g=S.groups[id];delete S.groups[id];saveGroup(id);closeSheet();decorate();
+      toast(tr('Группа удалена'),()=>{S.groups[id]=g;saveGroup(id);decorate();refreshSheet();});return;}
   }
   const del=t.closest('[data-del]');
   if(del){
     if(!del.classList.contains('armed')){del.classList.add('armed');del.textContent=tr('Точно?');setTimeout(()=>{if(del.isConnected){del.classList.remove('armed');del.textContent=tr('Удалить');}},3000);return;}
-    const g=S.groups[sheetArg];if(!g)return;g.comments=g.comments.filter(c=>c.id!==del.dataset.del);saveGroup(sheetArg);renderComments();return;
+    const id=sheetArg,g=S.groups[id];if(!g)return;const gone=g.comments.filter(c=>c.id===del.dataset.del);g.comments=g.comments.filter(c=>c.id!==del.dataset.del);saveGroup(id);renderComments();
+    toast(tr('Комментарий удалён'),()=>{g.comments.push(...gone);saveGroup(id);refreshSheet();});return;
   }
   if(handleDaySheetClick(t))return;
   const osb=t.closest('[data-os]');
@@ -229,6 +231,14 @@ function vvFix(){
 }
 if(window.visualViewport){visualViewport.addEventListener('resize',vvFix);visualViewport.addEventListener('scroll',vvFix);}
 
-let toastT;function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600);}
+// toast(msg) is a plain message; toast(msg,undo) adds an "Undo" button and stays longer.
+// undo() must put back only what was deleted, since the user may have changed other things meanwhile.
+const UNDO_MS=5000;
+let toastT;function toast(msg,undo){
+  const t=$('toast');t.textContent=msg;t.classList.toggle('act',!!undo);t.hidden=false;clearTimeout(toastT);
+  if(undo){const b=el('button','undo');b.type='button';b.textContent=tr('Отменить');
+    b.onclick=()=>{clearTimeout(toastT);t.hidden=true;undo();buzz(12);};t.appendChild(b);}
+  toastT=setTimeout(()=>t.hidden=true,undo?UNDO_MS:2600);
+}
 
 

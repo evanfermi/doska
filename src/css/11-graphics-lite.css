@@ -2,3 +2,4 @@
    Most of lite lives in the painter (src/js/11b-paint.js, GFX_LITE): fewer pixels, no shadows or frames,
    no numbers when the whole board is far away. */
 html[data-gfx="lite"] #vp{background-image:none!important}
+html[data-gfx="lite"] #nowl::after{animation:none;opacity:.22}

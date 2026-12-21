@@ -29,7 +29,7 @@
 
 ## Тесты
 
-Нужны Python и Playwright (`pip install playwright pillow`, затем `python3 -m playwright install chromium`).
+Нужны Python и Playwright (`pip install playwright pillow numpy`, затем `python3 -m playwright install chromium`).
 
 - `python3 dev/test/visual_compare.py <старая_папка> <новая_папка>` — открывает две версии с одинаковыми
   тестовыми данными (`dev/test/sample.json`) и фиксированной датой, сравнивает экраны: доска, «Сегодня»,
@@ -42,6 +42,7 @@
   и сколько уходит на скрипты, стили и раскладку.
 
 - `python3 dev/test/board_check.py` — доска живая: нажатия, выделение, метки, открытие дня, тема, поворот экрана.
+- `python3 dev/test/undo_check.py` — отмена удаления (блок, день, группа, комментарий, шаблон), ссылка «Написать отзыв», свечение линии «сейчас».
 - `python3 dev/test/zoom_frames.py [папка] [--gpu]` — записывает каждый кадр щипка и ищет кадры, где пропали месяцы.
 
 ## Как рисуется доска

@@ -46,6 +46,9 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);ba
 .empty{color:var(--muted);font-size:14px;line-height:1.5;padding:6px 0}
 .nameInput{font-family:var(--f-display)!important;font-size:20px!important;font-weight:500}
 #toast{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 130px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:var(--shadow-ui);max-width:calc(100% - 48px);text-align:center}
+#toast.act{display:flex;align-items:center;width:max-content;text-align:left}
+#toast .undo{flex:none;margin:-10px -16px -10px 0;padding:10px 16px;min-height:44px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+a.opt{box-sizing:border-box;color:inherit;text-decoration:none}
 .sq:disabled{opacity:.35;cursor:default}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;cursor:pointer;font-weight:500}
 .toggle input{appearance:none;-webkit-appearance:none;margin:0;width:48px;height:28px;border-radius:999px;background:#D5D6CE;position:relative;flex:none;cursor:pointer;transition:background .15s}

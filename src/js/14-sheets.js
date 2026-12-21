@@ -56,12 +56,18 @@ const ICON_PLUS='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 const ICON_MINUS='<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
 async function reloadSafe(){for(const [k,t] of [...noteTimers]){clearTimeout(t);noteTimers.delete(k);}try{await writeNow();}catch{}location.reload();}
 function regionChanged(){const v={...V};buildBoard();Object.assign(V,v);if(DV.open)renderDay(false);else apply();openSettings();}
+// Feedback opens a new GitHub issue: no server, and the user sees all of the text before sending it.
+const FEEDBACK_URL='https://github.com/evanfermi/doska/issues/new';
+function feedbackHref(){
+  const body=`${tr('Что случилось или чего не хватает?')}\n\n\n---\n${LANG} · ${THEME} · ${GFX_LITE?'lite':'full'} · ${innerWidth}×${innerHeight}`;
+  return `${FEEDBACK_URL}?title=${encodeURIComponent(tr('Отзыв: '))}&body=${encodeURIComponent(body)}`;
+}
 function openSettings(){
   const c=S.cfg,last=c.start+c.count-1,keep=sheetKind==='settings'?$('sheet').scrollTop:0;
   const html=`
   <div class="sh-head"><div class="t"><div class="eyebrow">${APP}</div><div class="sh-title">${tr('Настройки')}</div></div>
     <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
-  <div class="sec"><h3>${tr('Помощь')}</h3><div class="olist"><button class="opt" data-a="openGuide"><b>${tr('Как пользоваться')}</b><span>${tr('Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия')}</span></button><button class="opt" data-a="openInstall"><b>${tr('Установить на телефон')}</b><span>${tr('Инструкция для iPhone и Android')}</span></button><button class="opt" data-a="replayTips"><b>${tr('Показать подсказки снова')}</b><span>${tr('Те, что появляются при первом запуске')}</span></button></div></div>
+  <div class="sec"><h3>${tr('Помощь')}</h3><div class="olist"><button class="opt" data-a="openGuide"><b>${tr('Как пользоваться')}</b><span>${tr('Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия')}</span></button><button class="opt" data-a="openInstall"><b>${tr('Установить на телефон')}</b><span>${tr('Инструкция для iPhone и Android')}</span></button><button class="opt" data-a="replayTips"><b>${tr('Показать подсказки снова')}</b><span>${tr('Те, что появляются при первом запуске')}</span></button><a class="opt" id="feedback" href="${esc(feedbackHref())}" target="_blank" rel="noopener"><b>${tr('Написать отзыв')}</b><span>${tr('Идея или ошибка. Откроется GitHub, нужен аккаунт, отзыв виден всем')}</span></a></div></div>
   <div class="sec"><h3>${LANG==='en'?'Language · Язык':'Язык · Language'}</h3><div class="seg" id="langSeg"><button data-lang="auto" class="${LANGS.includes(LOC.lang)?'':'on'}">${tr('Авто')}</button><button data-lang="ru" class="${LOC.lang==='ru'?'on':''}">Русский</button><button data-lang="en" class="${LOC.lang==='en'?'on':''}">English</button></div></div>
   <div class="sec"><h3>${tr('Оформление')}</h3><div class="seg"><button data-th="chalk" class="${THEME==='chalk'?'on':''}">${tr('Мел')}</button><button data-th="classic" class="${THEME==='classic'?'on':''}">${tr('Классика')}</button></div></div>
   <div class="sec"><h3>${tr('Графика')}</h3><div class="seg"><button data-gq="auto" class="${GFX_PREF==='auto'?'on':''}">${tr('Авто')}</button><button data-gq="full" class="${GFX_PREF==='full'?'on':''}">${tr('Полная')}</button><button data-gq="lite" class="${GFX_PREF==='lite'?'on':''}">${tr('Лёгкая')}</button></div>

@@ -176,6 +176,9 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);ba
 .empty{color:var(--muted);font-size:14px;line-height:1.5;padding:6px 0}
 .nameInput{font-family:var(--f-display)!important;font-size:20px!important;font-weight:500}
 #toast{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 130px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:var(--shadow-ui);max-width:calc(100% - 48px);text-align:center}
+#toast.act{display:flex;align-items:center;width:max-content;text-align:left}
+#toast .undo{flex:none;margin:-10px -16px -10px 0;padding:10px 16px;min-height:44px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+a.opt{box-sizing:border-box;color:inherit;text-decoration:none}
 .sq:disabled{opacity:.35;cursor:default}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;cursor:pointer;font-weight:500}
 .toggle input{appearance:none;-webkit-appearance:none;margin:0;width:48px;height:28px;border-radius:999px;background:#D5D6CE;position:relative;flex:none;cursor:pointer;transition:background .15s}
@@ -248,6 +251,10 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);ba
 .gutl{position:absolute;top:0;bottom:0;left:58px;width:1px;background:var(--line);pointer-events:none}
 #nowl{position:absolute;left:53px;right:0;height:2px;margin-top:-1px;background:var(--now);pointer-events:none;z-index:5}
 #nowl::before{content:"";position:absolute;left:0;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--now)}
+/* soft glow around the "now" line: a gradient that only changes opacity, so it costs no repaint */
+#nowl::after{content:"";position:absolute;left:0;right:0;top:50%;height:36px;margin-top:-18px;background:linear-gradient(transparent,var(--now),transparent);opacity:.16;animation:nowGlow 3.2s ease-in-out infinite alternate}
+@keyframes nowGlow{to{opacity:.32}}
+@media (prefers-reduced-motion:reduce){#nowl::after{animation:none;opacity:.22}}
 .blk{position:absolute;border-radius:9px;overflow:hidden;padding:6px 9px;line-height:1.25;box-sizing:border-box;box-shadow:inset 0 0 0 1px rgba(24,26,48,.08),0 1px 2px rgba(24,26,48,.12);z-index:2;transition:box-shadow .14s,transform .14s}
 .blk .t{position:relative;z-index:1;font-size:13.5px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .blk .r{position:relative;z-index:1;font-size:10.5px;opacity:.72;margin-top:2px;font-variant-numeric:tabular-nums}
@@ -508,6 +515,7 @@ html[data-theme="chalk"] .ob .s4{animation-name:ob-s4C}
    Most of lite lives in the painter (src/js/11b-paint.js, GFX_LITE): fewer pixels, no shadows or frames,
    no numbers when the whole board is far away. */
 html[data-gfx="lite"] #vp{background-image:none!important}
+html[data-gfx="lite"] #nowl::after{animation:none;opacity:.22}
 </style>
 
 <div id="vp"><div id="dots"></div><canvas id="paint" aria-hidden="true"></canvas><div id="board"></div></div>
@@ -561,7 +569,7 @@ html[data-gfx="lite"] #vp{background-image:none!important}
 
 <div id="scrim" hidden></div>
 <div id="sheetWrap" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
-<div id="toast" hidden></div>
+<div id="toast" role="status" hidden></div>
 
 <script>
 (()=>{
@@ -611,6 +619,13 @@ const EN={
 "Шаблоны":"Templates",
 "Очистить буфер":"Clear clipboard",
 "Отмена":"Cancel",
+"Отменить":"Undo",
+"Комментарий удалён":"Comment deleted",
+"Шаблон удалён":"Template deleted",
+"Написать отзыв":"Send feedback",
+"Идея или ошибка. Откроется GitHub, нужен аккаунт, отзыв виден всем":"An idea or a bug. Opens GitHub: you need an account, and feedback is public",
+"Что случилось или чего не хватает?":"What went wrong, or what is missing?",
+"Отзыв: ":"Feedback: ",
 "Копировать":"Copy",
 "Графит":"Graphite",
 "Песок":"Sand",
@@ -1685,12 +1700,18 @@ const ICON_PLUS='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 const ICON_MINUS='<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
 async function reloadSafe(){for(const [k,t] of [...noteTimers]){clearTimeout(t);noteTimers.delete(k);}try{await writeNow();}catch{}location.reload();}
 function regionChanged(){const v={...V};buildBoard();Object.assign(V,v);if(DV.open)renderDay(false);else apply();openSettings();}
+// Feedback opens a new GitHub issue: no server, and the user sees all of the text before sending it.
+const FEEDBACK_URL='https://github.com/evanfermi/doska/issues/new';
+function feedbackHref(){
+  const body=`${tr('Что случилось или чего не хватает?')}\n\n\n---\n${LANG} · ${THEME} · ${GFX_LITE?'lite':'full'} · ${innerWidth}×${innerHeight}`;
+  return `${FEEDBACK_URL}?title=${encodeURIComponent(tr('Отзыв: '))}&body=${encodeURIComponent(body)}`;
+}
 function openSettings(){
   const c=S.cfg,last=c.start+c.count-1,keep=sheetKind==='settings'?$('sheet').scrollTop:0;
   const html=`
   <div class="sh-head"><div class="t"><div class="eyebrow">${APP}</div><div class="sh-title">${tr('Настройки')}</div></div>
     <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
-  <div class="sec"><h3>${tr('Помощь')}</h3><div class="olist"><button class="opt" data-a="openGuide"><b>${tr('Как пользоваться')}</b><span>${tr('Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия')}</span></button><button class="opt" data-a="openInstall"><b>${tr('Установить на телефон')}</b><span>${tr('Инструкция для iPhone и Android')}</span></button><button class="opt" data-a="replayTips"><b>${tr('Показать подсказки снова')}</b><span>${tr('Те, что появляются при первом запуске')}</span></button></div></div>
+  <div class="sec"><h3>${tr('Помощь')}</h3><div class="olist"><button class="opt" data-a="openGuide"><b>${tr('Как пользоваться')}</b><span>${tr('Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия')}</span></button><button class="opt" data-a="openInstall"><b>${tr('Установить на телефон')}</b><span>${tr('Инструкция для iPhone и Android')}</span></button><button class="opt" data-a="replayTips"><b>${tr('Показать подсказки снова')}</b><span>${tr('Те, что появляются при первом запуске')}</span></button><a class="opt" id="feedback" href="${esc(feedbackHref())}" target="_blank" rel="noopener"><b>${tr('Написать отзыв')}</b><span>${tr('Идея или ошибка. Откроется GitHub, нужен аккаунт, отзыв виден всем')}</span></a></div></div>
   <div class="sec"><h3>${LANG==='en'?'Language · Язык':'Язык · Language'}</h3><div class="seg" id="langSeg"><button data-lang="auto" class="${LANGS.includes(LOC.lang)?'':'on'}">${tr('Авто')}</button><button data-lang="ru" class="${LOC.lang==='ru'?'on':''}">Русский</button><button data-lang="en" class="${LOC.lang==='en'?'on':''}">English</button></div></div>
   <div class="sec"><h3>${tr('Оформление')}</h3><div class="seg"><button data-th="chalk" class="${THEME==='chalk'?'on':''}">${tr('Мел')}</button><button data-th="classic" class="${THEME==='classic'?'on':''}">${tr('Классика')}</button></div></div>
   <div class="sec"><h3>${tr('Графика')}</h3><div class="seg"><button data-gq="auto" class="${GFX_PREF==='auto'?'on':''}">${tr('Авто')}</button><button data-gq="full" class="${GFX_PREF==='full'?'on':''}">${tr('Полная')}</button><button data-gq="lite" class="${GFX_PREF==='lite'?'on':''}">${tr('Лёгкая')}</button></div>
@@ -2016,12 +2037,14 @@ $('sheet').addEventListener('click',e=>{
       return;}
     if(act==='delGroup'){
       if(!a.classList.contains('armed')){a.classList.add('armed');a.textContent=tr('Точно удалить? Нажми ещё раз');setTimeout(()=>{if(a.isConnected){a.classList.remove('armed');a.textContent=tr('Удалить группу');}},3500);return;}
-      const id=sheetArg;delete S.groups[id];saveGroup(id);closeSheet();decorate();toast(tr('Группа удалена'));return;}
+      const id=sheetArg,g=S.groups[id];delete S.groups[id];saveGroup(id);closeSheet();decorate();
+      toast(tr('Группа удалена'),()=>{S.groups[id]=g;saveGroup(id);decorate();refreshSheet();});return;}
   }
   const del=t.closest('[data-del]');
   if(del){
     if(!del.classList.contains('armed')){del.classList.add('armed');del.textContent=tr('Точно?');setTimeout(()=>{if(del.isConnected){del.classList.remove('armed');del.textContent=tr('Удалить');}},3000);return;}
-    const g=S.groups[sheetArg];if(!g)return;g.comments=g.comments.filter(c=>c.id!==del.dataset.del);saveGroup(sheetArg);renderComments();return;
+    const id=sheetArg,g=S.groups[id];if(!g)return;const gone=g.comments.filter(c=>c.id===del.dataset.del);g.comments=g.comments.filter(c=>c.id!==del.dataset.del);saveGroup(id);renderComments();
+    toast(tr('Комментарий удалён'),()=>{g.comments.push(...gone);saveGroup(id);refreshSheet();});return;
   }
   if(handleDaySheetClick(t))return;
   const osb=t.closest('[data-os]');
@@ -2063,7 +2086,15 @@ function vvFix(){
 }
 if(window.visualViewport){visualViewport.addEventListener('resize',vvFix);visualViewport.addEventListener('scroll',vvFix);}
 
-let toastT;function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600);}
+// toast(msg) is a plain message; toast(msg,undo) adds an "Undo" button and stays longer.
+// undo() must put back only what was deleted, since the user may have changed other things meanwhile.
+const UNDO_MS=5000;
+let toastT;function toast(msg,undo){
+  const t=$('toast');t.textContent=msg;t.classList.toggle('act',!!undo);t.hidden=false;clearTimeout(toastT);
+  if(undo){const b=el('button','undo');b.type='button';b.textContent=tr('Отменить');
+    b.onclick=()=>{clearTimeout(toastT);t.hidden=true;undo();buzz(12);};t.appendChild(b);}
+  toastT=setTimeout(()=>t.hidden=true,undo?UNDO_MS:2600);
+}
 
 
 /* ================= day view ================= */
@@ -2427,6 +2458,11 @@ function applyTemplate(tid,mode){
   closeSheet();buzz(12);
   toast(arg.keys.length===1?tr('Шаблон «{0}» вставлен',t.name):n?tr('Шаблон «{0}» вставлен в {1}',t.name,daysWord(n)):tr('Все дни были заняты, ничего не вставлено'));
 }
+// undo for deleted blocks: adds them back to their day, whichever day is open by then
+function restoreBlocks(k,list){
+  const have=new Set(dayBlocks(k).map(b=>b.id));
+  S.days[k]=[...dayBlocks(k),...list.filter(b=>!have.has(b.id))];persistDay(k);refreshDay();
+}
 function handleDayAction(act,a){
   if(act==='blkSave'){
     const b=findB(sheetArg);if(!b){closeSheet();return true;}
@@ -2440,12 +2476,12 @@ function handleDayAction(act,a){
     persistDay(DV.key);renderBlocks();closeSheet();return true;
   }
   if(act==='blkDel'){
-    const k=DV.key;S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks();closeSheet();toast(tr('Блок удалён'));return true;
+    const k=DV.key,gone=dayBlocks(k).filter(b=>b.id===sheetArg);S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks();closeSheet();toast(tr('Блок удалён'),()=>restoreBlocks(k,gone));return true;
   }
   if(act==='clearDay'){
     const n=dayBlocks(DV.key).length;if(!n)return true;
     if(!a.classList.contains('armed')){a.classList.add('armed');a.textContent=tr('Удалить {0}? Нажми ещё раз',`${n} ${plural(n,'блок','блока','блоков')}`);setTimeout(()=>{if(a.isConnected){a.classList.remove('armed');a.textContent=tr('Очистить этот день');}},3500);return true;}
-    S.days[DV.key]=[];persistDay(DV.key);renderBlocks();closeSheet();toast(tr('День очищен. Шаблоны остались'));return true;
+    const k=DV.key,gone=dayBlocks(k);S.days[k]=[];persistDay(k);renderBlocks();closeSheet();toast(tr('День очищен. Шаблоны остались'),()=>restoreBlocks(k,gone));return true;
   }
   if(act==='openTpls'){openTplPicker({keys:[DV.key]});return true;}
   if(act==='blkCopy'){const b=findB(sheetArg);closeSheet();if(b)copyBlocks([b]);return true;}
@@ -2481,7 +2517,8 @@ function handleDaySheetClick(t){
   const td=t.closest('[data-tdel]');
   if(td){
     if(!td.classList.contains('armed')){td.classList.add('armed');td.textContent=tr('Точно?');setTimeout(()=>{if(td.isConnected){td.classList.remove('armed');td.textContent=tr('Удалить');}},3000);return true;}
-    const id=td.dataset.tdel;delete S.templates[id];persist('templates',id,null);openTplPicker(sheetArg);return true;
+    const id=td.dataset.tdel,t0=S.templates[id];delete S.templates[id];persist('templates',id,null);openTplPicker(sheetArg);
+    toast(tr('Шаблон удалён'),()=>{S.templates[id]=t0;persist('templates',id,t0);refreshSheet();});return true;
   }
   return false;
 }
@@ -2744,7 +2781,7 @@ const GUIDE={
   ru:{intro:'Коротко о том, как всё устроено. Нажми на раздел, чтобы раскрыть его.',secs:[
     ['board','Доска года',['<b>Двигай</b> доску одним пальцем, <b>приближай и отдаляй</b> двумя. На компьютере: колёсико мыши, тачпад или Ctrl + колёсико.','«<b>Год</b>» показывает год целиком, «<b>Сегодня</b>» возвращает к текущему дню. Стрелки сверху листают годы.','Нажми на <b>название месяца</b>, чтобы приблизить его, на <b>номер года</b> — чтобы увидеть весь год.','Точка на дне — у него есть заметка, полоска — есть блоки.']],
     ['day','День',['<b>Нажми на день</b> или приблизь его до упора: откроются блоки времени и заметка.','<b>Свайп</b> влево или вправо — соседние дни. Стрелки сверху делают то же самое.','<b>Заметка</b> — жёлтая полоса сверху. Нажми на неё, чтобы написать.','Вернуться к доске: «<b>Доска</b>» слева вверху или щипок двумя пальцами на шкале.']],
-    ['block','Блоки времени',['<b>Нажми на свободное место</b> — появится блок на час.','<b>Нажми на блок</b>, чтобы поменять название, начало и конец, цвет или отметить «Выполнено».','<b>Зажми блок и веди</b>, чтобы перенести. <b>Тяни за полоски</b> в правом нижнем углу, чтобы поменять длину.','<b>Двумя пальцами</b> на шкале меняется масштаб часов. Линия поперёк шкалы — текущее время, прошедшее заштриховывается.']],
+    ['block','Блоки времени',['<b>Нажми на свободное место</b> — появится блок на час.','<b>Нажми на блок</b>, чтобы поменять название, начало и конец, цвет или отметить «Выполнено».','<b>Зажми блок и веди</b>, чтобы перенести. <b>Тяни за полоски</b> в правом нижнем углу, чтобы поменять длину.','<b>Двумя пальцами</b> на шкале меняется масштаб часов. Линия поперёк шкалы — текущее время, прошедшее заштриховывается.','Удалил случайно? Несколько секунд внизу видна кнопка «<b>Отменить</b>».']],
     ['copy','Копирование и шаблоны',['<b>Один блок:</b> карточка блока → «Копировать». <b>Несколько:</b> «Выбрать несколько». <b>Весь день:</b> «⋯» → «Копировать все блоки дня».','Потом открой другой день и нажми «<b>Вставить</b>» внизу. Или выдели дни на доске и нажми «Вставить блоки» — сразу во все.','<b>Шаблон</b> — сохранённый день: «⋯» → «Сохранить день как шаблон». Вставить его можно кнопкой «Шаблоны» внизу дня или в выделенные дни на доске.','Если в дне уже есть блоки, приложение спросит: добавить к ним, пропустить или заменить.']],
     ['group','Группы дней',['<b>Зажми день и проведи</b> по доске — выделятся несколько дней. Или нажми «<b>Выделить</b>» и отмечай дни, номера недель и названия месяцев.','«<b>Новая группа</b>» — дай название и цвет: сессия, каникулы, проект. На доске группа видна цветной полосой.','В группе можно писать <b>комментарии</b>, менять её дни, вставлять в них шаблон или блоки.','Все группы открываются кнопкой «<b>Группы</b>» сверху.']],
     ['data','Данные и резервная копия',['Всё хранится <b>только на этом устройстве</b>: без аккаунта, работает без интернета.','Раз в неделю сохраняй <b>резервную копию</b>: Настройки → «Сохранить резервную копию». Файл появится в «Загрузках».','<b>На другое устройство:</b> перешли себе файл копии и на новом устройстве нажми «Восстановить из копии».','Если удалить приложение или очистить данные браузера, без копии всё пропадёт.','<b>Экспорт в Obsidian</b> — в настройках: заметки, расписание и группы в Markdown.']],
@@ -2754,7 +2791,7 @@ const GUIDE={
   en:{intro:'A quick look at how everything works. Tap a section to open it.',secs:[
     ['board','The year board',['<b>Drag</b> the board with one finger, <b>zoom in and out</b> with two. On a computer: mouse wheel, trackpad or Ctrl + wheel.','“<b>Year</b>” shows the whole year, “<b>Today</b>” brings you back to the current day. The arrows at the top switch years.','Tap a <b>month name</b> to zoom into it, or the <b>year number</b> to see the whole year.','A dot on a day means it has a note, a bar means it has blocks.']],
     ['day','A day',['<b>Tap a day</b> or zoom all the way into it to open its time blocks and note.','<b>Swipe</b> left or right for neighboring days. The arrows at the top do the same.','The <b>note</b> is the yellow strip at the top. Tap it to write.','Back to the board: “<b>Board</b>” in the top left, or pinch in on the timeline.']],
-    ['block','Time blocks',['<b>Tap an empty spot</b> to add a one-hour block.','<b>Tap a block</b> to change its name, start and end, color, or mark it “Completed”.','<b>Press and hold a block, then drag</b> to move it. <b>Pull the lines</b> in its bottom-right corner to change its length.','<b>Pinch with two fingers</b> on the timeline to change the hour scale. The line across the timeline is the current time; elapsed time gets striped.']],
+    ['block','Time blocks',['<b>Tap an empty spot</b> to add a one-hour block.','<b>Tap a block</b> to change its name, start and end, color, or mark it “Completed”.','<b>Press and hold a block, then drag</b> to move it. <b>Pull the lines</b> in its bottom-right corner to change its length.','<b>Pinch with two fingers</b> on the timeline to change the hour scale. The line across the timeline is the current time; elapsed time gets striped.','Deleted something by mistake? “<b>Undo</b>” stays at the bottom for a few seconds.']],
     ['copy','Copying and templates',['<b>One block:</b> its card → “Copy”. <b>Several:</b> “Select several”. <b>The whole day:</b> “⋯” → “Copy all blocks of the day”.','Then open another day and tap “<b>Paste</b>” at the bottom. Or select days on the board and tap “Paste blocks” to fill them all at once.','A <b>template</b> is a saved day: “⋯” → “Save day as a template”. Apply it with “Templates” at the bottom of a day, or to selected days on the board.','If a day already has blocks, the app asks whether to add to them, skip it or replace them.']],
     ['group','Groups of days',['<b>Press and hold a day, then drag</b> across the board to select several days. Or tap “<b>Select</b>” and mark days, week numbers and month names.','“<b>New group</b>” — give it a name and a color: exams, holidays, a project. The group shows up on the board as a colored bar.','A group can hold <b>comments</b>; you can change its days and apply a template or blocks to them.','All groups open with the “<b>Groups</b>” button at the top.']],
     ['data','Data and backups',['Everything is stored <b>only on this device</b>: no account, works offline.','Save a <b>backup</b> once a week: Settings → “Save a backup”. The file goes to Downloads.','<b>To another device:</b> send yourself the backup file and tap “Restore from backup” on the new device.','If you delete the app or clear the browser data, everything is gone unless you have a backup.','<b>Export to Obsidian</b> is in Settings: notes, schedules and groups as Markdown.']],

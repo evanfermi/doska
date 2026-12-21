@@ -24,6 +24,7 @@ pip install playwright pillow numpy
 python -m playwright install chromium
 
 python dev/test/board_check.py      # taps, selection, labels, day view, theme, rotation
+python dev/test/undo_check.py       # undo after deleting, feedback link, glow of the "now" line
 python dev/test/gfx_check.py        # graphics modes and the automatic switch to lite
 python dev/test/offline_check.py    # service worker caching, opening offline
 python dev/test/visual_compare.py <old_dir> <new_dir>              # screenshot diff of two builds
@@ -43,9 +44,11 @@ For `visual_compare`, extract an old build into an existing folder with `git arc
 
 ## Architecture
 
-**One shared scope.** All `src/js/` files are concatenated into a single `<script>`: no modules, every top-level name is visible everywhere and must be unique. The number prefixes mirror the include order, which matters for code that runs at load time. `24-boot.js` starts the app.
+**One shared scope.** All `src/js/` files are concatenated into a single `<script>` inside one IIFE: no modules, nothing is reachable from `window` (so tests drive the UI and read localStorage), every top-level name is visible everywhere and must be unique. The number prefixes mirror the include order, which matters for code that runs at load time. `24-boot.js` starts the app.
 
 **State and storage.** `S` (`06-state.js`) holds the user's data: `notes` and `days` (time blocks) keyed by `YYYY-MM-DD`, plus `groups`, `templates` and `cfg`. After changing it, call `persist()`, which debounces a full snapshot to both IndexedDB and localStorage. Everything loaded passes through `cleanData()` and its `clean*` helpers, plus `sanitizeCfg()` in `09-settings.js`; a new field that is not added there (and to `snapshot()` if top-level) is silently dropped. Storage keys use both `yearboard-*` (the older name) and `doska-*` prefixes; renaming them loses users' data.
+
+**Deleting.** After deleting user data, call `toast(msg, undo)` (`17-export.js`): it shows an “Undo” button for 5 seconds. `undo` must put back only the deleted item, not a whole snapshot, because the user may have changed other things meanwhile.
 
 **The board exists twice.** `11b-paint.js` draws the whole board on `<canvas id="paint">` every frame it changes. The DOM board `#board` lies on top, fully transparent: it receives taps, serves screen readers, and is where the painter gets fonts, colors and text positions (`readTheme()` measures sample elements). Consequences:
 
