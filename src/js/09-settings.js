@@ -8,7 +8,8 @@ function sanitizeCfg(c){const o={};if(!c||typeof c!=='object')return o;
   if(typeof c.autoStripe==='boolean')o.autoStripe=c.autoStripe;return o;}
 function loadCfg(){try{Object.assign(S.cfg,sanitizeCfg(JSON.parse(lsGet('yearboard-cfg')||'null')));}catch{}}
 function saveCfg(){lsSet('yearboard-cfg',JSON.stringify(S.cfg));persist('settings','main',{...S.cfg});}
-function applyPast(){board.classList.toggle('past-fill',S.cfg.pastOn&&S.cfg.pastStyle==='fill');board.classList.toggle('past-cross',S.cfg.pastOn&&S.cfg.pastStyle==='cross');}
+function applyPast(){board.classList.toggle('past-fill',S.cfg.pastOn&&S.cfg.pastStyle==='fill');board.classList.toggle('past-cross',S.cfg.pastOn&&S.cfg.pastStyle==='cross');
+  if(S.cfg.pastOn&&S.cfg.pastStyle==='cross'){pastPW=pastStripeW();board.style.setProperty('--pw',pastPW+'px');}}
 function setRange(start,count,focus){
   S.cfg.start=start;S.cfg.count=clamp(count,1,MAX_YEARS);saveCfg();buildBoard();
   if(focus!=null&&onBoard(focus))fitYearBlock(focus,true);else fitAll(true);

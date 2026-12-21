@@ -37,6 +37,7 @@ vp.addEventListener('pointermove',e=>{
     if(Math.hypot(e.clientX-gst.sx,e.clientY-gst.sy)>8){clearTimeout(lpTimer);gst.type='pan';}
     else return;
   }
+  if(gst.type==='pan'||gst.type==='pinch')gfxWatch(()=>!!gst&&(gst.type==='pan'||gst.type==='pinch'));
   if(gst.type==='pan'){V.x=gst.ox+(e.clientX-gst.sx);V.y=gst.oy+(e.clientY-gst.sy);apply();}
   else if(gst.type==='pinch'&&P.size>=2){
     const [a,b]=[...P.values()];const m=mid(a,b);gst.lm=m;

@@ -1,15 +1,21 @@
 /* ================= view ================= */
-let viewSaveT;
+let viewSaveT,chipIdleT,pastPW='';
+// past-day cross stripe width: a few fixed steps, so zooming restyles the board only when a step changes
+function pastStripeW(){const w=clamp(1.6/V.s,2,16);return [2,3,4,6,8,11,16].find(x=>x>=w*0.95)||16;}
 function apply(){
   board.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;
   board.classList.toggle('z-far',V.s<0.42);
   board.classList.toggle('z-near',V.s>=0.8);
-  board.style.setProperty('--ls',clamp(0.75/V.s,1,3.6).toFixed(3));
-  if(CHIPS.length&&!chipRAF&&Math.abs(clamp(0.75/V.s,1,3.6)-chipLs)>=0.02)chipRAF=requestAnimationFrame(()=>{chipRAF=0;layoutChips(false);});
-  board.style.setProperty('--pw',clamp(1.6/V.s,2,16).toFixed(1)+'px');
-  let g=32*V.s;while(g<14)g*=2;
-  vp.style.backgroundSize=`${g}px ${g}px`;
-  vp.style.backgroundPosition=`${V.x%g}px ${V.y%g}px`;
+  board.classList.toggle('z-vfar',V.s<0.16);
+  gfxMark();
+  // Zoom-driven sizes are set where they are used, not on #board: a CSS variable on #board
+  // makes the browser restyle every day cell on every zoom frame (was ~100 ms a frame on slow phones).
+  if(CHIPS.length&&!chipRAF&&Math.abs(chipScale()-chipLs)>=0.02)chipRAF=requestAnimationFrame(()=>{chipRAF=0;layoutChips(false);});
+  clearTimeout(chipIdleT);chipIdleT=setTimeout(()=>{if(CHIPS.length)layoutChips(true);},160);
+  if(board.classList.contains('past-cross')){const pw=pastStripeW();if(pw!==pastPW){pastPW=pw;board.style.setProperty('--pw',pw+'px');}}
+  if(!GFX_LITE){let g=32*V.s;while(g<14)g*=2;
+    vp.style.backgroundSize=`${g}px ${g}px`;
+    vp.style.backgroundPosition=`${V.x%g}px ${V.y%g}px`;}
   clearTimeout(viewSaveT);viewSaveT=setTimeout(()=>lsSet('yearboard-view',JSON.stringify({sig:cfgSig(),...V})),400);
 }
 function zoomAt(cx,cy,ns){ns=clamp(ns,MIN_S,MAX_S);const bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;V.s=ns;V.x=cx-bx*ns;V.y=cy-by*ns;apply();}

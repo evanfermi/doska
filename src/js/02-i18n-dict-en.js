@@ -220,5 +220,12 @@ const EN={
 "Свой цвет":"Custom color",
 "Выбрать свой цвет":"Pick a custom color",
 "Установить на телефон":"Install on your phone",
-"Инструкция для iPhone и Android":"Steps for iPhone and Android"
+"Инструкция для iPhone и Android":"Steps for iPhone and Android",
+"Графика":"Graphics",
+"Полная":"Full",
+"Лёгкая":"Lite",
+"Сейчас лёгкая: этот телефон рисует доску медленно":"Lite is on: this phone draws the board slowly",
+"Сейчас полная. На медленном телефоне включится лёгкая":"Full is on. Slow phones switch to lite",
+"Лёгкая убирает тени и фон и упрощает дальний вид доски":"Lite drops shadows and the background and simplifies the far view",
+"Включена лёгкая графика, чтобы доска двигалась плавнее. Изменить можно в настройках":"Switched to lite graphics so the board moves smoothly. You can change this in settings"
 };

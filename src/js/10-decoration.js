@@ -90,7 +90,7 @@ function layoutChips(force){
         x=Math.max(...hits.map(p=>p.x1))+pad;
       }
       if(!w){c.box.hidden=true;continue;}
-      c.box.hidden=false;c.box.style.left=x+'px';c.ch.style.maxWidth=(w/ls).toFixed(1)+'px';
+      c.box.hidden=false;c.box.style.left=x+'px';c.ch.style.maxWidth=(w/ls).toFixed(1)+'px';c.ch.style.transform='scale('+ls.toFixed(3)+')';
       placed.push({x0:x,x1:x+w,y0,y1});
     }
   }

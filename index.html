@@ -27,7 +27,7 @@
 @font-face{font-family:'Neucha';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/neucha-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:'Neucha';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/neucha-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 </style>
-<script>(function(){var t='chalk';try{t=localStorage.getItem('doska-theme')==='classic'?'classic':'chalk'}catch(e){}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='chalk'?'#2A3C35':'#F2F2EE';})();</script>
+<script>(function(){var t='chalk';try{t=localStorage.getItem('doska-theme')==='classic'?'classic':'chalk'}catch(e){}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='chalk'?'#2A3C35':'#F2F2EE';var g='full';try{var p=localStorage.getItem('doska-gfx');g=p==='lite'||p==='full'?p:(localStorage.getItem('doska-gfx-auto')==='lite'||(navigator.deviceMemory&&navigator.deviceMemory<=2)?'lite':'full')}catch(e){}document.documentElement.dataset.gfx=g;})();</script>
 </head><body>
 <style>
 /* Layout: an infinite dotted canvas; the year sits on it as 12 white month cards in a 3×4 grid, UI floats on top. Single light theme by the owner's choice. */
@@ -118,7 +118,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #board.selecting .mtitle{background:var(--accent-soft)}
 
 .chipbox{position:absolute;width:0;height:0;pointer-events:none}
-.chip{position:absolute;left:0;bottom:3px;transform:scale(var(--ls,1));transform-origin:0 100%;box-sizing:border-box;pointer-events:auto;border:1px solid currentColor;background:var(--gf);color:var(--gi);font-size:12px;font-weight:600;line-height:1;padding:4px 8px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(24,26,48,.12)}
+.chip{position:absolute;left:0;bottom:3px;transform-origin:0 100%;box-sizing:border-box;pointer-events:auto;border:1px solid currentColor;background:var(--gf);color:var(--gi);font-size:12px;font-weight:600;line-height:1;padding:4px 8px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(24,26,48,.12)}
 
 /* ---------- floating UI ---------- */
 .ui{position:fixed;z-index:10}
@@ -157,6 +157,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .sq svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sec{margin-top:18px}
 .sec h3{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.sec-note{font-size:13px;line-height:1.35;color:var(--muted);margin:8px 2px 0}
 textarea,input[type=text]{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:#FAFAF7;border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
 textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);background:#fff}
 #noteText{min-height:180px;line-height:1.5;background:#FFFBE6;border-color:#EFE6B8}
@@ -522,6 +523,20 @@ html[data-theme="chalk"] .ob .s1{animation-name:ob-s1C}
 html[data-theme="chalk"] .ob .s2{animation-name:ob-s2C}
 html[data-theme="chalk"] .ob .s3{animation-name:ob-s3C}
 html[data-theme="chalk"] .ob .s4{animation-name:ob-s4C}
+/* ---- graphics: lite (html[data-gfx="lite"]) ----
+   For slow phones: nothing that costs paint time on every frame of panning and zooming.
+   The board itself stays the same; only decoration goes. */
+html[data-gfx="lite"] #vp{background-image:none!important}
+html[data-gfx="lite"] .month,
+html[data-gfx="lite"] .chip{box-shadow:none!important}
+html[data-gfx="lite"] .day .dn,
+html[data-gfx="lite"] .mtitle .mn,
+html[data-gfx="lite"] .ynum{text-shadow:none!important}
+/* whole board far away: day and week numbers are under 3 px tall, so skip drawing them */
+html[data-gfx="lite"] #board.z-vfar .day .dn,
+html[data-gfx="lite"] #board.z-vfar .wk,
+html[data-gfx="lite"] #board.z-vfar .wdrow{visibility:hidden}
+html[data-gfx="lite"] #board.anim{transition-duration:.22s}
 </style>
 
 <div id="vp"><div id="board"></div></div>
@@ -820,7 +835,14 @@ const EN={
 "Свой цвет":"Custom color",
 "Выбрать свой цвет":"Pick a custom color",
 "Установить на телефон":"Install on your phone",
-"Инструкция для iPhone и Android":"Steps for iPhone and Android"
+"Инструкция для iPhone и Android":"Steps for iPhone and Android",
+"Графика":"Graphics",
+"Полная":"Full",
+"Лёгкая":"Lite",
+"Сейчас лёгкая: этот телефон рисует доску медленно":"Lite is on: this phone draws the board slowly",
+"Сейчас полная. На медленном телефоне включится лёгкая":"Full is on. Slow phones switch to lite",
+"Лёгкая убирает тени и фон и упрощает дальний вид доски":"Lite drops shadows and the background and simplifies the far view",
+"Включена лёгкая графика, чтобы доска двигалась плавнее. Изменить можно в настройках":"Switched to lite graphics so the board moves smoothly. You can change this in settings"
 };
 const DICT=LANG==='en'?EN:null;
 const I18N_MISS=new Set();window.__i18nMiss=I18N_MISS;
@@ -917,6 +939,45 @@ function colorOf(id){return COLORS[id]||COLORS.yellow;}
 function lsGet(k){try{return localStorage.getItem(k)}catch{return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch{}}
 
+/* ================= graphics quality ================= */
+// Setting: 'auto' (default) | 'full' | 'lite'. The head script sets html[data-gfx] before the first paint.
+// Lite: no shadows, no chalk smudges or dot grid, fewer details when the whole board is far away.
+// Auto: lite on low-memory phones, or once the first board gestures show slow frames (< ~22 fps).
+const GFX_KEY='doska-gfx',GFX_AUTO_KEY='doska-gfx-auto';
+let GFX_PREF=(()=>{const v=lsGet(GFX_KEY);return v==='full'||v==='lite'?v:'auto';})();
+let GFX_LITE=false;
+function gfxAutoLite(){if(lsGet(GFX_AUTO_KEY)==='lite')return true;try{return !!(navigator.deviceMemory&&navigator.deviceMemory<=2);}catch{return false;}}
+function gfxMode(){return GFX_PREF==='auto'?(gfxAutoLite()?'lite':'full'):GFX_PREF;}
+function applyGfx(){const m=gfxMode();GFX_LITE=m==='lite';document.documentElement.dataset.gfx=m;
+  if(GFX_LITE){vp.style.backgroundSize='';vp.style.backgroundPosition='';}}
+function setGfx(v){
+  GFX_PREF=v==='full'||v==='lite'?v:'auto';lsSet(GFX_KEY,GFX_PREF);
+  if(GFX_PREF==='auto'){lsSet(GFX_AUTO_KEY,'');gfxProbe.s.length=0;gfxProbe.done=false;}
+  applyGfx();apply();openSettings();
+  requestAnimationFrame(()=>{if(CHIPS.length)refreshChips();});
+}
+// Frame-time probe during board gestures (auto mode only). apply() marks a frame as "moved";
+// the time between moved frames is how long the phone needs to draw one step of panning/zooming.
+const gfxProbe={s:[],done:false,on:false,dirty:false,last:0,slow:false};
+function gfxMark(){gfxProbe.dirty=true;}
+window.__gfxProbe=gfxProbe; // read by dev/test/gfx_check.py
+function gfxWatch(active){
+  if(gfxProbe.on||gfxProbe.done||GFX_PREF!=='auto'||GFX_LITE)return;
+  gfxProbe.on=true;gfxProbe.last=0;gfxProbe.dirty=false;
+  const f=t=>{
+    if(!active()){gfxProbe.on=false;if(gfxProbe.slow)gfxGoLite();return;}
+    if(gfxProbe.dirty&&gfxProbe.last){const d=t-gfxProbe.last;if(d<500)gfxProbe.s.push(d);}
+    gfxProbe.dirty=false;gfxProbe.last=t;
+    if(gfxProbe.s.length>=60&&!gfxProbe.done){gfxProbe.done=true;const a=[...gfxProbe.s].sort((x,y)=>x-y);gfxProbe.slow=a[a.length>>1]>45;}
+    requestAnimationFrame(f);
+  };
+  requestAnimationFrame(f);
+}
+function gfxGoLite(){
+  gfxProbe.slow=false;if(GFX_PREF!=='auto')return;
+  lsSet(GFX_AUTO_KEY,'lite');applyGfx();apply();
+  toast(tr('Включена лёгкая графика, чтобы доска двигалась плавнее. Изменить можно в настройках'));
+}
 /* ================= state ================= */
 const S={notes:{},groups:{},days:{},templates:{},sel:new Set(),mode:'normal',editGroup:null,cfg:{pastOn:false,pastStyle:'fill',start:new Date().getFullYear(),count:1,layout:'col',autoStripe:false}};
 const V={x:0,y:0,s:0.2};
@@ -1094,7 +1155,8 @@ function sanitizeCfg(c){const o={};if(!c||typeof c!=='object')return o;
   if(typeof c.autoStripe==='boolean')o.autoStripe=c.autoStripe;return o;}
 function loadCfg(){try{Object.assign(S.cfg,sanitizeCfg(JSON.parse(lsGet('yearboard-cfg')||'null')));}catch{}}
 function saveCfg(){lsSet('yearboard-cfg',JSON.stringify(S.cfg));persist('settings','main',{...S.cfg});}
-function applyPast(){board.classList.toggle('past-fill',S.cfg.pastOn&&S.cfg.pastStyle==='fill');board.classList.toggle('past-cross',S.cfg.pastOn&&S.cfg.pastStyle==='cross');}
+function applyPast(){board.classList.toggle('past-fill',S.cfg.pastOn&&S.cfg.pastStyle==='fill');board.classList.toggle('past-cross',S.cfg.pastOn&&S.cfg.pastStyle==='cross');
+  if(S.cfg.pastOn&&S.cfg.pastStyle==='cross'){pastPW=pastStripeW();board.style.setProperty('--pw',pastPW+'px');}}
 function setRange(start,count,focus){
   S.cfg.start=start;S.cfg.count=clamp(count,1,MAX_YEARS);saveCfg();buildBoard();
   if(focus!=null&&onBoard(focus))fitYearBlock(focus,true);else fitAll(true);
@@ -1195,7 +1257,7 @@ function layoutChips(force){
         x=Math.max(...hits.map(p=>p.x1))+pad;
       }
       if(!w){c.box.hidden=true;continue;}
-      c.box.hidden=false;c.box.style.left=x+'px';c.ch.style.maxWidth=(w/ls).toFixed(1)+'px';
+      c.box.hidden=false;c.box.style.left=x+'px';c.ch.style.maxWidth=(w/ls).toFixed(1)+'px';c.ch.style.transform='scale('+ls.toFixed(3)+')';
       placed.push({x0:x,x1:x+w,y0,y1});
     }
   }
@@ -1206,17 +1268,23 @@ if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListen
 function updateHint(){}
 
 /* ================= view ================= */
-let viewSaveT;
+let viewSaveT,chipIdleT,pastPW='';
+// past-day cross stripe width: a few fixed steps, so zooming restyles the board only when a step changes
+function pastStripeW(){const w=clamp(1.6/V.s,2,16);return [2,3,4,6,8,11,16].find(x=>x>=w*0.95)||16;}
 function apply(){
   board.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;
   board.classList.toggle('z-far',V.s<0.42);
   board.classList.toggle('z-near',V.s>=0.8);
-  board.style.setProperty('--ls',clamp(0.75/V.s,1,3.6).toFixed(3));
-  if(CHIPS.length&&!chipRAF&&Math.abs(clamp(0.75/V.s,1,3.6)-chipLs)>=0.02)chipRAF=requestAnimationFrame(()=>{chipRAF=0;layoutChips(false);});
-  board.style.setProperty('--pw',clamp(1.6/V.s,2,16).toFixed(1)+'px');
-  let g=32*V.s;while(g<14)g*=2;
-  vp.style.backgroundSize=`${g}px ${g}px`;
-  vp.style.backgroundPosition=`${V.x%g}px ${V.y%g}px`;
+  board.classList.toggle('z-vfar',V.s<0.16);
+  gfxMark();
+  // Zoom-driven sizes are set where they are used, not on #board: a CSS variable on #board
+  // makes the browser restyle every day cell on every zoom frame (was ~100 ms a frame on slow phones).
+  if(CHIPS.length&&!chipRAF&&Math.abs(chipScale()-chipLs)>=0.02)chipRAF=requestAnimationFrame(()=>{chipRAF=0;layoutChips(false);});
+  clearTimeout(chipIdleT);chipIdleT=setTimeout(()=>{if(CHIPS.length)layoutChips(true);},160);
+  if(board.classList.contains('past-cross')){const pw=pastStripeW();if(pw!==pastPW){pastPW=pw;board.style.setProperty('--pw',pw+'px');}}
+  if(!GFX_LITE){let g=32*V.s;while(g<14)g*=2;
+    vp.style.backgroundSize=`${g}px ${g}px`;
+    vp.style.backgroundPosition=`${V.x%g}px ${V.y%g}px`;}
   clearTimeout(viewSaveT);viewSaveT=setTimeout(()=>lsSet('yearboard-view',JSON.stringify({sig:cfgSig(),...V})),400);
 }
 function zoomAt(cx,cy,ns){ns=clamp(ns,MIN_S,MAX_S);const bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;V.s=ns;V.x=cx-bx*ns;V.y=cy-by*ns;apply();}
@@ -1277,6 +1345,7 @@ vp.addEventListener('pointermove',e=>{
     if(Math.hypot(e.clientX-gst.sx,e.clientY-gst.sy)>8){clearTimeout(lpTimer);gst.type='pan';}
     else return;
   }
+  if(gst.type==='pan'||gst.type==='pinch')gfxWatch(()=>!!gst&&(gst.type==='pan'||gst.type==='pinch'));
   if(gst.type==='pan'){V.x=gst.ox+(e.clientX-gst.sx);V.y=gst.oy+(e.clientY-gst.sy);apply();}
   else if(gst.type==='pinch'&&P.size>=2){
     const [a,b]=[...P.values()];const m=mid(a,b);gst.lm=m;
@@ -1457,6 +1526,8 @@ function openSettings(){
   <div class="sec"><h3>${tr('Помощь')}</h3><div class="olist"><button class="opt" data-a="openGuide"><b>${tr('Как пользоваться')}</b><span>${tr('Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия')}</span></button><button class="opt" data-a="openInstall"><b>${tr('Установить на телефон')}</b><span>${tr('Инструкция для iPhone и Android')}</span></button><button class="opt" data-a="replayTips"><b>${tr('Показать подсказки снова')}</b><span>${tr('Те, что появляются при первом запуске')}</span></button></div></div>
   <div class="sec"><h3>${LANG==='en'?'Language · Язык':'Язык · Language'}</h3><div class="seg" id="langSeg"><button data-lang="auto" class="${LANGS.includes(LOC.lang)?'':'on'}">${tr('Авто')}</button><button data-lang="ru" class="${LOC.lang==='ru'?'on':''}">Русский</button><button data-lang="en" class="${LOC.lang==='en'?'on':''}">English</button></div></div>
   <div class="sec"><h3>${tr('Оформление')}</h3><div class="seg"><button data-th="chalk" class="${THEME==='chalk'?'on':''}">${tr('Мел')}</button><button data-th="classic" class="${THEME==='classic'?'on':''}">${tr('Классика')}</button></div></div>
+  <div class="sec"><h3>${tr('Графика')}</h3><div class="seg"><button data-gq="auto" class="${GFX_PREF==='auto'?'on':''}">${tr('Авто')}</button><button data-gq="full" class="${GFX_PREF==='full'?'on':''}">${tr('Полная')}</button><button data-gq="lite" class="${GFX_PREF==='lite'?'on':''}">${tr('Лёгкая')}</button></div>
+    <p class="sec-note">${GFX_PREF==='auto'?tr(GFX_LITE?'Сейчас лёгкая: этот телефон рисует доску медленно':'Сейчас полная. На медленном телефоне включится лёгкая'):tr('Лёгкая убирает тени и фон и упрощает дальний вид доски')}</p></div>
   <div class="sec"><h3>${tr('Неделя начинается с')}</h3><div class="seg"><button data-wk="mon" class="${WEEK_SUN?'':'on'}">${WDFULL[0]}</button><button data-wk="sun" class="${WEEK_SUN?'on':''}">${WDFULL[6]}</button></div></div>
   <div class="sec"><h3>${tr('Формат времени')}</h3><div class="seg"><button data-tf="24" class="${H12?'':'on'}">13:30</button><button data-tf="12" class="${H12?'on':''}">1:30 PM</button></div></div>
   ${LANG==='en'?`<div class="sec"><h3>Date format</h3><div class="seg"><button data-df="md" class="${MD?'on':''}">November 30</button><button data-df="dm" class="${MD?'':'on'}">30 November</button></div></div>`:''}
@@ -1788,6 +1859,8 @@ $('sheet').addEventListener('click',e=>{
   if(handleDaySheetClick(t))return;
   const osb=t.closest('[data-os]');
   if(osb&&sheetKind==='install'){openInstall(osb.dataset.os);return;}
+  const gx=t.closest('button[data-gq]');
+  if(gx&&sheetKind==='settings'){if(gx.dataset.gq!==GFX_PREF)setGfx(gx.dataset.gq);return;}
   const th=t.closest('[data-th]');
   if(th){if(th.dataset.th!==THEME)setTheme(th.dataset.th);return;}
   const lg=t.closest('[data-lang]');
@@ -2540,6 +2613,7 @@ function openGuide(from){
 /* ================= boot ================= */
 (async()=>{
 i18nStatic();
+applyGfx();
 await loadState();
 let restored=false;
 try{const v=JSON.parse(lsGet('yearboard-view')||'null');if(v&&v.sig===cfgSig()&&isFinite(v.s)&&v.s>=MIN_S&&v.s<=MAX_S){V.x=v.x;V.y=v.y;V.s=v.s;restored=true;}}catch{}

@@ -192,6 +192,8 @@ $('sheet').addEventListener('click',e=>{
   if(handleDaySheetClick(t))return;
   const osb=t.closest('[data-os]');
   if(osb&&sheetKind==='install'){openInstall(osb.dataset.os);return;}
+  const gx=t.closest('button[data-gq]');
+  if(gx&&sheetKind==='settings'){if(gx.dataset.gq!==GFX_PREF)setGfx(gx.dataset.gq);return;}
   const th=t.closest('[data-th]');
   if(th){if(th.dataset.th!==THEME)setTheme(th.dataset.th);return;}
   const lg=t.closest('[data-lang]');

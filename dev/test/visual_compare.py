@@ -23,8 +23,10 @@ def serve(d):
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s, f'http://127.0.0.1:{s.server_address[1]}/'
 
-def seed_script(lang=None, theme=None):
-    ls = {'yearboard-v1': json.dumps(SAMPLE, ensure_ascii=False),
+def seed_script(lang=None, theme=None, cross=False):
+    data = json.loads(json.dumps(SAMPLE))
+    if cross: data['cfg']['pastStyle'] = 'cross'
+    ls = {'yearboard-v1': json.dumps(data, ensure_ascii=False),
           'doska-tour-board': '1', 'doska-tour-day': '1', 'doska-inst-off': '1'}
     if lang: ls['doska-locale'] = json.dumps({'lang': lang, 'week': 'mon', 'time': '24'})
     if theme: ls['doska-theme'] = theme
@@ -38,13 +40,13 @@ def tap(page, sel):
     b = page.locator(sel).first.bounding_box()
     page.touchscreen.tap(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
 
-def run(browser, url, name, ctx_opts, lang=None, theme=None):
+def run(browser, url, name, ctx_opts, lang=None, theme=None, cross=False):
     ctx = browser.new_context(**ctx_opts, service_workers='block')
     page = ctx.new_page()
     page.clock.set_fixed_time(FIXED)
     errs = []
     page.on('pageerror', lambda e: errs.append(str(e)))
-    page.add_init_script(seed_script(lang, theme))
+    page.add_init_script(seed_script(lang, theme, cross))
     page.goto(url); page.wait_for_timeout(1500)
     shots = {}
     def shot(tag):
@@ -66,6 +68,7 @@ SCENARIOS = [
     ('en-chalk-phone', PHONE, 'en', None),
     ('ru-classic-phone', PHONE, None, 'classic'),
     ('ru-chalk-desktop', DESKTOP, None, None),
+    ('ru-cross-phone', PHONE, None, None, True),
 ]
 
 def main(old_dir, new_dir):
@@ -73,9 +76,10 @@ def main(old_dir, new_dir):
     problems = 0
     with sync_playwright() as p:
         br = p.chromium.launch()
-        for name, opts, lang, theme in SCENARIOS:
-            a, ea, ma = run(br, u1, 'old-' + name, opts, lang, theme)
-            b, eb, mb = run(br, u2, 'new-' + name, opts, lang, theme)
+        for name, opts, lang, theme, *rest in SCENARIOS:
+            cross = bool(rest and rest[0])
+            a, ea, ma = run(br, u1, 'old-' + name, opts, lang, theme, cross)
+            b, eb, mb = run(br, u2, 'new-' + name, opts, lang, theme, cross)
             for e in eb: print(f'[{name}] page error in new build: {e}'); problems += 1
             if lang == 'en' and mb: print(f'[{name}] untranslated strings: {mb[:5]}'); problems += 1
             for tag in a:
