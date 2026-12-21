@@ -1,14 +1,4 @@
 /* ---- graphics: lite (html[data-gfx="lite"]) ----
-   For slow phones: nothing that costs paint time on every frame of panning and zooming.
-   The board itself stays the same; only decoration goes. */
+   Most of lite lives in the painter (src/js/11b-paint.js, GFX_LITE): fewer pixels, no shadows or frames,
+   no numbers when the whole board is far away. */
 html[data-gfx="lite"] #vp{background-image:none!important}
-html[data-gfx="lite"] .month,
-html[data-gfx="lite"] .chip{box-shadow:none!important}
-html[data-gfx="lite"] .day .dn,
-html[data-gfx="lite"] .mtitle .mn,
-html[data-gfx="lite"] .ynum{text-shadow:none!important}
-/* whole board far away: day and week numbers are under 3 px tall, so skip drawing them */
-html[data-gfx="lite"] #board.z-vfar .day .dn,
-html[data-gfx="lite"] #board.z-vfar .wk,
-html[data-gfx="lite"] #board.z-vfar .wdrow{visibility:hidden}
-html[data-gfx="lite"] #board.anim{transition-duration:.22s}

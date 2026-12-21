@@ -106,9 +106,9 @@ function refreshDay(){
   renderDayHeader();renderNote();
   if(!tG&&!isLocalDirty('days',DV.key))renderBlocks();
 }
-function cellScreenRect(k){const c=cells.get(k);if(!c)return null;const r=c.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};}
+function cellScreenRect(k){syncDom();const c=cells.get(k);if(!c)return null;const r=c.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};}
 function clipFor(r,rad){return `inset(${r.y.toFixed(1)}px ${(innerWidth-r.x-r.w).toFixed(1)}px ${(innerHeight-r.y-r.h).toFixed(1)}px ${r.x.toFixed(1)}px round ${rad.toFixed(1)}px)`;}
-function zoomRaw(cx,cy,ns){const bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;V.s=ns;V.x=cx-bx*ns;V.y=cy-by*ns;board.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;}
+function zoomRaw(cx,cy,ns){const bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;V.s=ns;V.x=cx-bx*ns;V.y=cy-by*ns;}
 function openDayView(k){
   if(DV.open||DV.anim)return;
   flushNotes();
@@ -122,8 +122,8 @@ function openDayView(k){
   dv.classList.remove('anim');dv.style.clipPath=clipFor(r,9*V.s);
   dv.getBoundingClientRect();
   dv.classList.add('anim');dv.style.clipPath='inset(0px 0px 0px 0px round 0px)';
-  board.classList.add('anim');zoomRaw(r.x+r.w/2,r.y+r.h/2,V.s*2.2);
-  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';board.classList.remove('anim');DV.anim=false;},370);
+  zoomRaw(r.x+r.w/2,r.y+r.h/2,V.s*2.2);fly(320);requestDraw();
+  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';DV.anim=false;},370);
 }
 function closeDayView(){
   if(!DV.open||DV.anim)return;
@@ -131,19 +131,17 @@ function closeDayView(){
   const ae=document.activeElement;if(ae&&ae.blur)ae.blur();
   tl.style.opacity='';
   const k=DV.key,y=+k.slice(0,4);
-  board.classList.remove('anim');
   if(!onBoard(y))ensureYear(y);else Object.assign(V,DV.savedV);
   apply();
   let r=cellScreenRect(k);
   if(r){const A=area();
     if(r.x<A.x||r.y<A.y||r.x+r.w>A.x+A.w||r.y+r.h>A.y+A.h){V.x+=(A.x+A.w/2)-(r.x+r.w/2);V.y+=(A.y+A.h/2)-(r.y+r.h/2);apply();r=cellScreenRect(k);}}
-  const finish=()=>{dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';board.classList.remove('anim');DV.open=false;DV.anim=false;tG=null;for(const id in tp)delete tp[id];};
+  const finish=()=>{dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';DV.open=false;DV.anim=false;tG=null;for(const id in tp)delete tp[id];};
   if(reduceMotion||!r){finish();return;}
   DV.anim=true;
   const T={x:V.x,y:V.y,s:V.s},rad=9*T.s;
   zoomRaw(r.x+r.w/2,r.y+r.h/2,T.s*2.2);
-  board.getBoundingClientRect();
-  board.classList.add('anim');Object.assign(V,T);apply();
+  Object.assign(C,V);Object.assign(V,T);apply(320);
   dv.classList.remove('anim');dv.style.clipPath='inset(0px 0px 0px 0px round 0px)';dv.getBoundingClientRect();
   dv.classList.add('anim');dv.style.clipPath=clipFor(r,rad);
   setTimeout(finish,370);
@@ -152,7 +150,7 @@ function hideDayInstant(){
   if(!DV.open)return;
   flushNotes();dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';
   DV.open=false;DV.anim=false;tG=null;for(const id in tp)delete tp[id];
-  board.classList.remove('anim');if(DV.savedV)Object.assign(V,DV.savedV);apply();
+  if(DV.savedV)Object.assign(V,DV.savedV);apply();
 }
 function stepDayView(delta){
   flushNotes();if(DV.pick){DV.pick=null;updateDvBars();}const d=parseKey(DV.key);d.setDate(d.getDate()+delta);

@@ -4,6 +4,6 @@ const V={x:0,y:0,s:0.2};
 const vp=$('vp'),board=$('board');
 const cells=new Map();      // key -> cell element
 const chipLayers={};        // "y-m" -> {grid,off}
-const CHIPS=[];let chipLs=0,chipRAF=0;  // group labels on the board
+const CHIPS=[];let chipLs=0;  // group labels on the board
 let db=null;
 

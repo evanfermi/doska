@@ -1,6 +1,7 @@
 /* ================= gestures ================= */
 const P=new Map();let gst=null,lpTimer=null,edgeRAF=null,lastPt=null;
 function hitTest(x,y){
+  syncDom();
   const t=document.elementFromPoint(x,y);if(!t||!board.contains(t))return null;
   const ch=t.closest('.chip');if(ch)return {kind:'group',id:ch.dataset.g};
   const d=t.closest('.day');if(d)return {kind:'day',key:d.dataset.k};
@@ -16,7 +17,7 @@ vp.addEventListener('pointerdown',e=>{
   if(e.button&&e.button!==0)return;
   try{vp.setPointerCapture(e.pointerId);}catch{}
   P.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  board.classList.remove('anim');
+  stopFlight();
   if(P.size===1){
     const hit=hitTest(e.clientX,e.clientY);
     gst={type:'pending',sx:e.clientX,sy:e.clientY,ox:V.x,oy:V.y,hit};
@@ -52,7 +53,7 @@ function endPointer(e){
   if(!P.has(e.pointerId))return;
   P.delete(e.pointerId);clearTimeout(lpTimer);
   if(!gst)return;
-  if(gst.type==='pinch'&&P.size<2&&V.s>MAX_S){const m=gst.lm||{x:innerWidth/2,y:innerHeight/2};board.classList.add('anim');zoomAt(m.x,m.y,MAX_S);setTimeout(()=>board.classList.remove('anim'),360);}
+  if(gst.type==='pinch'&&P.size<2&&V.s>MAX_S){const m=gst.lm||{x:innerWidth/2,y:innerHeight/2};zoomAt(m.x,m.y,MAX_S,320);}
   if(gst.type==='pending'&&e.type==='pointerup'&&P.size===0){const h=gst.hit;gst=null;handleTap(h);return;}
   if(gst.type==='range'){endRange();}
   if(gst&&gst.type==='pinch'&&P.size===1){const p=[...P.values()][0];gst={type:'pan',sx:p.x,sy:p.y,ox:V.x,oy:V.y};return;}
@@ -61,9 +62,9 @@ function endPointer(e){
 vp.addEventListener('pointerup',endPointer);
 vp.addEventListener('pointercancel',endPointer);
 vp.addEventListener('wheel',e=>{
-  e.preventDefault();board.classList.remove('anim');
+  e.preventDefault();if(flight&&!flight.wheel)stopFlight();
   if(e.ctrlKey||e.metaKey)zoomAt(e.clientX,e.clientY,V.s*Math.exp(-e.deltaY*0.01));
-  else if(Math.abs(e.deltaY)>40&&!e.shiftKey&&e.deltaMode===0&&Number.isInteger(e.deltaY))zoomAt(e.clientX,e.clientY,V.s*Math.exp(-e.deltaY*0.0018));
+  else if(Math.abs(e.deltaY)>40&&!e.shiftKey&&e.deltaMode===0&&Number.isInteger(e.deltaY))zoomAt(e.clientX,e.clientY,V.s*Math.exp(-e.deltaY*0.0018),160,true); // mouse wheel: glide between notches
   else {V.x-=e.deltaX;V.y-=e.deltaY;apply();}
 },{passive:false});
 vp.addEventListener('contextmenu',e=>e.preventDefault());

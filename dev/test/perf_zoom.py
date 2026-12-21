@@ -16,6 +16,8 @@ ap.add_argument('--cpu', type=float, default=6)
 ap.add_argument('--years', type=int, default=3)
 ap.add_argument('--css', default='', help='extra CSS to inject (for experiments)')
 ap.add_argument('--js', default='', help='extra JS to run after load (for experiments)')
+ap.add_argument('--gpu', action='store_true', help='draw through the GPU path (emulated), closer to a phone')
+ap.add_argument('--theme', default=None)
 ap.add_argument('--cross', action='store_true', help='past days crossed out instead of dimmed')
 ap.add_argument('--gfx', default=None, help='graphics mode to force: full / lite (v10+)')
 a = ap.parse_args()
@@ -29,6 +31,7 @@ data = heavy(2025, a.years)
 if a.cross: data['cfg']['pastStyle'] = 'cross'
 ls = {'yearboard-v1': json.dumps(data, ensure_ascii=False), 'doska-tour-board': '1', 'doska-tour-day': '1', 'doska-inst-off': '1'}
 if a.gfx: ls['doska-gfx'] = a.gfx
+if a.theme: ls['doska-theme'] = a.theme
 seed = 'if(!sessionStorage.getItem("s")){sessionStorage.setItem("s","1");' + ''.join(
     f'localStorage.setItem({json.dumps(k)},{json.dumps(v, ensure_ascii=False)});' for k, v in ls.items()) + '}'
 
@@ -48,7 +51,7 @@ DRIVE = """async ({kind, n, step}) => {
 }"""
 
 with sync_playwright() as p:
-    br = p.chromium.launch()
+    br = p.chromium.launch(args=['--use-angle=swiftshader', '--enable-gpu-rasterization', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] if a.gpu else [])
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, service_workers='block')
     pg = ctx.new_page(); pg.add_init_script(seed)
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

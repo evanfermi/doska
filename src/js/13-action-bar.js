@@ -2,7 +2,7 @@
 function renderBar(){
   const bar=$('actionbar');const n=S.sel.size;
   $('selectBtn').classList.toggle('on',S.mode==='select');
-  board.classList.toggle('selecting',selecting());
+  requestDraw();
   if(S.editGroup&&S.groups[S.editGroup]){
     const g=S.groups[S.editGroup];bar.hidden=false;
     bar.innerHTML=`<div class="bar"><div class="msg">${tr('Дни группы «{0}»: <b>{1}</b>',esc(g.name),n)}<br><span style="opacity:.7">${tr('Нажимай на дни, недели, месяцы')}</span></div><button class="bb" data-a="cancelEdit">${tr('Отмена')}</button><button class="bb pri" data-a="saveEdit">${tr('Готово')}</button></div>`;

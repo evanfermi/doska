@@ -12,7 +12,7 @@ function applyGfx(){const m=gfxMode();GFX_LITE=m==='lite';document.documentEleme
 function setGfx(v){
   GFX_PREF=v==='full'||v==='lite'?v:'auto';lsSet(GFX_KEY,GFX_PREF);
   if(GFX_PREF==='auto'){lsSet(GFX_AUTO_KEY,'');gfxProbe.s.length=0;gfxProbe.done=false;}
-  applyGfx();dotsG='';apply();openSettings();
+  applyGfx();dotsG='';themeChanged();apply();openSettings();
   requestAnimationFrame(()=>{if(CHIPS.length)refreshChips();});
 }
 // Frame-time probe during board gestures (auto mode only). apply() marks a frame as "moved";
@@ -34,6 +34,6 @@ function gfxWatch(active){
 }
 function gfxGoLite(){
   gfxProbe.slow=false;if(GFX_PREF!=='auto')return;
-  lsSet(GFX_AUTO_KEY,'lite');applyGfx();apply();
+  lsSet(GFX_AUTO_KEY,'lite');applyGfx();themeChanged();apply();
   toast(tr('Включена лёгкая графика, чтобы доска двигалась плавнее. Изменить можно в настройках'));
 }

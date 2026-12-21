@@ -12,6 +12,7 @@ const COLORS={
 const COLOR_IDS=Object.keys(COLORS);
 const CELL=64,GAP=4,WKW=28,CARD_PAD=20,CW=CARD_PAD*2+WKW+GAP+7*CELL+6*GAP; // 544
 const CH=CARD_PAD*2+64+8+24+6+6*CELL+5*GAP; // 546
+const GRID_Y=CARD_PAD+64+8+24+6; // top of the day grid inside a month card
 const MX=96,TOP=300,G=56;
 const BW=MX*2+3*CW+2*G, BH=TOP+4*CH+3*G+MX;
 const MIN_S=0.03,MAX_S=3;

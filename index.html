@@ -67,24 +67,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #dots{position:absolute;left:-200px;top:-200px;right:-200px;bottom:-200px;pointer-events:none;will-change:transform;
   background-image:radial-gradient(circle,var(--dot) 1.1px,transparent 1.4px)}
 html[data-theme="chalk"] #dots,html[data-gfx="lite"] #dots{display:none}
-#board{position:absolute;left:0;top:0;transform-origin:0 0}
-/* while panning/zooming the board is its own GPU layer (see boardMoving in 11-view.js) */
-#board.moving{will-change:transform}
-#board.anim{transition:transform .32s cubic-bezier(.2,.7,.2,1)}
+/* What you see is drawn on this canvas (src/js/11b-paint.js) */
+#paint{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+/* The DOM board lies on top, transparent: it takes taps and is where the painter reads fonts, colors and sizes from.
+   Rules below are therefore still the theme; only effects drawn by the painter itself are variables: */
+#board{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0}
+.paint-probe{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none}
+:root{--past-fill:rgba(30,32,48,.30);--past-line:rgba(30,32,48,.62);--sel-tint:rgba(53,80,224,.12);--sel-w:4;--today-w:7;--strip-bg:rgba(30,32,48,.07)}
 .yhead{position:absolute;display:flex;align-items:baseline;gap:36px;border-radius:24px;padding:0 16px;margin-left:-16px}
-#board.selecting .yhead{background:var(--accent-soft)}
 .addyear{position:absolute;border:4px dashed #C8C9BF;border-radius:28px;background:rgba(255,255,255,.45);color:#858795;font-family:var(--f-display);font-weight:500;font-size:64px;display:flex;align-items:center;justify-content:center;gap:28px;padding:0}
 .addyear .plus{font-size:110px;line-height:1}
 .addyear.v{flex-direction:column}
 .addyear.v span:last-child{writing-mode:vertical-rl;transform:rotate(180deg)}
-#board.past-fill .day.past::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(30,32,48,.30);pointer-events:none}
-#board.past-cross .day.past::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(to top right,transparent calc(50% - var(--pw,2px)),rgba(30,32,48,.62) calc(50% - var(--pw,2px)),rgba(30,32,48,.62) calc(50% + var(--pw,2px)),transparent calc(50% + var(--pw,2px)))}
 .ynum{font-family:var(--f-display);font-weight:700;font-size:170px;line-height:1;letter-spacing:-.02em;color:var(--ink)}
 .ymeta{font-size:30px;color:var(--muted);font-weight:500}
 
 .month{position:absolute;background:var(--card);border-radius:16px;box-shadow:var(--shadow-card);padding:20px;box-sizing:border-box}
-/* months far outside the screen are not drawn at all (they have a fixed size, so nothing shifts) */
-.month{content-visibility:auto}
 .mtitle{height:64px;display:flex;align-items:baseline;gap:14px;padding:0 4px;border-radius:10px}
 .mtitle .mn{font-family:var(--f-display);font-weight:500;font-size:46px;line-height:64px;letter-spacing:-.01em}
 .mtitle .mc{font-size:17px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -97,35 +95,13 @@ html[data-theme="chalk"] #dots,html[data-gfx="lite"] #dots{display:none}
 .mgrid{position:relative;grid-template-rows:repeat(6,64px);row-gap:4px}
 .wk{border:0;background:none;padding:0;font-size:12px;font-weight:600;color:#A5A7B3;font-variant-numeric:tabular-nums;border-radius:8px}
 .day{position:relative;border:0;border-radius:9px;background:var(--cell);padding:6px 7px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
-/* clip only where something can spill out: note text near (3rd line) and today's chalk ring */
-#board.z-near .day.has-note,.day.today{overflow:hidden}
 .day.we{background:var(--cell-we)}
 .day .dn{font-weight:600;font-size:19px;line-height:1;font-variant-numeric:tabular-nums;position:relative} /* above the past-day overlay */
 .day.sun .dn{color:var(--sun)}
 .day.past .dn{color:rgba(30,32,48,.45)}
 .day.past.sun .dn{color:rgba(201,54,44,.45)}
 .day.today .dn{background:var(--accent);color:#fff;opacity:1;border-radius:999px;padding:3px 6px;margin:-3px 0 0 -5px}
-.day .np{font-size:10.5px;line-height:1.25;color:var(--ink-2);margin-top:5px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word;visibility:hidden}
-.day .dot{position:absolute;right:7px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--ink);display:none}
-.day .strip{position:absolute;right:5px;top:6px;bottom:6px;width:7px;border-radius:3px;background:rgba(30,32,48,.07);display:none}
-.day.has-blocks .strip{display:block}
-.strip b{position:absolute;left:0;right:0;min-height:1px;box-shadow:inset 0 0 0 .5px rgba(24,26,48,.2)}
-.strip b.ok{opacity:.45}
-.day.has-blocks .dot{right:17px}
-.day.has-blocks .np{max-width:calc(100% - 10px)}
-.day.has-note .dot{display:block}
-.day.sel{box-shadow:inset 0 0 0 4px var(--accent)}
-.day.sel::after{content:"";position:absolute;inset:0;background:rgba(53,80,224,.12);border-radius:inherit}
-#board.z-near .day.has-note .np{visibility:visible}
-#board.z-near .day.has-note .dot{width:7px;height:7px;opacity:.55}
-#board.z-far .day.has-note .dot{width:20px;height:20px;right:6px;top:6px}
-#board.z-far .day.sel{box-shadow:inset 0 0 0 9px var(--accent)}
-#board.z-far .day .strip{width:14px;top:5px;bottom:5px;border-radius:4px}
-#board.z-far .day.has-blocks.has-note .dot{right:24px}
-#board.z-far .day.today{box-shadow:inset 0 0 0 7px var(--accent)}
-#board.z-far .day.today.sel{box-shadow:inset 0 0 0 9px var(--accent)}
-#board.selecting .wk{background:var(--accent-soft);color:var(--accent)}
-#board.selecting .mtitle{background:var(--accent-soft)}
+.day .np{font-size:10.5px;line-height:1.25;color:var(--ink-2);margin-top:5px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word}
 
 .chipbox{position:absolute;width:0;height:0;pointer-events:none}
 .chip{position:absolute;left:0;bottom:3px;transform-origin:0 100%;box-sizing:border-box;pointer-events:auto;border:1px solid currentColor;background:var(--gf);color:var(--gi);font-size:12px;font-weight:600;line-height:1;padding:4px 8px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(24,26,48,.12)}
@@ -157,7 +133,7 @@ html[data-theme="chalk"] #dots,html[data-gfx="lite"] #dots{display:none}
 #sheetWrap{position:fixed;z-index:21;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
 #sheet{pointer-events:auto;width:100%;max-width:560px;max-height:86vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(24,26,48,.18);padding:8px 20px calc(env(safe-area-inset-bottom,0px) + 18px);box-sizing:border-box;animation:up .22s cubic-bezier(.2,.7,.2,1)}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){#sheet{animation:none}#board.anim{transition:none}}
+@media (prefers-reduced-motion:reduce){#sheet{animation:none}}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
 .sh-head{display:flex;align-items:flex-start;gap:10px}
 .sh-head .t{flex:1;min-width:0}
@@ -437,15 +413,10 @@ html[data-theme="chalk"] .wdrow span{font-family:var(--f-display);font-size:17px
 html[data-theme="chalk"] .wk{font-family:var(--f-display);font-size:15px;color:rgba(233,231,222,.36)}
 html[data-theme="chalk"] .day{border-radius:6px}
 html[data-theme="chalk"] .day .dn{font-family:var(--f-display);font-weight:400;font-size:25px}
-html[data-theme="chalk"] .day.today{overflow:visible}
 html[data-theme="chalk"] .day.today .dn{background:none;color:var(--accent);padding:0;margin:0;border-radius:0;position:relative}
 html[data-theme="chalk"] .day.today .dn::before{content:"";position:absolute;left:-11px;top:-10px;width:44px;height:44px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M33 7c13 1 22 10 21 23s-12 24-26 23S5 42 6 28 18 6 35 9' fill='none' stroke='%23F2D266' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
-html[data-theme="chalk"] #board.z-far .day.today{box-shadow:inset 0 0 0 5px var(--accent)}
-html[data-theme="chalk"] #board.z-far .day.today.sel{box-shadow:inset 0 0 0 9px var(--accent)}
-html[data-theme="chalk"] #board.past-fill .day.past::before{background:rgba(26,38,33,.58)}
 html[data-theme="chalk"] .day.past .dn{color:rgba(233,231,222,.38)}
-html[data-theme="chalk"] #board.past-cross .day.past::before{background:linear-gradient(to top right,transparent calc(50% - var(--pw,2px)),rgba(233,231,222,.5) calc(50% - var(--pw,2px)),rgba(233,231,222,.5) calc(50% + var(--pw,2px)),transparent calc(50% + var(--pw,2px)))}
-html[data-theme="chalk"]{--gmix:58%}
+html[data-theme="chalk"]{--gmix:58%;--card-line:rgba(233,231,222,.2);--past-fill:rgba(26,38,33,.58);--past-line:rgba(233,231,222,.5);--sel-tint:rgba(242,210,102,.10);--sel-w:3;--today-w:5;--strip-bg:rgba(233,231,222,.1)}
 html[data-theme="chalk"] .day.grp .dn{text-shadow:0 1px 2px rgba(0,0,0,.5)}
 html[data-theme="chalk"] .day.grp.sun .dn{color:#FFD9E0}
 html[data-theme="chalk"].nomix .day.grp .dn{color:#2A3C35;text-shadow:none}
@@ -453,12 +424,7 @@ html[data-theme="chalk"] .day.past.sun .dn{color:rgba(239,166,180,.38)}
 html[data-theme="chalk"] .day.past.grp .dn{text-shadow:0 1px 2px rgba(0,0,0,.19)}
 html[data-theme="chalk"] .day.past.grp.sun .dn{color:rgba(255,217,224,.38)}
 html[data-theme="chalk"].nomix .day.past.grp .dn{color:rgba(42,60,53,.38);text-shadow:none}
-html[data-theme="chalk"] .day .dot{background:var(--ink)}
-html[data-theme="chalk"] .day .strip{background:rgba(233,231,222,.1)}
 html[data-theme="chalk"] .day .np{color:var(--ink-2)}
-html[data-theme="chalk"] .day.sel{box-shadow:inset 0 0 0 3px var(--accent)}
-html[data-theme="chalk"] .day.sel::after{background:rgba(242,210,102,.10)}
-html[data-theme="chalk"] #board.z-far .day.sel{box-shadow:inset 0 0 0 9px var(--accent)}
 html[data-theme="chalk"] .chip{background:var(--ground);color:var(--gf);border:0;border-bottom:3px solid var(--gf);border-radius:4px 4px 0 0;box-shadow:none;font-family:var(--f-display);font-size:15px;font-weight:400;padding:2px 5px 1px}
 html[data-theme="chalk"] .ynum{font-weight:400;font-size:190px;text-shadow:0 0 2px rgba(233,231,222,.35)}
 html[data-theme="chalk"] .ymeta{font-family:var(--f-display);font-size:34px}
@@ -539,22 +505,12 @@ html[data-theme="chalk"] .ob .s2{animation-name:ob-s2C}
 html[data-theme="chalk"] .ob .s3{animation-name:ob-s3C}
 html[data-theme="chalk"] .ob .s4{animation-name:ob-s4C}
 /* ---- graphics: lite (html[data-gfx="lite"]) ----
-   For slow phones: nothing that costs paint time on every frame of panning and zooming.
-   The board itself stays the same; only decoration goes. */
+   Most of lite lives in the painter (src/js/11b-paint.js, GFX_LITE): fewer pixels, no shadows or frames,
+   no numbers when the whole board is far away. */
 html[data-gfx="lite"] #vp{background-image:none!important}
-html[data-gfx="lite"] .month,
-html[data-gfx="lite"] .chip{box-shadow:none!important}
-html[data-gfx="lite"] .day .dn,
-html[data-gfx="lite"] .mtitle .mn,
-html[data-gfx="lite"] .ynum{text-shadow:none!important}
-/* whole board far away: day and week numbers are under 3 px tall, so skip drawing them */
-html[data-gfx="lite"] #board.z-vfar .day .dn,
-html[data-gfx="lite"] #board.z-vfar .wk,
-html[data-gfx="lite"] #board.z-vfar .wdrow{visibility:hidden}
-html[data-gfx="lite"] #board.anim{transition-duration:.22s}
 </style>
 
-<div id="vp"><div id="dots"></div><div id="board"></div></div>
+<div id="vp"><div id="dots"></div><canvas id="paint" aria-hidden="true"></canvas><div id="board"></div></div>
 
 <div id="top" class="ui">
   <div class="pill">
@@ -910,6 +866,7 @@ const COLORS={
 const COLOR_IDS=Object.keys(COLORS);
 const CELL=64,GAP=4,WKW=28,CARD_PAD=20,CW=CARD_PAD*2+WKW+GAP+7*CELL+6*GAP; // 544
 const CH=CARD_PAD*2+64+8+24+6+6*CELL+5*GAP; // 546
+const GRID_Y=CARD_PAD+64+8+24+6; // top of the day grid inside a month card
 const MX=96,TOP=300,G=56;
 const BW=MX*2+3*CW+2*G, BH=TOP+4*CH+3*G+MX;
 const MIN_S=0.03,MAX_S=3;
@@ -968,7 +925,7 @@ function applyGfx(){const m=gfxMode();GFX_LITE=m==='lite';document.documentEleme
 function setGfx(v){
   GFX_PREF=v==='full'||v==='lite'?v:'auto';lsSet(GFX_KEY,GFX_PREF);
   if(GFX_PREF==='auto'){lsSet(GFX_AUTO_KEY,'');gfxProbe.s.length=0;gfxProbe.done=false;}
-  applyGfx();dotsG='';apply();openSettings();
+  applyGfx();dotsG='';themeChanged();apply();openSettings();
   requestAnimationFrame(()=>{if(CHIPS.length)refreshChips();});
 }
 // Frame-time probe during board gestures (auto mode only). apply() marks a frame as "moved";
@@ -990,7 +947,7 @@ function gfxWatch(active){
 }
 function gfxGoLite(){
   gfxProbe.slow=false;if(GFX_PREF!=='auto')return;
-  lsSet(GFX_AUTO_KEY,'lite');applyGfx();apply();
+  lsSet(GFX_AUTO_KEY,'lite');applyGfx();themeChanged();apply();
   toast(tr('Включена лёгкая графика, чтобы доска двигалась плавнее. Изменить можно в настройках'));
 }
 /* ================= state ================= */
@@ -999,7 +956,7 @@ const V={x:0,y:0,s:0.2};
 const vp=$('vp'),board=$('board');
 const cells=new Map();      // key -> cell element
 const chipLayers={};        // "y-m" -> {grid,off}
-const CHIPS=[];let chipLs=0,chipRAF=0;  // group labels on the board
+const CHIPS=[];let chipLs=0;  // group labels on the board
 let db=null;
 
 /* ================= storage ================= */
@@ -1102,7 +1059,7 @@ const cfgSig=()=>`${S.cfg.start}-${S.cfg.count}-${S.cfg.layout}`;
 function blockOrigin(i){return S.cfg.layout==='row'?{x:ADD+i*YW,y:0}:{x:0,y:ADD+i*YH};}
 let builtToday='';
 function buildBoard(){
-  board.innerHTML='';cells.clear();for(const k in chipLayers)delete chipLayers[k];
+  board.innerHTML='';cells.clear();PC.clear();MODEL.years.length=MODEL.months.length=MODEL.bars.length=0;for(const k in chipLayers)delete chipLayers[k];
   const n=S.cfg.count,row=S.cfg.layout==='row';
   board.style.width=(row?ADD*2+n*YW:YW)+'px';board.style.height=(row?YH:ADD*2+n*YH)+'px';
   builtToday=todayKey();
@@ -1121,6 +1078,7 @@ function addBar(dir,y){
   if(row)b.style.cssText=`left:${dir==='before'?40:ADD+n*YW}px;top:${TOP}px;width:160px;height:${YH-TOP-MX}px`;
   else b.style.cssText=`left:${MX}px;top:${dir==='before'?40:ADD+n*YH}px;width:${YW-2*MX}px;height:160px`;
   board.appendChild(b);
+  const p=v=>parseFloat(b.style[v]);MODEL.bars.push({x:p('left'),y:p('top'),w:p('width'),h:p('height'),v:row,t:String(y)});
 }
 function buildYear(y,o){
   const nDays=((new Date(y,11,31)-new Date(y,0,1))/864e5|0)+1;
@@ -1128,6 +1086,7 @@ function buildYear(y,o){
   const head=el('div','yhead',`<div class="ynum">${y}</div><div class="ymeta">${tr('{0} дней',nDays)} · ${nWeeks} ${plural(nWeeks,'неделя','недели','недель')}</div>`);
   head.dataset.y=y;head.style.left=(o.x+MX)+'px';head.style.top=(o.y+70)+'px';
   board.appendChild(head);
+  MODEL.years.push({x:o.x+MX,y:o.y+70,t:String(y),meta:head.lastChild.textContent});
   const now=new Date(),tk=builtToday;
   for(let m=0;m<12;m++){
     const col=m%3,row=Math.floor(m/3);
@@ -1138,6 +1097,7 @@ function buildYear(y,o){
     const title=el('div','mtitle',`<span class="mn">${MONTHS[m]}</span><span class="mc">${dim} ${plural(dim,'день','дня','дней')}</span>`);
     title.dataset.m=m;title.dataset.y=y;card.appendChild(title);
     card.appendChild(el('div','wdrow','<span>'+tr('№')+'</span>'+wdOrder().map(i=>`<span${i===6?' class="sun"':''}>${WD[i]}</span>`).join('')));
+    const M={x:o.x+MX+col*(CW+G),y:o.y+TOP+row*(CH+G),t:MONTHS[m],mc:title.lastChild.textContent,cur:card.classList.contains('cur'),wd:[{t:tr('№')},...wdOrder().map(i=>({t:WD[i],sun:i===6}))],wk:[],days:[]};MODEL.months.push(M);
     const grid=el('div','mgrid');
     const off=colOf(new Date(y,m,1));
     const rowsSeen=new Set();
@@ -1148,15 +1108,19 @@ function buildYear(y,o){
         const dt=new Date(y,m,d);const mon=new Date(y,m,d-c);
         const wk=el('button','wk',String(weekNo(dt)));wk.type='button';wk.tabIndex=-1;wk.dataset.week=keyOfDate(mon);
         wk.style.gridArea=`${r+1} / 1`;wk.setAttribute('aria-label',tr('Неделя {0}',weekNo(dt)));grid.appendChild(wk);
+        M.wk.push({y:M.y+GRID_Y+r*(CELL+GAP),t:wk.textContent});
       }
       const cell=el('button','day');cell.type='button';cell.tabIndex=-1;cell.dataset.k=k;
       cell.style.gridArea=`${r+1} / ${c+2}`;
       {const w=dow(new Date(y,m,d));if(w>=5)cell.classList.add('we');if(w===6)cell.classList.add('sun');}
       if(k<tk)cell.classList.add('past');if(k===tk)cell.classList.add('today');
-      cell.innerHTML=`<span class="dn">${d}</span><span class="np"></span><i class="dot"></i><i class="strip"></i>`;
+      cell.innerHTML=`<span class="dn">${d}</span>`;
       grid.appendChild(cell);cells.set(k,cell);
+      const cl=cell.classList,fl=[cl.contains('past')?'past':'',cl.contains('sun')?'sun':''].filter(Boolean),pc={k,t:String(d),x:M.x+CARD_PAD+WKW+GAP+c*(CELL+GAP),y:M.y+GRID_Y+r*(CELL+GAP),
+        we:cl.contains('we'),past:k<tk,today:k===tk,flags:fl.join(' '),flagsG:[k<tk?'past':'','grp',cl.contains('sun')?'sun':''].filter(Boolean).join(' '),g:null,note:'',bars:null};
+      M.days.push(pc);PC.set(k,pc);
     }
-    card.appendChild(grid);board.appendChild(card);chipLayers[y+'-'+m]={grid,off};
+    card.appendChild(grid);board.appendChild(card);chipLayers[y+'-'+m]={grid,off,M};
   }
 }
 
@@ -1170,8 +1134,7 @@ function sanitizeCfg(c){const o={};if(!c||typeof c!=='object')return o;
   if(typeof c.autoStripe==='boolean')o.autoStripe=c.autoStripe;return o;}
 function loadCfg(){try{Object.assign(S.cfg,sanitizeCfg(JSON.parse(lsGet('yearboard-cfg')||'null')));}catch{}}
 function saveCfg(){lsSet('yearboard-cfg',JSON.stringify(S.cfg));persist('settings','main',{...S.cfg});}
-function applyPast(){board.classList.toggle('past-fill',S.cfg.pastOn&&S.cfg.pastStyle==='fill');board.classList.toggle('past-cross',S.cfg.pastOn&&S.cfg.pastStyle==='cross');
-  if(S.cfg.pastOn&&S.cfg.pastStyle==='cross'){pastPW=pastStripeW();board.style.setProperty('--pw',pastPW+'px');}}
+function applyPast(){requestDraw();}
 function setRange(start,count,focus){
   S.cfg.start=start;S.cfg.count=clamp(count,1,MAX_YEARS);saveCfg();buildBoard();
   if(focus!=null&&onBoard(focus))fitYearBlock(focus,true);else fitAll(true);
@@ -1190,28 +1153,16 @@ function dayGroupsMap(){
 let DG={};
 const MIXOK=(()=>{try{return CSS.supports('color','color-mix(in srgb, red 50%, blue)');}catch{return false;}})();
 if(!MIXOK)document.documentElement.classList.add('nomix');
-const gcol=f=>MIXOK?`color-mix(in srgb, ${f} var(--gmix,100%), var(--ground))`:f;
-function bgFor(ids){
-  if(!ids||!ids.length) return '';
-  if(ids.length===1) return gcol(colorOf(S.groups[ids[0]].color).f);
-  const n=ids.length;
-  return 'linear-gradient(90deg,'+ids.map((id,i)=>`${gcol(colorOf(S.groups[id].color).f)} ${(i/n*100).toFixed(2)}% ${((i+1)/n*100).toFixed(2)}%`).join(',')+')';
-}
 function decorateCell(k){
-  const cell=cells.get(k);if(!cell)return;
-  cell.style.background=bgFor(DG[k]);cell.classList.toggle('grp',!!(DG[k]&&DG[k].length));
-  const t=S.notes[k]||'';
-  cell.classList.toggle('has-note',!!t);
-  const np=cell.children[1];const p=t.slice(0,160);if(np.textContent!==p)np.textContent=p;
+  const cell=cells.get(k),pc=PC.get(k);if(!cell)return;
+  const ids=DG[k],bl=S.days[k];
+  pc.g=ids&&ids.length?ids.map(id=>colorOf(S.groups[id].color).f):null;
+  pc.note=(S.notes[k]||'').slice(0,160);pc.nl=null;
+  pc.bars=bl&&bl.length?bl.slice().sort((a,b)=>a.start-b.start).map(b=>({y:b.start/DAY,h:Math.max(b.dur/DAY,.02),c:b.color,ok:!!b.done})):null;
   cell.classList.toggle('sel',S.sel.has(k));
-  const bl=S.days[k],has=!!(bl&&bl.length);
-  cell.classList.toggle('has-blocks',has);
-  const st=cell.children[3];
-  const sig=has?bl.map(b=>b.start+'-'+b.dur+b.color+(b.done?1:0)).join('|'):'';
-  if(st._sig!==sig){st._sig=sig;
-    st.innerHTML=has?bl.slice().sort((a,b)=>a.start-b.start).map(b=>`<b style="top:${(b.start/14.4).toFixed(2)}%;height:${Math.max(b.dur/14.4,2).toFixed(2)}%;background:${b.color}"${b.done?' class="ok"':''}></b>`).join(''):'';}
+  requestDraw();
 }
-function decorateSel(){for(const [k,c] of cells)c.classList.toggle('sel',S.sel.has(k));}
+function decorateSel(){for(const [k,c] of cells)c.classList.toggle('sel',S.sel.has(k));requestDraw();}
 function decorate(){
   DG=dayGroupsMap();
   for(const k of cells.keys())decorateCell(k);
@@ -1233,7 +1184,7 @@ function decorate(){
       const box=el('div','chipbox');box.style.top=(r*(CELL+GAP))+'px';
       const ch=el('button','chip');ch.type='button';ch.tabIndex=-1;ch.dataset.g=id;ch.textContent=g.name||tr('Группа');
       ch.style.setProperty('--gf',col.f);ch.style.setProperty('--gi',col.i);box.appendChild(ch);L.grid.appendChild(box);
-      CHIPS.push({box,ch,key:d.getFullYear()+'-'+m,r,x:WKW+GAP+c*(CELL+GAP),order:g.createdAt||0,w:0,h:0});}
+      CHIPS.push({box,ch,m:L.M,t:ch.textContent,f:col.f,i:col.i,key:d.getFullYear()+'-'+m,r,x:WKW+GAP+c*(CELL+GAP),order:g.createdAt||0,w:0,h:0,px:0,pw:0});}
   }
   refreshChips();
   updateHint();
@@ -1242,7 +1193,6 @@ function decorate(){
 
 /* group labels: placed left to right, shifted or shortened so they never overlap, hidden when there is no room */
 const GRID_W=WKW+GAP+7*CELL+6*GAP;
-const chipScale=()=>clamp(0.75/V.s,1,3.6);
 const TITLE_W={};  // month key -> width of the month name + day count (labels keep clear of it)
 function refreshChips(){
   for(const k in TITLE_W)delete TITLE_W[k];
@@ -1250,16 +1200,17 @@ function refreshChips(){
   for(const c of CHIPS){c.w=c.ch.offsetWidth;c.h=c.ch.offsetHeight;
     if(!(c.key in TITLE_W)){const t=chipLayers[c.key]&&chipLayers[c.key].grid.parentNode.querySelector('.mtitle');
       TITLE_W[c.key]=t?[...t.children].reduce((a,e)=>a+e.offsetWidth,0)+24:0;}}
-  layoutChips(true);
+  chipLs=0;domV='';requestDraw();syncSoon();
 }
-function layoutChips(force){
-  const ls=chipScale();if(!force&&Math.abs(ls-chipLs)<0.02)return;chipLs=ls;
+// where each label goes at label scale ls: px = left inside the month grid, pw = width (0 = no room)
+function layoutChips(ls){
+  if(ls===chipLs)return;chipLs=ls;
   const byM={};for(const c of CHIPS)(byM[c.key]||(byM[c.key]=[])).push(c);
   const pad=4*ls,minW=34*ls;
   for(const key in byM){
     const placed=[{x0:-8,x1:TITLE_W[key]||0,y0:-102,y1:-38}];
     for(const c of byM[key].sort((a,b)=>a.r-b.r||a.x-b.x||a.order-b.order)){
-      if(!c.w){c.box.hidden=true;continue;}
+      c.pw=0;if(!c.w)continue;
       const y1=c.r*(CELL+GAP)-3,y0=y1-c.h*ls;let x=c.x,w=0;
       for(let guard=0;guard<30;guard++){
         w=Math.min(c.w*ls,GRID_W-x);if(w<Math.min(minW,c.w*ls)){w=0;break;}
@@ -1271,62 +1222,48 @@ function layoutChips(force){
         if(room>=Math.min(minW,c.w*ls)){w=room;break;}
         x=Math.max(...hits.map(p=>p.x1))+pad;
       }
-      if(!w){c.box.hidden=true;continue;}
-      c.box.hidden=false;c.box.style.left=x+'px';c.ch.style.maxWidth=(w/ls).toFixed(1)+'px';c.ch.style.transform='scale('+ls.toFixed(3)+')';
+      if(!w)continue;
+      c.px=x;c.pw=w;
       placed.push({x0:x,x1:x+w,y0,y1});
     }
   }
 }
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(CHIPS.length)refreshChips();});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fontsChanged);
 // fonts.ready can resolve before the label font starts loading: re-measure labels whenever a font finishes loading
-if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>{if(CHIPS.length)refreshChips();});
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fontsChanged);
+function fontsChanged(){widths.clear();themeChanged();if(CHIPS.length)refreshChips();}
 function updateHint(){}
 
 /* ================= view ================= */
-let viewReady=false; // set at the end of boot: the first apply() is not a movement
-let viewSaveT,chipIdleT,pastPW='',dotsG='',rasterS=0,movingT=0,rrBusy=false;
+let viewSaveT,syncT,domV='',dotsG='';
 const dots=$('dots');
-// While the board moves it is its own GPU layer (#board.moving): panning then only shifts an already-drawn
-// picture instead of redrawing every day on every frame. At rest the layer is dropped, so the board is drawn
-// sharp at the exact zoom, as before. The layer keeps the sharpness it was drawn at, so during a long zoom
-// it is redrawn whenever the zoom has changed 1.6x (bounded blur and memory).
-function boardMoving(){
-  if(!board.classList.contains('moving')){board.classList.add('moving');rasterS=V.s;}
-  else{const r=V.s/rasterS;if((r>1.6||r<0.625)&&!rrBusy){rrBusy=true;board.classList.remove('moving');
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{rrBusy=false;board.classList.add('moving');rasterS=V.s;}));}}
-  clearTimeout(movingT);movingT=setTimeout(()=>{if(!rrBusy)board.classList.remove('moving');},board.classList.contains('anim')?450:260);
-}
-// past-day cross stripe width: a few fixed steps, so zooming restyles the board only when a step changes
-function pastStripeW(){const w=clamp(1.6/V.s,2,16);return [2,3,4,6,8,11,16].find(x=>x>=w*0.95)||16;}
-function apply(){
-  board.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;
-  board.classList.toggle('z-far',V.s<0.42);
-  board.classList.toggle('z-near',V.s>=0.8);
-  board.classList.toggle('z-vfar',V.s<0.16);
-  gfxMark();
-  // Zoom-driven sizes are set where they are used, not on #board: a CSS variable on #board
-  // makes the browser restyle every day cell on every zoom frame (was ~100 ms a frame on slow phones).
-  if(CHIPS.length&&!chipRAF&&Math.abs(chipScale()-chipLs)>=0.02)chipRAF=requestAnimationFrame(()=>{chipRAF=0;layoutChips(false);});
-  clearTimeout(chipIdleT);chipIdleT=setTimeout(()=>{if(CHIPS.length)layoutChips(true);},160);
-  if(board.classList.contains('past-cross')){const pw=pastStripeW();if(pw!==pastPW){pastPW=pw;board.style.setProperty('--pw',pw+'px');}}
+// V = where the camera should be. apply() shows it at once; apply(true) or apply(ms) flies there (see 11b-paint.js).
+function apply(anim,wheel){
+  if(anim)fly(anim===true?0:anim,wheel);else{flight=null;C.x=V.x;C.y=V.y;C.s=V.s;}
+  gfxMark();requestDraw();syncSoon();
   if(!GFX_LITE&&document.documentElement.dataset.theme!=='chalk'){let g=32*V.s;while(g<14)g*=2;
     const gs=g.toFixed(2);if(gs!==dotsG){dotsG=gs;dots.style.backgroundSize=`${gs}px ${gs}px`;}
     const m=v=>((v+200)%g+g)%g-g;dots.style.transform=`translate(${m(V.x).toFixed(2)}px,${m(V.y).toFixed(2)}px)`;}
-  if(viewReady)boardMoving();
   clearTimeout(viewSaveT);viewSaveT=setTimeout(()=>lsSet('yearboard-view',JSON.stringify({sig:cfgSig(),...V})),400);
 }
-function zoomAt(cx,cy,ns){ns=clamp(ns,MIN_S,MAX_S);const bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;V.s=ns;V.x=cx-bx*ns;V.y=cy-by*ns;apply();}
+// The transparent DOM board follows the drawn one when it is needed: before a hit test, and shortly after movement ends.
+function syncSoon(){clearTimeout(syncT);syncT=setTimeout(syncDom,120);}
+function syncDom(){
+  const t=`translate(${V.x}px,${V.y}px) scale(${V.s})`;if(t===domV)return;domV=t;board.style.transform=t;
+  layoutChips(clamp(0.75/V.s,1,3.6));
+  for(const c of CHIPS){c.box.hidden=!c.pw;if(!c.pw)continue;c.box.style.left=c.px+'px';c.ch.style.maxWidth=(c.pw/chipLs).toFixed(1)+'px';c.ch.style.transform='scale('+chipLs.toFixed(3)+')';}
+}
+function zoomAt(cx,cy,ns,anim,wheel){ns=clamp(ns,MIN_S,MAX_S);const bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;V.s=ns;V.x=cx-bx*ns;V.y=cy-by*ns;apply(anim,wheel);}
 function area(){const top=64+(parseFloat(getComputedStyle(document.documentElement).paddingTop)||0);const bottom=72;return {x:12,y:top,w:innerWidth-24,h:innerHeight-top-bottom};}
 function fitRect(bx,by,bw,bh,anim,maxS){
   const A=area();const s=clamp(Math.min(A.w/bw,A.h/bh)*0.94,MIN_S,maxS||MAX_S);
   V.s=s;V.x=A.x+(A.w-bw*s)/2-bx*s;V.y=A.y+(A.h-bh*s)/2-by*s;
-  if(anim){board.classList.add('anim');setTimeout(()=>board.classList.remove('anim'),360);}
-  apply();
+  apply(anim);
 }
 function yearRect(i){const o=blockOrigin(i);return {x:o.x+MX-40,y:o.y+60,w:YW-2*MX+80,h:YH-60-MX+40};}
 function fitYearBlock(y,anim){const i=y-S.cfg.start;if(i<0||i>=S.cfg.count)return;const r=yearRect(i);fitRect(r.x,r.y,r.w,r.h,anim);}
 function fitAll(anim){const a=yearRect(0),b=yearRect(S.cfg.count-1);fitRect(a.x,a.y,b.x+b.w-a.x,b.y+b.h-a.y,anim);}
-function boardRectOf(elm){const b=board.getBoundingClientRect(),r=elm.getBoundingClientRect();return {x:(r.left-b.left)/V.s,y:(r.top-b.top)/V.s,w:r.width/V.s,h:r.height/V.s};}
+function boardRectOf(elm){syncDom();const b=board.getBoundingClientRect(),r=elm.getBoundingClientRect();return {x:(r.left-b.left)/V.s,y:(r.top-b.top)/V.s,w:r.width/V.s,h:r.height/V.s};}
 function fitMonth(y,m,anim){const c=board.querySelector(`.month[data-y="${y}"][data-m="${m}"]`);if(!c)return;const r=boardRectOf(c);fitRect(r.x,r.y,r.w,r.h,anim,1.6);}
 function fitKeys(keys,anim){
   const rs=keys.map(k=>cells.get(k)).filter(Boolean).map(boardRectOf);if(!rs.length)return false;
@@ -1334,9 +1271,211 @@ function fitKeys(keys,anim){
   const padB=120;fitRect(x0-padB,y0-padB,x1-x0+padB*2,y1-y0+padB*2,anim,1.3);return true;
 }
 
+/* ================= board painter ================= */
+// The board is drawn on one <canvas id="paint">, whole, on every frame that changes. There are no layers or
+// tiles for the browser to load, so no part of the board can appear late while zooming.
+// The DOM board (#board) stays on top, fully transparent: it takes taps, holds text for screen readers, and is
+// the source of fonts, colors and text positions: readTheme() measures sample elements, so a theme is still only CSS.
+// Data to draw: MODEL (filled by buildYear), PC (one record per day, filled by decorateCell), CHIPS (layoutChips).
+const cv=$('paint'),ctx=cv.getContext('2d'),mctx=document.createElement('canvas').getContext('2d'); // mctx only measures text
+const MODEL={years:[],months:[],bars:[]};
+const PC=new Map();
+const C={x:0,y:0,s:0.2};          // the camera as shown; V is where it should be (they differ only during a flight)
+let TH=null,drawRAF=0,flight=null,cvW=0,cvH=0,cvK=0;
+const reduceMove=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ----- camera flights ----- */
+// CSS-style cubic-bezier, so board flights match the CSS transitions that run beside them (opening a day)
+function bezier(x1,y1,x2,y2){const f=(a,b,t)=>3*a*t*(1-t)*(1-t)+3*b*t*t*(1-t)+t*t*t;
+  return x=>{if(x<=0)return 0;if(x>=1)return 1;let lo=0,hi=1,t=x;for(let i=0;i<22;i++){const v=f(x1,x2,t);if(v<x)lo=t;else hi=t;t=(lo+hi)/2;}return f(y1,y2,t);};}
+const EASE_OUT=bezier(.2,.7,.2,1),EASE_FLY=bezier(.4,.05,.15,1);
+function fly(dur,wheel){
+  if(reduceMove()){flight=null;Object.assign(C,V);return;}
+  const oct=Math.abs(Math.log2(V.s/C.s));
+  flight={x0:C.x,y0:C.y,s0:C.s,t0:0,dur:dur||clamp(260+90*oct,320,500),ease:dur?EASE_OUT:EASE_FLY,wheel:!!wheel};
+}
+// a finger lands during a flight: the board stops right where it is seen
+function stopFlight(){if(!flight)return;flight=null;V.x=C.x;V.y=C.y;V.s=C.s;apply();}
+function stepFlight(t){
+  const f=flight;if(!f.t0)f.t0=t;const p=clamp((t-f.t0)/f.dur,0,1);
+  if(p>=1){flight=null;Object.assign(C,V);return;}
+  const e=f.ease(p),r=V.s/f.s0,s=f.s0*Math.pow(r,e),q=Math.abs(r-1)<0.002?e:(s-f.s0)/(V.s-f.s0);
+  C.s=s;C.x=f.x0+(V.x-f.x0)*q;C.y=f.y0+(V.y-f.y0)*q;
+}
+function requestDraw(){if(!drawRAF)drawRAF=requestAnimationFrame(t=>{drawRAF=0;if(flight)stepFlight(t);drawBoard();if(flight)requestDraw();});}
+
+/* ----- theme: measured from sample elements ----- */
+function readTheme(){
+  const box=el('div','paint-probe'),flags=['','sun','past','past sun','grp','grp sun','past grp','past grp sun','today'];
+  box.innerHTML=`<div class="yhead" style="left:0;top:0"><div class="ynum">2026</div><div class="ymeta">0</div></div>
+    <div class="month" style="left:0;top:0;width:${CW}px;height:${CH}px"><div class="mtitle"><span class="mn">М</span><span class="mc">0</span></div><div class="wdrow"><span>№</span><span>П</span><span class="sun">В</span></div>
+    <div class="mgrid"><button class="wk" style="grid-area:1/1">1</button><button class="day" style="grid-area:1/2"><span class="dn">1</span><span class="np">n</span></button><button class="day we" style="grid-area:1/3"></button><div class="chipbox"><button class="chip">Г</button></div></div></div>
+    <div class="month cur"><div class="mtitle"><span class="mn">М</span></div></div>${flags.map(f=>`<button class="day ${f}"><span class="dn">1</span></button>`).join('')}
+    <button class="addyear"><span class="plus">+</span><span>1</span></button>`;
+  document.body.appendChild(box);
+  const q=s=>box.querySelector(s),cs=(e,p)=>getComputedStyle(e,p),px=v=>parseFloat(v)||0;
+  const root=cs(document.documentElement),va=(n,d)=>root.getPropertyValue(n).trim()||d;
+  const txt=e=>{ // font, color and first baseline (from the element's own top): an empty inline-block sits exactly on the baseline
+    const c=cs(e),mk=el('i');mk.style.cssText='display:inline-block;width:0;height:0';e.insertBefore(mk,e.firstChild);
+    const base=mk.getBoundingClientRect().bottom-e.getBoundingClientRect().top;mk.remove();
+    return {font:`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`,size:px(c.fontSize),color:c.color,ls:c.letterSpacing==='normal'?'0px':c.letterSpacing,up:c.textTransform==='uppercase',
+      x:e.offsetLeft+px(c.paddingLeft),top:e.offsetTop,h:e.offsetHeight,pl:px(c.paddingLeft),pr:px(c.paddingRight),base};};
+  const chip=q('.chip');chip.style.setProperty('--gf','rgb(1, 2, 3)');chip.style.setProperty('--gi','rgb(4, 5, 6)');
+  const role=v=>v==='rgb(1, 2, 3)'?'f':v==='rgb(4, 5, 6)'?'i':v;
+  const cc=cs(chip),mo=q('.month'),mc=cs(mo),ad=q('.addyear'),ac=cs(ad),td=q('.day.today .dn'),tc=cs(td);
+  const t={
+    accent:va('--accent'),accentSoft:va('--accent-soft'),muted:va('--muted'),ink:va('--ink'),
+    ground:hexRgb(va('--ground','#fff')),mix:MIXOK?px(va('--gmix','100%'))/100:1,mixed:new Map(),
+    pastFill:va('--past-fill'),pastLine:va('--past-line'),selTint:va('--sel-tint'),selW:+va('--sel-w',4),todayW:+va('--today-w',7),
+    stripBg:va('--strip-bg'),
+    ynum:txt(q('.ynum')),ymeta:txt(q('.ymeta')),yx:q('.yhead').offsetLeft,yh:q('.yhead').offsetHeight,
+    card:mc.backgroundColor,cardR:px(mc.borderTopLeftRadius),frame:va('--card-line',''),cardShadow:mc.boxShadow!=='none'&&!/inset/.test(mc.boxShadow),
+    mn:txt(q('.mn')),mnCur:cs(q('.cur .mn')).color,mc:txt(q('.mc')),wd:txt(q('.wdrow span:nth-child(2)')),wdSun:cs(q('.wdrow .sun')).color,wk:txt(q('.wk')),
+    cell:cs(q('.day')).backgroundColor,cellWe:cs(q('.day.we')).backgroundColor,cellR:px(cs(q('.day')).borderTopLeftRadius),
+    dn:txt(q('.dn')),np:txt(q('.np')),npLH:px(cs(q('.np')).lineHeight),
+    dnc:{},dnShadow:{},
+    today:{...txt(td),bg:tc.backgroundColor,r:px(tc.borderTopLeftRadius),x0:td.offsetLeft,ring:cs(td,'::before').content!=='none'},
+    chip:{...txt(chip),bg:role(cc.backgroundColor),fg:role(cc.color),r:px(cc.borderTopLeftRadius),rb:px(cc.borderBottomLeftRadius),bt:px(cc.borderTopWidth),bb:px(cc.borderBottomWidth)},
+    add:{...txt(ad.lastElementChild),plus:txt(q('.plus')),bg:ac.backgroundColor,line:ac.borderTopColor,w:px(ac.borderTopWidth),r:px(ac.borderTopLeftRadius),gap:px(ac.columnGap)}
+  };
+  flags.forEach((f,i)=>{const d=cs(box.querySelectorAll(':scope>.day')[i].firstChild);t.dnc[f]=d.color;t.dnShadow[f]=d.textShadow!=='none'?(/rgba?\([^)]*\)/.exec(d.textShadow)||[''])[0]:'';});
+  box.remove();TH=t;
+}
+function themeChanged(){TH=null;requestDraw();}
+function hexRgb(h){const m=/^#([0-9a-f]{6})$/i.exec(h);if(!m)return [255,255,255];const n=parseInt(m[1],16);return [n>>16,n>>8&255,n&255];}
+// group color as laid on the board (chalk mixes it with the board color)
+function gfill(f){let v=TH.mixed.get(f);if(!v){const a=hexRgb(f),m=TH.mix;v='rgb('+a.map((c,i)=>Math.round(c*m+TH.ground[i]*(1-m))).join(',')+')';TH.mixed.set(f,v);}return v;}
+
+/* ----- drawing ----- */
+const RING=new Path2D('M33 7c13 1 22 10 21 23s-12 24-26 23S5 42 6 28 18 6 35 9'); // hand-drawn circle around today (chalk)
+const ramp=(v,a,b)=>clamp((v-a)/(b-a),0,1);
+const clear=c=>!c||c==='transparent'||c==='rgba(0, 0, 0, 0)';
+let fillNow='',fontNow='';
+function fill(c){if(c!==fillNow)ctx.fillStyle=fillNow=c;}
+function type(t){if(t.font!==fontNow){ctx.font=fontNow=t.font;if('letterSpacing' in ctx)ctx.letterSpacing=t.ls;}}
+function rr(x,y,w,h,r,flat){if(flat||!r){ctx.fillRect(x,y,w,h);return;}ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);ctx.fill();}
+function ringIn(x,y,w,h,r,lw,color){ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.beginPath();const i=lw/2,k=Math.max(r-i,0);if(ctx.roundRect)ctx.roundRect(x+i,y+i,w-lw,h-lw,k);else ctx.rect(x+i,y+i,w-lw,h-lw);ctx.stroke();}
+const widths=new Map();
+function textW(t,s){const k=t.font+'|'+s;let v=widths.get(k);if(v==null){mctx.font=t.font;if('letterSpacing' in mctx)mctx.letterSpacing=t.ls;v=mctx.measureText(s).width;if(widths.size>4000)widths.clear();widths.set(k,v);}return v;}
+function cut(t,s,max){ // shorten with an ellipsis, like text-overflow
+  if(textW(t,s)<=max+0.5)return s;const e=textW(t,'…');let lo=0,hi=s.length;while(lo<hi){const m=(lo+hi+1)>>1;if(textW(t,s.slice(0,m))+e<=max)lo=m;else hi=m-1;}
+  return s.slice(0,lo)+'…';}
+function noteLines(pc,w){ // note preview: up to 3 lines, long words broken
+  if(pc.nl&&pc.nlw===w&&pc.nlf===TH.np.font)return pc.nl;
+  const t=TH.np,out=[];let cur='',rest=pc.note.replace(/\s+/g,' ').trim().split(' '),more=false;
+  while(rest.length){let wd=rest.shift();const tr=cur?cur+' '+wd:wd;
+    if(textW(t,tr)<=w){cur=tr;continue;}
+    if(cur){out.push(cur);cur='';rest.unshift(wd);}
+    else{let n=wd.length;while(n>1&&textW(t,wd.slice(0,n))>w)n--;out.push(wd.slice(0,n));if(n<wd.length)rest.unshift(wd.slice(n));}
+    if(out.length===3){more=rest.length>0;break;}}
+  if(cur&&out.length<3)out.push(cur);
+  if(more){let l=out[2];while(l&&textW(t,l+'…')>w)l=l.slice(0,-1);out[2]=l+'…';}
+  pc.nl=out;pc.nlw=w;pc.nlf=t.font;return out;
+}
+function sizeCanvas(){
+  const w=vp.clientWidth,h=vp.clientHeight,k=Math.min(devicePixelRatio||1,GFX_LITE?1.5:3);
+  if(w===cvW&&h===cvH&&k===cvK)return;cvW=w;cvH=h;cvK=k;cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+}
+function drawBoard(){
+  if(!MODEL.months.length)return;
+  if(typeof DV!=='undefined'&&DV.open&&!DV.anim)return; // the day view covers the board
+  if(!TH)readTheme();
+  sizeCanvas();
+  const s=C.s,k=cvK,lite=GFX_LITE,sel=selecting(),T=TH;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.setTransform(k*s,0,0,k*s,k*C.x,k*C.y);
+  fillNow=fontNow='';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.globalAlpha=1;ctx.lineCap='butt';ctx.setLineDash([]);
+  if('textRendering' in ctx)ctx.textRendering='geometricPrecision';
+  const L=-C.x/s,Tp=-C.y/s,R=L+cvW/s,B=Tp+cvH/s,on=(x,y,w,h)=>x<R&&x+w>L&&y<B&&y+h>Tp;
+  const dpr=devicePixelRatio||1,seen=(size,a=3.2,b=4.4)=>ramp(size*s*dpr,a,b); // text too small to read (in real screen pixels) fades out
+
+  // "+ year" bars
+  for(const b of MODEL.bars){if(!on(b.x,b.y,b.w,b.h))continue;const a=T.add;
+    if(!clear(a.bg)){fill(a.bg);rr(b.x,b.y,b.w,b.h,a.r);}
+    ctx.setLineDash([a.w*3,a.w*2]);ringIn(b.x,b.y,b.w,b.h,a.r,a.w,a.line);ctx.setLineDash([]);
+    const pw=textW(a.plus,'+'),tw=textW(a,b.t),tot=pw+a.gap+tw;fill(a.color);ctx.save();ctx.translate(b.x+b.w/2,b.y+b.h/2);if(b.v)ctx.rotate(-Math.PI/2);
+    type(a.plus);ctx.fillText('+',-tot/2,a.plus.size*0.32);type(a);ctx.fillText(b.t,-tot/2+pw+a.gap,a.size*0.35);ctx.restore();fillNow=fontNow='';}
+  // year headings
+  for(const y of MODEL.years){const n=T.ynum,m=T.ymeta,x=y.x+T.yx,mx=x+n.x+textW(n,y.t)+36;
+    if(!on(x,y.y,mx-x+textW(m,y.meta)+16,T.yh))continue;
+    if(sel){fill(T.accentSoft);rr(x,y.y,mx-x+textW(m,y.meta)+16,T.yh,24);}
+    type(n);fill(n.color);ctx.fillText(y.t,x+n.x,y.y+n.top+n.base);
+    if(seen(m.size)){type(m);fill(m.color);ctx.fillText(y.meta,mx,y.y+m.top+m.base);}}
+  // month cards
+  const ms=MODEL.months.filter(m=>on(m.x-8,m.y-8,CW+16,CH+16));
+  if(!clear(T.card)){
+    if(T.cardShadow&&!lite){fill('rgba(24,26,48,.017)');for(const g of [14,7,1])for(const m of ms)rr(m.x-g,m.y+7-g,CW+g*2,CH+g*2,T.cardR+Math.max(g,0));} // a few flat layers: canvas blur is slow on phones
+    fill(T.card);for(const m of ms)rr(m.x,m.y,CW,CH,T.cardR);}
+  if(T.frame&&!lite)for(const m of ms)ringIn(m.x,m.y,CW,CH,T.cardR,2,T.frame);
+  const aMc=seen(T.mc.size),aWd=lite&&s<0.16?0:seen(T.wd.size),aWk=lite&&s<0.16?0:seen(T.wk.size);
+  for(const m of ms){
+    if(sel){fill(T.accentSoft);rr(m.x+20,m.y+20,CW-40,64,10);}
+    const n=T.mn;type(n);fill(m.cur?T.mnCur:n.color);ctx.fillText(m.t,m.x+n.x,m.y+n.top+n.base);
+    if(aMc){ctx.globalAlpha=aMc;type(T.mc);fill(T.mc.color);ctx.fillText(m.mc,m.x+n.x+textW(n,m.t)+14,m.y+T.mc.top+T.mc.base);}
+    if(aWd){ctx.globalAlpha=aWd;const w=T.wd,by=m.y+w.top+w.base;type(w);
+      m.wd.forEach((d,i)=>{const t=w.up?d.t.toUpperCase():d.t;fill(d.sun?T.wdSun:w.color);ctx.fillText(t,i?m.x+20+WKW+GAP+(i-1)*(CELL+GAP)+w.pl:m.x+20+(WKW-textW(w,t))/2,by);});}
+    if(sel&&s>0.06){ctx.globalAlpha=1;fill(T.accentSoft);for(const w of m.wk)rr(m.x+20,w.y,WKW,CELL,8);}
+    if(aWk){ctx.globalAlpha=aWk;type(T.wk);fill(sel?T.accent:T.wk.color);for(const w of m.wk)ctx.fillText(w.t,m.x+20+(WKW-textW(T.wk,w.t))/2,w.y+T.wk.base);}
+    ctx.globalAlpha=1;}
+  // days
+  const cs=[];for(const m of ms)for(const c of m.days)if(on(c.x-4,c.y-4,CELL+8,CELL+8))cs.push(c);
+  const flat=T.cellR*s<1.3,r=T.cellR,far=1-ramp(s,0.34,0.5);
+  for(const we of [false,true]){const c0=we?T.cellWe:T.cell;fill(c0);for(const c of cs)if(!c.g&&c.we===we)rr(c.x,c.y,CELL,CELL,r,flat);}
+  for(const c of cs)if(c.g){const n=c.g.length;
+    if(n===1){fill(gfill(c.g[0]));rr(c.x,c.y,CELL,CELL,r,flat);continue;}
+    const w=CELL/n;for(let i=0;i<n;i++){fill(gfill(c.g[i]));rr(c.x+i*w,c.y,w,CELL,[i?0:r,i===n-1?r:0,i===n-1?r:0,i?0:r],flat);}}
+  const aNp=ramp(s,0.72,0.86);
+  if(aNp){ctx.globalAlpha=aNp;type(T.np);fill(T.np.color);for(const c of cs)if(c.note){
+    const ls=noteLines(c,CELL-14-(c.bars?10:0)),y=c.y+T.np.top;type(T.np);for(let i=0;i<ls.length;i++)ctx.fillText(ls[i],c.x+T.np.x,y+T.np.base+i*T.npLH);}ctx.globalAlpha=1;}
+  if(S.cfg.pastOn&&S.cfg.pastStyle==='fill'){fill(T.pastFill);for(const c of cs)if(c.past)rr(c.x,c.y,CELL,CELL,r,flat);}
+  if(S.cfg.pastOn&&S.cfg.pastStyle==='cross'){const pw=clamp(1.6/s,2,16),e=pw*1.414,q=r*0.29,E=CELL;fill(T.pastLine);
+    for(const c of cs)if(c.past){const x=c.x,y=c.y;ctx.beginPath();
+      if(e<q*2){const a=q+e/2,b=q-e/2;ctx.moveTo(x+a,y+b);ctx.lineTo(x+E-b,y+E-a);ctx.lineTo(x+E-a,y+E-b);ctx.lineTo(x+b,y+a);} // thin: plain ends inside the rounded corner
+      else{ctx.moveTo(x+e,y);ctx.lineTo(x+E,y+E-e);ctx.lineTo(x+E-q,y+E-q);ctx.lineTo(x+E-e,y+E);ctx.lineTo(x,y+e);ctx.lineTo(x+q,y+q);}
+      ctx.fill();}}
+  const aDn=lite&&s<0.16?0:seen(T.dn.size,5,7);
+  if(aDn){const d=T.dn,shade=!lite&&s>0.25;ctx.globalAlpha=aDn;type(d);
+    for(const c of cs){if(c.today)continue;const f=c.flags+(c.g?(c.flags?' grp':'grp'):''),v=c.g?c.flagsG:c.flags,col=T.dnc[v]||T.dnc[f]||d.color,sh=shade&&c.g&&T.dnShadow[v];
+      if(sh){fill(sh);ctx.fillText(c.t,c.x+d.x,c.y+d.top+d.base+1.4);}
+      fill(col);ctx.fillText(c.t,c.x+d.x,c.y+d.top+d.base);}
+    ctx.globalAlpha=1;}
+  // note dot and strip of blocks: grow as the board moves away, so they stay visible
+  const dSize=9+11*far-2*ramp(s,0.76,0.84),dR=7-far,dTop=8-2*far,stW=7+7*far,stTop=6-far;
+  const dotA=1-0.45*ramp(s,0.76,0.84);
+  if(!(lite&&s<0.1))for(const c of cs)if(c.bars){const x=c.x+CELL-5-stW,y=c.y+stTop,h=CELL-stTop*2;fill(T.stripBg);rr(x,y,stW,h,3+far,s<0.35);
+    for(const b of c.bars){fill(b.c);if(b.ok)ctx.globalAlpha=0.45;ctx.fillRect(x,y+b.y*h,stW,Math.max(b.h*h,1));if(b.ok)ctx.globalAlpha=1;}}
+  ctx.globalAlpha=dotA;fill(T.ink);
+  for(const c of cs)if(c.note){const x=c.x+CELL-(c.bars?17+7*far:dR)-dSize/2;ctx.beginPath();ctx.arc(x,c.y+dTop+dSize/2,dSize/2,0,6.2832);ctx.fill();}
+  ctx.globalAlpha=1;
+  // today and selection
+  for(const c of cs){
+    if(c.today){const t=T.today;
+      if(far>0)ringIn(c.x,c.y,CELL,CELL,r,Math.max(T.todayW*far,0.1),T.accent);
+      if(!clear(t.bg)){fill(t.bg);rr(c.x+t.x0,c.y+t.top,textW(t,c.t)+t.pl+t.pr,t.h,Math.min(t.r,t.h/2));}
+      type(t);if(c.g&&T.dnShadow.grp&&!lite&&s>0.25){fill(T.dnShadow.grp);ctx.fillText(c.t,c.x+t.x,c.y+t.top+t.base+1.4);}
+      fill(t.color);ctx.fillText(c.t,c.x+t.x,c.y+t.top+t.base);
+      if(t.ring){ctx.save();ctx.translate(c.x+t.x0-11,c.y+t.top-10);ctx.scale(44/60,44/60);ctx.strokeStyle=T.accent;ctx.lineWidth=3.4;ctx.lineCap='round';ctx.stroke(RING);ctx.restore();fillNow=fontNow='';}}
+    if(S.sel.size&&S.sel.has(c.k)){fill(T.selTint);rr(c.x,c.y,CELL,CELL,r,flat);ringIn(c.x,c.y,CELL,CELL,r,T.selW+(9-T.selW)*far,T.accent);}}
+  // group labels
+  if(CHIPS.length){const h=T.chip;layoutChips(clamp(0.75/s,1,3.6));
+    for(const c of CHIPS){if(!c.pw)continue;const m=c.m,x=m.x+20+c.px,y1=m.y+GRID_Y+c.r*(CELL+GAP)-3,ls=chipLs,H=c.h*ls;
+      if(!on(x,y1-H,c.pw,H))continue;
+      const f=c.f,ink=c.i,pick=v=>v==='f'?f:v==='i'?ink:v,w=c.pw/ls;
+      ctx.save();ctx.translate(x,y1);ctx.scale(ls,ls);
+      if(h.bt&&!lite&&s>0.2){ctx.fillStyle='rgba(24,26,48,.07)';rr(-0.6,-c.h+0.6,w+1.2,c.h+1.2,h.r+0.6);}
+      ctx.fillStyle=pick(h.bg);rr(0,-c.h,w,c.h,[h.r,h.r,h.rb,h.rb]);
+      if(h.bt)ringIn(0,-c.h,w,c.h,h.r,h.bt,pick(h.fg));else if(h.bb){ctx.fillStyle=f;ctx.fillRect(0,-h.bb,w,h.bb);}
+      type(h);ctx.fillStyle=pick(h.fg);ctx.fillText(cut(h,c.t,w-h.pl-h.pr-h.bt*2),h.pl+h.bt,-c.h+h.base);
+      ctx.restore();fillNow=fontNow='';}}
+}
+window.__cam=C; // read by dev/test
+cv.addEventListener('contextrestored',themeChanged);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestDraw();});
+addEventListener('resize',requestDraw);addEventListener('pageshow',requestDraw);
 /* ================= gestures ================= */
 const P=new Map();let gst=null,lpTimer=null,edgeRAF=null,lastPt=null;
 function hitTest(x,y){
+  syncDom();
   const t=document.elementFromPoint(x,y);if(!t||!board.contains(t))return null;
   const ch=t.closest('.chip');if(ch)return {kind:'group',id:ch.dataset.g};
   const d=t.closest('.day');if(d)return {kind:'day',key:d.dataset.k};
@@ -1352,7 +1491,7 @@ vp.addEventListener('pointerdown',e=>{
   if(e.button&&e.button!==0)return;
   try{vp.setPointerCapture(e.pointerId);}catch{}
   P.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  board.classList.remove('anim');
+  stopFlight();
   if(P.size===1){
     const hit=hitTest(e.clientX,e.clientY);
     gst={type:'pending',sx:e.clientX,sy:e.clientY,ox:V.x,oy:V.y,hit};
@@ -1388,7 +1527,7 @@ function endPointer(e){
   if(!P.has(e.pointerId))return;
   P.delete(e.pointerId);clearTimeout(lpTimer);
   if(!gst)return;
-  if(gst.type==='pinch'&&P.size<2&&V.s>MAX_S){const m=gst.lm||{x:innerWidth/2,y:innerHeight/2};board.classList.add('anim');zoomAt(m.x,m.y,MAX_S);setTimeout(()=>board.classList.remove('anim'),360);}
+  if(gst.type==='pinch'&&P.size<2&&V.s>MAX_S){const m=gst.lm||{x:innerWidth/2,y:innerHeight/2};zoomAt(m.x,m.y,MAX_S,320);}
   if(gst.type==='pending'&&e.type==='pointerup'&&P.size===0){const h=gst.hit;gst=null;handleTap(h);return;}
   if(gst.type==='range'){endRange();}
   if(gst&&gst.type==='pinch'&&P.size===1){const p=[...P.values()][0];gst={type:'pan',sx:p.x,sy:p.y,ox:V.x,oy:V.y};return;}
@@ -1397,9 +1536,9 @@ function endPointer(e){
 vp.addEventListener('pointerup',endPointer);
 vp.addEventListener('pointercancel',endPointer);
 vp.addEventListener('wheel',e=>{
-  e.preventDefault();board.classList.remove('anim');
+  e.preventDefault();if(flight&&!flight.wheel)stopFlight();
   if(e.ctrlKey||e.metaKey)zoomAt(e.clientX,e.clientY,V.s*Math.exp(-e.deltaY*0.01));
-  else if(Math.abs(e.deltaY)>40&&!e.shiftKey&&e.deltaMode===0&&Number.isInteger(e.deltaY))zoomAt(e.clientX,e.clientY,V.s*Math.exp(-e.deltaY*0.0018));
+  else if(Math.abs(e.deltaY)>40&&!e.shiftKey&&e.deltaMode===0&&Number.isInteger(e.deltaY))zoomAt(e.clientX,e.clientY,V.s*Math.exp(-e.deltaY*0.0018),160,true); // mouse wheel: glide between notches
   else {V.x-=e.deltaX;V.y-=e.deltaY;apply();}
 },{passive:false});
 vp.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1450,7 +1589,7 @@ function handleTap(h){
 function renderBar(){
   const bar=$('actionbar');const n=S.sel.size;
   $('selectBtn').classList.toggle('on',S.mode==='select');
-  board.classList.toggle('selecting',selecting());
+  requestDraw();
   if(S.editGroup&&S.groups[S.editGroup]){
     const g=S.groups[S.editGroup];bar.hidden=false;
     bar.innerHTML=`<div class="bar"><div class="msg">${tr('Дни группы «{0}»: <b>{1}</b>',esc(g.name),n)}<br><span style="opacity:.7">${tr('Нажимай на дни, недели, месяцы')}</span></div><button class="bb" data-a="cancelEdit">${tr('Отмена')}</button><button class="bb pri" data-a="saveEdit">${tr('Готово')}</button></div>`;
@@ -2035,9 +2174,9 @@ function refreshDay(){
   renderDayHeader();renderNote();
   if(!tG&&!isLocalDirty('days',DV.key))renderBlocks();
 }
-function cellScreenRect(k){const c=cells.get(k);if(!c)return null;const r=c.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};}
+function cellScreenRect(k){syncDom();const c=cells.get(k);if(!c)return null;const r=c.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};}
 function clipFor(r,rad){return `inset(${r.y.toFixed(1)}px ${(innerWidth-r.x-r.w).toFixed(1)}px ${(innerHeight-r.y-r.h).toFixed(1)}px ${r.x.toFixed(1)}px round ${rad.toFixed(1)}px)`;}
-function zoomRaw(cx,cy,ns){const bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;V.s=ns;V.x=cx-bx*ns;V.y=cy-by*ns;board.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;}
+function zoomRaw(cx,cy,ns){const bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;V.s=ns;V.x=cx-bx*ns;V.y=cy-by*ns;}
 function openDayView(k){
   if(DV.open||DV.anim)return;
   flushNotes();
@@ -2051,8 +2190,8 @@ function openDayView(k){
   dv.classList.remove('anim');dv.style.clipPath=clipFor(r,9*V.s);
   dv.getBoundingClientRect();
   dv.classList.add('anim');dv.style.clipPath='inset(0px 0px 0px 0px round 0px)';
-  board.classList.add('anim');zoomRaw(r.x+r.w/2,r.y+r.h/2,V.s*2.2);
-  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';board.classList.remove('anim');DV.anim=false;},370);
+  zoomRaw(r.x+r.w/2,r.y+r.h/2,V.s*2.2);fly(320);requestDraw();
+  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';DV.anim=false;},370);
 }
 function closeDayView(){
   if(!DV.open||DV.anim)return;
@@ -2060,19 +2199,17 @@ function closeDayView(){
   const ae=document.activeElement;if(ae&&ae.blur)ae.blur();
   tl.style.opacity='';
   const k=DV.key,y=+k.slice(0,4);
-  board.classList.remove('anim');
   if(!onBoard(y))ensureYear(y);else Object.assign(V,DV.savedV);
   apply();
   let r=cellScreenRect(k);
   if(r){const A=area();
     if(r.x<A.x||r.y<A.y||r.x+r.w>A.x+A.w||r.y+r.h>A.y+A.h){V.x+=(A.x+A.w/2)-(r.x+r.w/2);V.y+=(A.y+A.h/2)-(r.y+r.h/2);apply();r=cellScreenRect(k);}}
-  const finish=()=>{dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';board.classList.remove('anim');DV.open=false;DV.anim=false;tG=null;for(const id in tp)delete tp[id];};
+  const finish=()=>{dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';DV.open=false;DV.anim=false;tG=null;for(const id in tp)delete tp[id];};
   if(reduceMotion||!r){finish();return;}
   DV.anim=true;
   const T={x:V.x,y:V.y,s:V.s},rad=9*T.s;
   zoomRaw(r.x+r.w/2,r.y+r.h/2,T.s*2.2);
-  board.getBoundingClientRect();
-  board.classList.add('anim');Object.assign(V,T);apply();
+  Object.assign(C,V);Object.assign(V,T);apply(320);
   dv.classList.remove('anim');dv.style.clipPath='inset(0px 0px 0px 0px round 0px)';dv.getBoundingClientRect();
   dv.classList.add('anim');dv.style.clipPath=clipFor(r,rad);
   setTimeout(finish,370);
@@ -2081,7 +2218,7 @@ function hideDayInstant(){
   if(!DV.open)return;
   flushNotes();dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';
   DV.open=false;DV.anim=false;tG=null;for(const id in tp)delete tp[id];
-  board.classList.remove('anim');if(DV.savedV)Object.assign(V,DV.savedV);apply();
+  if(DV.savedV)Object.assign(V,DV.savedV);apply();
 }
 function stepDayView(delta){
   flushNotes();if(DV.pick){DV.pick=null;updateDvBars();}const d=parseKey(DV.key);d.setDate(d.getDate()+delta);
@@ -2374,8 +2511,8 @@ $('prevYear').onclick=()=>shiftRange(-1);
 $('nextYear').onclick=()=>shiftRange(1);
 $('settingsBtn').onclick=openSettings;
 $('groupsBtn').onclick=openGroups;
-$('zoomIn').onclick=()=>{board.classList.add('anim');zoomAt(innerWidth/2,innerHeight/2,V.s*1.6);setTimeout(()=>board.classList.remove('anim'),360);};
-$('zoomOut').onclick=()=>{board.classList.add('anim');zoomAt(innerWidth/2,innerHeight/2,V.s/1.6);setTimeout(()=>board.classList.remove('anim'),360);};
+$('zoomIn').onclick=()=>zoomAt(innerWidth/2,innerHeight/2,V.s*1.6,320);
+$('zoomOut').onclick=()=>zoomAt(innerWidth/2,innerHeight/2,V.s/1.6,320);
 $('fitBtn').onclick=()=>fitAll(true);
 $('todayBtn').onclick=()=>{const now=new Date();ensureYear(now.getFullYear());requestAnimationFrame(()=>fitMonth(now.getFullYear(),now.getMonth(),true));};
 let rT;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{if(!DV.open)apply();else{drawGrid();renderBlocks();setOff(DV.offset);}},100);});
@@ -2441,7 +2578,7 @@ let THEME=THEME0;
 function setTheme(t){
   THEME=t==='classic'?'classic':'chalk';lsSet('doska-theme',THEME);document.documentElement.dataset.theme=THEME;
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=THEME==='chalk'?'#2A3C35':'#F2F2EE';
-  dotsG='';apply();openSettings();
+  dotsG='';themeChanged();apply();openSettings();
   requestAnimationFrame(()=>{refreshChips();(document.fonts&&document.fonts.ready||Promise.resolve()).then(refreshChips);});
 }
 
@@ -2647,7 +2784,7 @@ if(lsGet('doska-debug')){
   const d=el('div','dbg');document.body.appendChild(d);
   let n=0,t0=performance.now(),worst=0,prev=0;
   const f=t=>{n++;if(prev)worst=Math.max(worst,t-prev);prev=t;
-    if(t-t0>=500){d.textContent=`${Math.round(V.s*100)}% · ${Math.round(n*1000/(t-t0))} fps · worst ${Math.round(worst)} ms · ${GFX_LITE?'lite':'full'}`;n=0;t0=t;worst=0;}
+    if(t-t0>=500){d.textContent=`${Math.round(C.s*100)}% · ${Math.round(n*1000/(t-t0))} fps · worst ${Math.round(worst)} ms · ${GFX_LITE?'lite':'full'}`;n=0;t0=t;worst=0;}
     requestAnimationFrame(f);};
   requestAnimationFrame(f);
 }
@@ -2660,7 +2797,6 @@ let restored=false;
 try{const v=JSON.parse(lsGet('yearboard-view')||'null');if(v&&v.sig===cfgSig()&&isFinite(v.s)&&v.s>=MIN_S&&v.s<=MAX_S){V.x=v.x;V.y=v.y;V.s=v.s;restored=true;}}catch{}
 buildBoard();
 if(restored)apply();else fitAll(false);
-viewReady=true;
 renderBar();
 initStorage();
 maybeBoardTour();
