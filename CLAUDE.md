@@ -66,3 +66,9 @@ For `visual_compare`, extract an old build into an existing folder with `git arc
 ## Debugging on a phone
 
 Open the site once with `?debug` for an overlay with zoom, fps, worst frame and graphics mode; `?debug=0` turns it off.
+
+## Второе мнение (Antigravity CLI)
+
+1. Claude Code — главный агент: только он редактирует файлы и делает коммиты.
+2. Когда пользователь просит «проверить через agy» или перед крупным релизом, можно вызвать в терминале `agy -p "запрос"` для код-ревью, поиска багов в UI/Canvas или аудита последнего коммита.
+3. В запросе к `agy` всегда явно указывать: работать строго в режиме чтения (read-only), не изменять файлы, не вызывать `claude` в ответ, а только вернуть короткий список замечаний на русском.
