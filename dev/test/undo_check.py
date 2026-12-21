@@ -25,7 +25,7 @@ with sync_playwright() as p:
     br = p.chromium.launch()
     def page(lang='ru', theme='chalk', gfx='full', **kw):
         ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, service_workers='block', **kw)
-        pg = ctx.new_page(); pg.clock.install(time=f'{DAY}T10:20:00'); pg.add_init_script(seed(lang, theme, gfx))
+        pg = ctx.new_page(); pg.set_default_timeout(8000); pg.clock.install(time=f'{DAY}T10:20:00'); pg.add_init_script(seed(lang, theme, gfx))
         pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.goto(url); pg.wait_for_selector('#board .day', state='attached'); W(pg, 1500); return pg
     def W(pg, ms): pg.clock.run_for(ms); pg.wait_for_timeout(50)
     def click(pg, sel, n=1):
@@ -59,7 +59,29 @@ with sync_playwright() as p:
 
     click(pg, '#dvTpl'); click(pg, '[data-tdel=t1]', 2); gone = pg.locator('[data-tdel]').count() == 0
     click(pg, undo); check('undo brings the template back into the open list', gone and pg.locator('[data-tdel=t1]').count() == 1 and 't1' in saved(pg)['templates'])
+    # the open list must refresh even with a half-made choice on it, and keep a name being typed
+    click(pg, '[data-tdel=t1]', 2); pg.locator('#tplName').fill('My day'); gone = pg.locator('[data-tdel=t1]').count() == 0
+    pg.evaluate("document.querySelector('#toast .undo').click()"); W(pg, 60)   # like iOS: the tap leaves the focus in the field
+    check('template undo while typing: list refreshed, name and focus kept', gone and pg.locator('[data-tdel=t1]').count() == 1
+          and pg.locator('#tplName').input_value() == 'My day' and pg.evaluate("document.activeElement.id") == 'tplName')
+    click(pg, '[data-a=tplSave]'); W(pg, 3000)
+    other = pg.evaluate("[...document.querySelectorAll('[data-tdel]')].map(b=>b.dataset.tdel).find(i=>i!=='t1')")
+    for what, sel, mark in (('delete armed', f'[data-tdel="{other}"]', '.armed'), ('insert choice open', f'[data-tuse="{other}"]', '.choice')):
+        click(pg, '[data-tdel=t1]', 2); pg.evaluate('s=>document.querySelector(s).click()', sel); W(pg, 60)   # the message may cover the button
+        marked = pg.locator('#sheet ' + mark).count() == 1; click(pg, undo)
+        check(f'template undo with {what} refreshes the list', marked and pg.locator('[data-tdel=t1]').count() == 1)
     click(pg, '#sheet [data-a=close]')
+
+    for name, opener, probe in (('day menu', '#dvMore', '[data-a=dayCopyAll]:not([disabled])'), ('template list', '#dvTpl', '#tplName')):
+        click(pg, '#dvMore'); click(pg, '[data-a=clearDay]', 2); click(pg, opener); empty = pg.locator(probe).count() == 0
+        click(pg, undo); check(f'undo of a cleared day refreshes the open {name}', empty and pg.locator(probe).count() == 1)
+        click(pg, '#sheet [data-a=close]')
+
+    # an on-screen keyboard shrinks only the visual viewport; headless Chromium has none, so fake the size
+    kb = lambda h: (pg.evaluate("h=>{Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>innerHeight-h});visualViewport.dispatchEvent(new Event('resize'))}", h), W(pg, 60))
+    click(pg, '#dvChips [data-g=g1]'); kb(336); click(pg, '[data-del=c1]', 2); b = pg.locator(undo).bounding_box()
+    check('undo button stays above the keyboard', b['y'] >= 0 and b['y'] + b['height'] <= 844 - 336, str(b))
+    pg.screenshot(path=str(OUT / 'undo-keyboard.png')); click(pg, undo); kb(0); click(pg, '#sheet [data-a=close]')
 
     click(pg, '#dvChips [data-g=g1]'); click(pg, '[data-del=c1]', 2); gone = pg.locator('.cm').count() == 0
     click(pg, undo); check('undo brings the comment back', gone and pg.locator('.cm').count() == 1 and len(saved(pg)['groups']['g1']['comments']) == 1)

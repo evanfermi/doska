@@ -63,7 +63,7 @@ function applyTemplate(tid,mode){
 // undo for deleted blocks: adds them back to their day, whichever day is open by then
 function restoreBlocks(k,list){
   const have=new Set(dayBlocks(k).map(b=>b.id));
-  S.days[k]=[...dayBlocks(k),...list.filter(b=>!have.has(b.id))];persistDay(k);refreshDay();
+  S.days[k]=[...dayBlocks(k),...list.filter(b=>!have.has(b.id))];persistDay(k);refreshDay();refreshSheet();
 }
 function handleDayAction(act,a){
   if(act==='blkSave'){

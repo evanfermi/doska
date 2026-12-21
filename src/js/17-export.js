@@ -129,12 +129,18 @@ function openAddTo(){
   <div class="sec"><div class="glist">${gs.map(([id,g])=>`<button class="gitem" data-addto="${id}"><span class="sw" style="${gStyle(id)}"></span><span class="gt"><div class="gn">${esc(g.name)}</div><div class="gm">${esc(groupSpan(g.days))}</div></span></button>`).join('')}</div></div>`;
   openSheet('addto',null,html);
 }
+// redraws the open sheet after an undo; a template name being typed, focus and scroll are kept
 function refreshSheet(){
   if(!sheetKind)return;
-  const ae=document.activeElement,typing=ae&&$('sheet').contains(ae)&&/INPUT|TEXTAREA/.test(ae.tagName);
   if(sheetKind==='group'){if(!S.groups[sheetArg]){closeSheet();return;}renderComments();}
-  else if(sheetKind==='groups'&&!typing)openGroups();
-  else if(sheetKind==='tpls'&&!typing&&!$('sheet').querySelector('.armed,.choice'))openTplPicker(sheetArg);
+  else if(sheetKind==='groups')openGroups();
+  else if(sheetKind==='daymenu')openDayMenu();
+  else if(sheetKind==='tpls'){
+    const sh=$('sheet'),top=sh.scrollTop,old=$('tplName'),focus=old&&document.activeElement===old;
+    openTplPicker(sheetArg);
+    const n=$('tplName');if(old&&n){n.value=old.value;if(focus){n.focus();n.setSelectionRange(old.selectionStart,old.selectionEnd);}}
+    sh.scrollTop=top;
+  }
 }
 
 $('sheet').addEventListener('click',e=>{
@@ -227,7 +233,7 @@ $('sheet').addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.
 function vvFix(){
   const vv=window.visualViewport;const w=$('sheetWrap');if(!vv){return;}
   const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
-  w.style.bottom=kb+'px';$('sheet').style.maxHeight=Math.round(vv.height*0.88)+'px';
+  w.style.bottom=kb+'px';$('toast').style.marginBottom=kb+'px';$('sheet').style.maxHeight=Math.round(vv.height*0.88)+'px';
 }
 if(window.visualViewport){visualViewport.addEventListener('resize',vvFix);visualViewport.addEventListener('scroll',vvFix);}
 
