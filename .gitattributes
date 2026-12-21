@@ -1,0 +1,4 @@
+# dev/build.mjs needs LF line endings, on Windows too
+* text=auto eol=lf
+*.woff2 binary
+*.png binary

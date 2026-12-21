@@ -1,0 +1,65 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Язык общения
+
+**Строгое правило:** всегда общайся с пользователем, объясняй свои действия и задавай вопросы исключительно на русском языке.
+
+## Project
+
+Doska is an offline-first PWA: a zoomable board of whole years with notes, colored groups of days and time blocks per day. Vanilla JS/CSS, no dependencies, no backend; data stays on the device. `dev/README.md` (in Russian) is the original developer doc.
+
+## Commands
+
+```
+node dev/build.mjs            # src/ -> index.html
+node dev/build.mjs --check    # fails if index.html is out of date
+```
+
+There is no linter. Tests are standalone Playwright scripts, each run on its own; they serve a folder themselves (the repo root by default) and test the **built** `index.html`, so build first.
+
+```
+pip install playwright pillow numpy
+python -m playwright install chromium
+
+python dev/test/board_check.py      # taps, selection, labels, day view, theme, rotation
+python dev/test/gfx_check.py        # graphics modes and the automatic switch to lite
+python dev/test/offline_check.py    # service worker caching, opening offline
+python dev/test/visual_compare.py <old_dir> <new_dir>              # screenshot diff of two builds
+python dev/test/perf_zoom.py [dir] [--cpu 6] [--years 3] [--gfx lite]   # frame times on a heavy board
+python dev/test/zoom_frames.py [dir] [--gpu]                       # looks for months vanishing mid-pinch
+```
+
+For `visual_compare`, extract an old build into an existing folder with `git archive <commit> | tar -x -C <dir>`. Screenshots go to `dev/test/out/` (gitignored).
+
+**Line endings:** `build.mjs` matches `@@include` lines ending in LF only; with CRLF it fails with `unresolved include`. `.gitattributes` forces LF on every platform, so keep new files LF too.
+
+## Build and release
+
+- Never edit the root `index.html`; it is generated. Edit `src/`, build, and commit both.
+- A new CSS or JS file must be added as an `@@include` line in `src/index.html`; the build does not glob.
+- Bump `VERSION` in `sw.js` on every release. A new font, icon or other static file also goes in its `ASSETS` list.
+
+## Architecture
+
+**One shared scope.** All `src/js/` files are concatenated into a single `<script>`: no modules, every top-level name is visible everywhere and must be unique. The number prefixes mirror the include order, which matters for code that runs at load time. `24-boot.js` starts the app.
+
+**State and storage.** `S` (`06-state.js`) holds the user's data: `notes` and `days` (time blocks) keyed by `YYYY-MM-DD`, plus `groups`, `templates` and `cfg`. After changing it, call `persist()`, which debounces a full snapshot to both IndexedDB and localStorage. Everything loaded passes through `cleanData()` and its `clean*` helpers, plus `sanitizeCfg()` in `09-settings.js`; a new field that is not added there (and to `snapshot()` if top-level) is silently dropped. Storage keys use both `yearboard-*` (the older name) and `doska-*` prefixes; renaming them loses users' data.
+
+**The board exists twice.** `11b-paint.js` draws the whole board on `<canvas id="paint">` every frame it changes. The DOM board `#board` lies on top, fully transparent: it receives taps, serves screen readers, and is where the painter gets fonts, colors and text positions (`readTheme()` measures sample elements). Consequences:
+
+- Themes are still plain CSS. Effects with no DOM equivalent use CSS variables such as `--past-fill`, `--sel-tint`, `--today-w`, `--gmix`.
+- The painter draws from `MODEL` (filled by `buildYear`), `PC` (one record per day, filled by `decorateCell`) and `CHIPS` (group labels, `layoutChips`), not directly from `S`.
+- After any visible change to the board call `requestDraw()`; after a theme or font change call `themeChanged()`.
+- `V` is where the camera should be, `C` is where it is shown. `apply()` jumps, `apply(true)` flies.
+- The DOM board lags behind during movement. Call `syncDom()` before `getBoundingClientRect` or a hit test on it.
+- Do not use canvas `shadowBlur`: it is slow on phones. Shadows are a few flat layers.
+
+**Early head script.** `src/index.html` has a small inline script that sets `data-theme` and `data-gfx` before the first paint. It duplicates the logic in `04-constants.js` / `05b-graphics.js`, so change them together.
+
+**Languages.** Russian source strings are the translation keys. Wrap UI text in `tr('…')` (or `trc(ctx,'…')` for context-dependent meanings) and add the English to `02-i18n-dict-en.js`. Static markup is translated at boot by `i18nStatic()`. Missing keys are logged as `[i18n] missing:` and collected in `window.__i18nMiss`. Week start, 12/24h time and date order vary by region, so use the helpers in `03-i18n-core.js` (`fDM`, `fmtHM`, `colOf`, …) rather than formatting by hand.
+
+## Debugging on a phone
+
+Open the site once with `?debug` for an overlay with zoom, fps, worst frame and graphics mode; `?debug=0` turns it off.
