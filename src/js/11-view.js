@@ -1,5 +1,17 @@
 /* ================= view ================= */
-let viewSaveT,chipIdleT,pastPW='';
+let viewReady=false; // set at the end of boot: the first apply() is not a movement
+let viewSaveT,chipIdleT,pastPW='',dotsG='',rasterS=0,movingT=0,rrBusy=false;
+const dots=$('dots');
+// While the board moves it is its own GPU layer (#board.moving): panning then only shifts an already-drawn
+// picture instead of redrawing every day on every frame. At rest the layer is dropped, so the board is drawn
+// sharp at the exact zoom, as before. The layer keeps the sharpness it was drawn at, so during a long zoom
+// it is redrawn whenever the zoom has changed 1.6x (bounded blur and memory).
+function boardMoving(){
+  if(!board.classList.contains('moving')){board.classList.add('moving');rasterS=V.s;}
+  else{const r=V.s/rasterS;if((r>1.6||r<0.625)&&!rrBusy){rrBusy=true;board.classList.remove('moving');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{rrBusy=false;board.classList.add('moving');rasterS=V.s;}));}}
+  clearTimeout(movingT);movingT=setTimeout(()=>{if(!rrBusy)board.classList.remove('moving');},board.classList.contains('anim')?450:260);
+}
 // past-day cross stripe width: a few fixed steps, so zooming restyles the board only when a step changes
 function pastStripeW(){const w=clamp(1.6/V.s,2,16);return [2,3,4,6,8,11,16].find(x=>x>=w*0.95)||16;}
 function apply(){
@@ -13,9 +25,10 @@ function apply(){
   if(CHIPS.length&&!chipRAF&&Math.abs(chipScale()-chipLs)>=0.02)chipRAF=requestAnimationFrame(()=>{chipRAF=0;layoutChips(false);});
   clearTimeout(chipIdleT);chipIdleT=setTimeout(()=>{if(CHIPS.length)layoutChips(true);},160);
   if(board.classList.contains('past-cross')){const pw=pastStripeW();if(pw!==pastPW){pastPW=pw;board.style.setProperty('--pw',pw+'px');}}
-  if(!GFX_LITE){let g=32*V.s;while(g<14)g*=2;
-    vp.style.backgroundSize=`${g}px ${g}px`;
-    vp.style.backgroundPosition=`${V.x%g}px ${V.y%g}px`;}
+  if(!GFX_LITE&&document.documentElement.dataset.theme!=='chalk'){let g=32*V.s;while(g<14)g*=2;
+    const gs=g.toFixed(2);if(gs!==dotsG){dotsG=gs;dots.style.backgroundSize=`${gs}px ${gs}px`;}
+    const m=v=>((v+200)%g+g)%g-g;dots.style.transform=`translate(${m(V.x).toFixed(2)}px,${m(V.y).toFixed(2)}px)`;}
+  if(viewReady)boardMoving();
   clearTimeout(viewSaveT);viewSaveT=setTimeout(()=>lsSet('yearboard-view',JSON.stringify({sig:cfgSig(),...V})),400);
 }
 function zoomAt(cx,cy,ns){ns=clamp(ns,MIN_S,MAX_S);const bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;V.s=ns;V.x=cx-bx*ns;V.y=cy-by*ns;apply();}

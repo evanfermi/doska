@@ -8,11 +8,11 @@ let GFX_LITE=false;
 function gfxAutoLite(){if(lsGet(GFX_AUTO_KEY)==='lite')return true;try{return !!(navigator.deviceMemory&&navigator.deviceMemory<=2);}catch{return false;}}
 function gfxMode(){return GFX_PREF==='auto'?(gfxAutoLite()?'lite':'full'):GFX_PREF;}
 function applyGfx(){const m=gfxMode();GFX_LITE=m==='lite';document.documentElement.dataset.gfx=m;
-  if(GFX_LITE){vp.style.backgroundSize='';vp.style.backgroundPosition='';}}
+}
 function setGfx(v){
   GFX_PREF=v==='full'||v==='lite'?v:'auto';lsSet(GFX_KEY,GFX_PREF);
   if(GFX_PREF==='auto'){lsSet(GFX_AUTO_KEY,'');gfxProbe.s.length=0;gfxProbe.done=false;}
-  applyGfx();apply();openSettings();
+  applyGfx();dotsG='';apply();openSettings();
   requestAnimationFrame(()=>{if(CHIPS.length)refreshChips();});
 }
 // Frame-time probe during board gestures (auto mode only). apply() marks a frame as "moved";

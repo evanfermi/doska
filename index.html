@@ -62,9 +62,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* ---------- canvas ---------- */
-#vp{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
-  background-color:var(--ground);background-image:radial-gradient(circle,var(--dot) 1.1px,transparent 1.4px)}
+#vp{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background-color:var(--ground)}
+/* Dot grid: oversized by 200px on each side and moved with transform, so panning never repaints the screen */
+#dots{position:absolute;left:-200px;top:-200px;right:-200px;bottom:-200px;pointer-events:none;will-change:transform;
+  background-image:radial-gradient(circle,var(--dot) 1.1px,transparent 1.4px)}
+html[data-theme="chalk"] #dots,html[data-gfx="lite"] #dots{display:none}
 #board{position:absolute;left:0;top:0;transform-origin:0 0}
+/* while panning/zooming the board is its own GPU layer (see boardMoving in 11-view.js) */
+#board.moving{will-change:transform}
 #board.anim{transition:transform .32s cubic-bezier(.2,.7,.2,1)}
 .yhead{position:absolute;display:flex;align-items:baseline;gap:36px;border-radius:24px;padding:0 16px;margin-left:-16px}
 #board.selecting .yhead{background:var(--accent-soft)}
@@ -78,6 +83,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .ymeta{font-size:30px;color:var(--muted);font-weight:500}
 
 .month{position:absolute;background:var(--card);border-radius:16px;box-shadow:var(--shadow-card);padding:20px;box-sizing:border-box}
+/* months far outside the screen are not drawn at all (they have a fixed size, so nothing shifts) */
+.month{content-visibility:auto}
 .mtitle{height:64px;display:flex;align-items:baseline;gap:14px;padding:0 4px;border-radius:10px}
 .mtitle .mn{font-family:var(--f-display);font-weight:500;font-size:46px;line-height:64px;letter-spacing:-.01em}
 .mtitle .mc{font-size:17px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -89,15 +96,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .wdrow span.sun{color:var(--sun)}
 .mgrid{position:relative;grid-template-rows:repeat(6,64px);row-gap:4px}
 .wk{border:0;background:none;padding:0;font-size:12px;font-weight:600;color:#A5A7B3;font-variant-numeric:tabular-nums;border-radius:8px}
-.day{position:relative;border:0;border-radius:9px;background:var(--cell);padding:6px 7px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;min-width:0}
+.day{position:relative;border:0;border-radius:9px;background:var(--cell);padding:6px 7px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+/* clip only where something can spill out: note text near (3rd line) and today's chalk ring */
+#board.z-near .day.has-note,.day.today{overflow:hidden}
 .day.we{background:var(--cell-we)}
-.day .dn{font-weight:600;font-size:19px;line-height:1;font-variant-numeric:tabular-nums}
+.day .dn{font-weight:600;font-size:19px;line-height:1;font-variant-numeric:tabular-nums;position:relative} /* above the past-day overlay */
 .day.sun .dn{color:var(--sun)}
-.day.past .dn{opacity:.45}
+.day.past .dn{color:rgba(30,32,48,.45)}
+.day.past.sun .dn{color:rgba(201,54,44,.45)}
 .day.today .dn{background:var(--accent);color:#fff;opacity:1;border-radius:999px;padding:3px 6px;margin:-3px 0 0 -5px}
 .day .np{font-size:10.5px;line-height:1.25;color:var(--ink-2);margin-top:5px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-word;visibility:hidden}
 .day .dot{position:absolute;right:7px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--ink);display:none}
-.day .strip{position:absolute;right:5px;top:6px;bottom:6px;width:7px;border-radius:3px;background:rgba(30,32,48,.07);display:none;overflow:hidden}
+.day .strip{position:absolute;right:5px;top:6px;bottom:6px;width:7px;border-radius:3px;background:rgba(30,32,48,.07);display:none}
 .day.has-blocks .strip{display:block}
 .strip b{position:absolute;left:0;right:0;min-height:1px;box-shadow:inset 0 0 0 .5px rgba(24,26,48,.2)}
 .strip b.ok{opacity:.45}
@@ -141,6 +151,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #actionbar .bb{border:0;border-radius:10px;height:38px;padding:0 14px;font-weight:600;background:rgba(255,255,255,.12);color:#fff}
 #actionbar .bb.pri{background:#fff;color:var(--ink)}
 
+.dbg{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);z-index:90;pointer-events:none;background:rgba(0,0,0,.6);color:#fff;font:600 12px/1.2 ui-monospace,Menlo,monospace;padding:4px 9px;border-radius:8px;white-space:nowrap}
 /* ---------- sheets ---------- */
 #scrim{position:fixed;inset:0;z-index:20;background:rgba(22,24,40,.28)}
 #sheetWrap{position:fixed;z-index:21;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
@@ -432,12 +443,16 @@ html[data-theme="chalk"] .day.today .dn::before{content:"";position:absolute;lef
 html[data-theme="chalk"] #board.z-far .day.today{box-shadow:inset 0 0 0 5px var(--accent)}
 html[data-theme="chalk"] #board.z-far .day.today.sel{box-shadow:inset 0 0 0 9px var(--accent)}
 html[data-theme="chalk"] #board.past-fill .day.past::before{background:rgba(26,38,33,.58)}
-html[data-theme="chalk"] .day.past .dn{opacity:.38}
+html[data-theme="chalk"] .day.past .dn{color:rgba(233,231,222,.38)}
 html[data-theme="chalk"] #board.past-cross .day.past::before{background:linear-gradient(to top right,transparent calc(50% - var(--pw,2px)),rgba(233,231,222,.5) calc(50% - var(--pw,2px)),rgba(233,231,222,.5) calc(50% + var(--pw,2px)),transparent calc(50% + var(--pw,2px)))}
 html[data-theme="chalk"]{--gmix:58%}
 html[data-theme="chalk"] .day.grp .dn{text-shadow:0 1px 2px rgba(0,0,0,.5)}
 html[data-theme="chalk"] .day.grp.sun .dn{color:#FFD9E0}
 html[data-theme="chalk"].nomix .day.grp .dn{color:#2A3C35;text-shadow:none}
+html[data-theme="chalk"] .day.past.sun .dn{color:rgba(239,166,180,.38)}
+html[data-theme="chalk"] .day.past.grp .dn{text-shadow:0 1px 2px rgba(0,0,0,.19)}
+html[data-theme="chalk"] .day.past.grp.sun .dn{color:rgba(255,217,224,.38)}
+html[data-theme="chalk"].nomix .day.past.grp .dn{color:rgba(42,60,53,.38);text-shadow:none}
 html[data-theme="chalk"] .day .dot{background:var(--ink)}
 html[data-theme="chalk"] .day .strip{background:rgba(233,231,222,.1)}
 html[data-theme="chalk"] .day .np{color:var(--ink-2)}
@@ -539,7 +554,7 @@ html[data-gfx="lite"] #board.z-vfar .wdrow{visibility:hidden}
 html[data-gfx="lite"] #board.anim{transition-duration:.22s}
 </style>
 
-<div id="vp"><div id="board"></div></div>
+<div id="vp"><div id="dots"></div><div id="board"></div></div>
 
 <div id="top" class="ui">
   <div class="pill">
@@ -949,11 +964,11 @@ let GFX_LITE=false;
 function gfxAutoLite(){if(lsGet(GFX_AUTO_KEY)==='lite')return true;try{return !!(navigator.deviceMemory&&navigator.deviceMemory<=2);}catch{return false;}}
 function gfxMode(){return GFX_PREF==='auto'?(gfxAutoLite()?'lite':'full'):GFX_PREF;}
 function applyGfx(){const m=gfxMode();GFX_LITE=m==='lite';document.documentElement.dataset.gfx=m;
-  if(GFX_LITE){vp.style.backgroundSize='';vp.style.backgroundPosition='';}}
+}
 function setGfx(v){
   GFX_PREF=v==='full'||v==='lite'?v:'auto';lsSet(GFX_KEY,GFX_PREF);
   if(GFX_PREF==='auto'){lsSet(GFX_AUTO_KEY,'');gfxProbe.s.length=0;gfxProbe.done=false;}
-  applyGfx();apply();openSettings();
+  applyGfx();dotsG='';apply();openSettings();
   requestAnimationFrame(()=>{if(CHIPS.length)refreshChips();});
 }
 // Frame-time probe during board gestures (auto mode only). apply() marks a frame as "moved";
@@ -1268,7 +1283,19 @@ if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListen
 function updateHint(){}
 
 /* ================= view ================= */
-let viewSaveT,chipIdleT,pastPW='';
+let viewReady=false; // set at the end of boot: the first apply() is not a movement
+let viewSaveT,chipIdleT,pastPW='',dotsG='',rasterS=0,movingT=0,rrBusy=false;
+const dots=$('dots');
+// While the board moves it is its own GPU layer (#board.moving): panning then only shifts an already-drawn
+// picture instead of redrawing every day on every frame. At rest the layer is dropped, so the board is drawn
+// sharp at the exact zoom, as before. The layer keeps the sharpness it was drawn at, so during a long zoom
+// it is redrawn whenever the zoom has changed 1.6x (bounded blur and memory).
+function boardMoving(){
+  if(!board.classList.contains('moving')){board.classList.add('moving');rasterS=V.s;}
+  else{const r=V.s/rasterS;if((r>1.6||r<0.625)&&!rrBusy){rrBusy=true;board.classList.remove('moving');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{rrBusy=false;board.classList.add('moving');rasterS=V.s;}));}}
+  clearTimeout(movingT);movingT=setTimeout(()=>{if(!rrBusy)board.classList.remove('moving');},board.classList.contains('anim')?450:260);
+}
 // past-day cross stripe width: a few fixed steps, so zooming restyles the board only when a step changes
 function pastStripeW(){const w=clamp(1.6/V.s,2,16);return [2,3,4,6,8,11,16].find(x=>x>=w*0.95)||16;}
 function apply(){
@@ -1282,9 +1309,10 @@ function apply(){
   if(CHIPS.length&&!chipRAF&&Math.abs(chipScale()-chipLs)>=0.02)chipRAF=requestAnimationFrame(()=>{chipRAF=0;layoutChips(false);});
   clearTimeout(chipIdleT);chipIdleT=setTimeout(()=>{if(CHIPS.length)layoutChips(true);},160);
   if(board.classList.contains('past-cross')){const pw=pastStripeW();if(pw!==pastPW){pastPW=pw;board.style.setProperty('--pw',pw+'px');}}
-  if(!GFX_LITE){let g=32*V.s;while(g<14)g*=2;
-    vp.style.backgroundSize=`${g}px ${g}px`;
-    vp.style.backgroundPosition=`${V.x%g}px ${V.y%g}px`;}
+  if(!GFX_LITE&&document.documentElement.dataset.theme!=='chalk'){let g=32*V.s;while(g<14)g*=2;
+    const gs=g.toFixed(2);if(gs!==dotsG){dotsG=gs;dots.style.backgroundSize=`${gs}px ${gs}px`;}
+    const m=v=>((v+200)%g+g)%g-g;dots.style.transform=`translate(${m(V.x).toFixed(2)}px,${m(V.y).toFixed(2)}px)`;}
+  if(viewReady)boardMoving();
   clearTimeout(viewSaveT);viewSaveT=setTimeout(()=>lsSet('yearboard-view',JSON.stringify({sig:cfgSig(),...V})),400);
 }
 function zoomAt(cx,cy,ns){ns=clamp(ns,MIN_S,MAX_S);const bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;V.s=ns;V.x=cx-bx*ns;V.y=cy-by*ns;apply();}
@@ -2413,7 +2441,7 @@ let THEME=THEME0;
 function setTheme(t){
   THEME=t==='classic'?'classic':'chalk';lsSet('doska-theme',THEME);document.documentElement.dataset.theme=THEME;
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=THEME==='chalk'?'#2A3C35':'#F2F2EE';
-  openSettings();
+  dotsG='';apply();openSettings();
   requestAnimationFrame(()=>{refreshChips();(document.fonts&&document.fonts.ready||Promise.resolve()).then(refreshChips);});
 }
 
@@ -2610,6 +2638,19 @@ function openGuide(from){
   openSheet('guide',from||null,html);
 }
 
+/* ================= debug overlay ================= */
+// For testing on real phones: open the site once with ?debug and a small label shows
+// zoom (%), frames per second and the graphics mode; ?debug=0 hides it again.
+// fps only means something while the board is moving (at rest it shows the screen's refresh rate).
+(()=>{const q=new URLSearchParams(location.search);if(q.has('debug'))lsSet('doska-debug',q.get('debug')==='0'?'':'1');})();
+if(lsGet('doska-debug')){
+  const d=el('div','dbg');document.body.appendChild(d);
+  let n=0,t0=performance.now(),worst=0,prev=0;
+  const f=t=>{n++;if(prev)worst=Math.max(worst,t-prev);prev=t;
+    if(t-t0>=500){d.textContent=`${Math.round(V.s*100)}% · ${Math.round(n*1000/(t-t0))} fps · worst ${Math.round(worst)} ms · ${GFX_LITE?'lite':'full'}`;n=0;t0=t;worst=0;}
+    requestAnimationFrame(f);};
+  requestAnimationFrame(f);
+}
 /* ================= boot ================= */
 (async()=>{
 i18nStatic();
@@ -2619,6 +2660,7 @@ let restored=false;
 try{const v=JSON.parse(lsGet('yearboard-view')||'null');if(v&&v.sig===cfgSig()&&isFinite(v.s)&&v.s>=MIN_S&&v.s<=MAX_S){V.x=v.x;V.y=v.y;V.s=v.s;restored=true;}}catch{}
 buildBoard();
 if(restored)apply();else fitAll(false);
+viewReady=true;
 renderBar();
 initStorage();
 maybeBoardTour();

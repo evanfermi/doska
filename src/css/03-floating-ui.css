@@ -19,3 +19,4 @@
 #actionbar .bb{border:0;border-radius:10px;height:38px;padding:0 14px;font-weight:600;background:rgba(255,255,255,.12);color:#fff}
 #actionbar .bb.pri{background:#fff;color:var(--ink)}
 
+.dbg{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);z-index:90;pointer-events:none;background:rgba(0,0,0,.6);color:#fff;font:600 12px/1.2 ui-monospace,Menlo,monospace;padding:4px 9px;border-radius:8px;white-space:nowrap}

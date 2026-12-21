@@ -16,6 +16,7 @@ ap.add_argument('--cpu', type=float, default=6)
 ap.add_argument('--years', type=int, default=3)
 ap.add_argument('--css', default='', help='extra CSS to inject (for experiments)')
 ap.add_argument('--js', default='', help='extra JS to run after load (for experiments)')
+ap.add_argument('--cross', action='store_true', help='past days crossed out instead of dimmed')
 ap.add_argument('--gfx', default=None, help='graphics mode to force: full / lite (v10+)')
 a = ap.parse_args()
 
@@ -25,6 +26,7 @@ srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(Quiet,
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{srv.server_address[1]}/'
 data = heavy(2025, a.years)
+if a.cross: data['cfg']['pastStyle'] = 'cross'
 ls = {'yearboard-v1': json.dumps(data, ensure_ascii=False), 'doska-tour-board': '1', 'doska-tour-day': '1', 'doska-inst-off': '1'}
 if a.gfx: ls['doska-gfx'] = a.gfx
 seed = 'if(!sessionStorage.getItem("s")){sessionStorage.setItem("s","1");' + ''.join(
@@ -60,6 +62,14 @@ with sync_playwright() as p:
         m = {x['name']: x['value'] for x in cdp.send('Performance.getMetrics')['metrics']}
         return {k: m[k] for k in ('ScriptDuration', 'RecalcStyleDuration', 'LayoutDuration', 'TaskDuration')}
     print(f'{a.years} years, {len(data["days"])} days with blocks, {len(data["groups"])} groups, CPU x{a.cpu}, gfx={a.gfx or "default"}')
+    pg.evaluate("document.getElementById('fitBtn').click()"); pg.wait_for_timeout(800)
+    # medium zoom (~40%), where the board has many days drawn large
+    pg.evaluate("(()=>{const vp=document.getElementById('vp');for(let i=0;i<40;i++)vp.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:innerWidth/2,clientY:innerHeight/2,ctrlKey:true,deltaY:-4}))})()"); pg.wait_for_timeout(800)
+    print('medium scale:', pg.evaluate('getComputedStyle(document.getElementById("board")).transform'))
+    for name, kind, n, step in [('pan medium', 'pan', 60, 12)]:
+        m0 = metrics(); r = pg.evaluate(DRIVE, {'kind': kind, 'n': n, 'step': step}); m1 = metrics()
+        dm = {k: round((m1[k] - m0[k]) * 1000 / n, 1) for k in m0}
+        print(f'{name:12s} frame median {r["med"]:6.1f} ms  avg {r["avg"]:6.1f}  p95 {r["p95"]:6.1f}  max {r["max"]:6.1f}  | per frame: script {dm["ScriptDuration"]}, style {dm["RecalcStyleDuration"]}, layout {dm["LayoutDuration"]}, all tasks {dm["TaskDuration"]} ms')
     pg.evaluate("document.getElementById('fitBtn').click()"); pg.wait_for_timeout(800)
     print('fit scale:', pg.evaluate('getComputedStyle(document.getElementById("board")).transform'))
     for name, kind, n, step in [('pan at fit', 'pan', 60, 12), ('zoom in', 'zoom', 50, -6), ('pan near', 'pan', 60, 12), ('zoom out', 'zoom', 50, 6), ('zoom in 2', 'zoom', 50, -6), ('zoom out 2', 'zoom', 50, 6)]:
