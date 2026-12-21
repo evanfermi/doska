@@ -1,0 +1,82 @@
+/* ---- onboarding tour ---- */
+#tour{position:fixed;inset:0;z-index:25}
+#tour .tscrim{position:absolute;inset:0;background:rgba(22,24,40,.42)}
+#tour.ringed .tscrim{background:transparent}
+#tour .tring{position:absolute;border-radius:14px;box-shadow:0 0 0 3px #fff,0 0 0 9999px rgba(22,24,40,.42);pointer-events:none;transition:left .28s cubic-bezier(.2,.7,.2,1),top .28s cubic-bezier(.2,.7,.2,1),width .28s cubic-bezier(.2,.7,.2,1),height .28s cubic-bezier(.2,.7,.2,1)}
+#tour .tcard{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);margin:0 auto;max-width:420px;background:var(--card);border-radius:20px;box-shadow:0 12px 40px rgba(24,26,48,.28);padding:14px 18px 14px;box-sizing:border-box;animation:up .26s cubic-bezier(.2,.7,.2,1)}
+#tour.top .tcard{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 16px)}
+#tour .tart{height:96px;border-radius:14px;background:var(--ground);display:grid;place-items:center;margin-bottom:12px;overflow:hidden}
+#tour .tart svg{width:200px;height:96px;display:block}
+#tour .tstep{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums}
+#tour .ttitle{font-family:var(--f-display);font-weight:500;font-size:20px;line-height:1.25;margin:4px 0 6px;text-wrap:balance}
+#tour .ttext{font-size:15px;line-height:1.5;color:var(--ink-2);margin:0}
+#tour .tfoot{display:flex;align-items:center;gap:8px;margin-top:14px}
+#tour .tdots{display:flex;gap:6px;flex:1;align-items:center}
+#tour .tdots i{width:6px;height:6px;border-radius:3px;background:var(--line);transition:width .2s}
+#tour .tdots i.on{background:var(--accent);width:18px}
+#tour .tfoot button{height:42px;padding:0 18px;border-radius:12px;font-weight:600;border:1px solid var(--line);background:var(--card)}
+#tour .tfoot button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+#tour .tfoot button.skip{border:0;background:none;color:var(--muted);padding:0 10px}
+@media (max-height:620px){#tour .tart{display:none}}
+/* gesture drawings */
+.ob .cl{fill:#fff;stroke:#E3E3DC;stroke-width:1}
+.ob .cd{fill:#fff}
+.ob .ln{stroke:#DADAD2;stroke-width:1}
+.ob .lb{fill:#C9CAD1}
+.ob .ff{fill:rgba(30,32,48,.16);stroke:rgba(30,32,48,.55);stroke-width:1.5}
+.ob .rp{fill:none;stroke:#3550E0;stroke-width:2;opacity:0}
+.ob .ac{fill:#3550E0}
+.ob .as{fill:#E7EBFF}
+.ob *{transform-box:fill-box;transform-origin:center}
+.ob .zg{animation:ob-zg 3s ease-in-out infinite}
+@keyframes ob-zg{0%,15%{transform:scale(.78)}55%,72%{transform:scale(1.22)}100%{transform:scale(.78)}}
+.ob .zf1{animation:ob-zf1 3s ease-in-out infinite}
+@keyframes ob-zf1{0%,15%{transform:translate(0,0)}55%,72%{transform:translate(-18px,12px)}100%{transform:translate(0,0)}}
+.ob .zf2{animation:ob-zf2 3s ease-in-out infinite}
+@keyframes ob-zf2{0%,15%{transform:translate(0,0)}55%,72%{transform:translate(18px,-12px)}100%{transform:translate(0,0)}}
+.ob .tf{animation:ob-tf 2.6s ease-in-out infinite}
+@keyframes ob-tf{0%{transform:translate(26px,26px);opacity:0}20%{transform:none;opacity:1}30%{transform:scale(.8)}38%{transform:none}70%{opacity:1}85%,100%{opacity:0}}
+.ob .trp{animation:ob-rp 2.6s ease-out infinite}
+@keyframes ob-rp{0%,29%{opacity:0;transform:scale(.4)}31%{opacity:.9;transform:scale(.6)}55%,100%{opacity:0;transform:scale(1.6)}}
+.ob .tc{animation:ob-tc 2.6s ease-in-out infinite}
+@keyframes ob-tc{0%,29%{fill:#fff}32%,62%{fill:#3550E0}75%,100%{fill:#fff}}
+.ob .to{transform-origin:100px 48px;transform-box:view-box;animation:ob-to 2.6s ease-in-out infinite}
+@keyframes ob-to{0%,36%{opacity:0;transform:scale(.12,.26)}56%,72%{opacity:1;transform:none}86%,100%{opacity:0;transform:none}}
+.ob .sf{animation:ob-sf 3.2s ease-in-out infinite}
+@keyframes ob-sf{0%{opacity:0;transform:none}10%,28%{opacity:1;transform:none}70%,80%{opacity:1;transform:translateX(69px)}92%,100%{opacity:0;transform:translateX(69px)}}
+.ob .srp{animation:ob-srp 3.2s ease-out infinite}
+@keyframes ob-srp{0%,12%{opacity:0;transform:scale(.5)}16%{opacity:.9}30%,100%{opacity:0;transform:scale(1.5)}}
+.ob .s1{animation:ob-s1 3.2s linear infinite}.ob .s2{animation:ob-s2 3.2s linear infinite}.ob .s3{animation:ob-s3 3.2s linear infinite}.ob .s4{animation:ob-s4 3.2s linear infinite}
+@keyframes ob-s1{0%,26%{fill:#fff}28%,88%{fill:#E7EBFF}92%,100%{fill:#fff}}
+@keyframes ob-s2{0%,40%{fill:#fff}42%,88%{fill:#E7EBFF}92%,100%{fill:#fff}}
+@keyframes ob-s3{0%,54%{fill:#fff}56%,88%{fill:#E7EBFF}92%,100%{fill:#fff}}
+@keyframes ob-s4{0%,68%{fill:#fff}70%,88%{fill:#E7EBFF}92%,100%{fill:#fff}}
+.ob .bd{animation:ob-bd 3s ease-in-out infinite}
+@keyframes ob-bd{0%,10%{opacity:0;transform:translate(-50px,0)}30%,70%{opacity:1;transform:none}85%,100%{opacity:0;transform:none}}
+.ob .bk{animation:ob-bk 3s ease-in-out infinite}
+@keyframes ob-bk{0%,40%{opacity:0;transform:translateY(-6px)}52%,72%{opacity:1;transform:none}86%,100%{opacity:0;transform:none}}
+.ob .nf{animation:ob-nf 2.8s ease-in-out infinite}
+@keyframes ob-nf{0%{opacity:0;transform:translate(20px,24px)}18%{opacity:1;transform:none}26%{transform:scale(.8)}34%{transform:none}70%{opacity:1}85%,100%{opacity:0}}
+.ob .nrp{animation:ob-nrp 2.8s ease-out infinite}
+@keyframes ob-nrp{0%,25%{opacity:0;transform:scale(.4)}27%{opacity:.9;transform:scale(.6)}50%,100%{opacity:0;transform:scale(1.6)}}
+.ob .nb{transform-origin:top;animation:ob-nb 2.8s ease-out infinite}
+@keyframes ob-nb{0%,30%{opacity:0;transform:scaleY(0)}44%,76%{opacity:1;transform:scaleY(1)}90%,100%{opacity:0;transform:scaleY(1)}}
+.ob .mg{animation:ob-mg 3.6s ease-in-out infinite}
+@keyframes ob-mg{0%,12%{transform:none}38%,100%{transform:translateY(22px)}}
+.ob .mb{transform-origin:top;animation:ob-mb 3.6s ease-in-out infinite}
+@keyframes ob-mb{0%,52%{transform:none}78%,92%{transform:scaleY(1.6)}100%{transform:scaleY(1.6)}}
+.ob .mf{animation:ob-mf 3.6s ease-in-out infinite}
+@keyframes ob-mf{0%{opacity:0;transform:none}8%,12%{opacity:1;transform:none}38%{opacity:1;transform:translateY(22px)}44%{opacity:0;transform:translateY(22px)}46%{opacity:0;transform:translate(43px,28px)}52%{opacity:1;transform:translate(43px,28px)}78%,88%{opacity:1;transform:translate(43px,41px)}96%,100%{opacity:0;transform:translate(43px,41px)}}
+.ob .mgr{animation:ob-mgr 3.6s ease-in-out infinite}
+@keyframes ob-mgr{0%,52%{transform:none}78%,100%{transform:translateY(13px)}}
+.ob .mfade{animation:ob-mfade 3.6s linear infinite}
+@keyframes ob-mfade{0%,90%{opacity:1}96%{opacity:0}100%{opacity:1}}
+.ob .wt{animation:ob-wt 2.8s ease-in-out infinite}
+@keyframes ob-wt{0%,20%{transform:none}60%,100%{transform:translateX(-90px)}}
+.ob .wf{animation:ob-wf 2.8s ease-in-out infinite}
+@keyframes ob-wf{0%{opacity:0;transform:none}14%,20%{opacity:1;transform:none}60%{opacity:1;transform:translateX(-90px)}72%,100%{opacity:0;transform:translateX(-90px)}}
+.ob .wfade{animation:ob-wfade 2.8s linear infinite}
+@keyframes ob-wfade{0%,88%{opacity:1}96%{opacity:0}100%{opacity:1}}
+.ob .cp{animation:ob-cp 3s ease-in-out infinite}
+@keyframes ob-cp{0%,18%{opacity:0;transform:none}26%{opacity:1;transform:none}62%,82%{opacity:1;transform:translateX(90px)}94%,100%{opacity:0;transform:translateX(90px)}}
+@media (prefers-reduced-motion:reduce){.ob *{animation:none!important}#tour .tcard{animation:none}}

@@ -1,0 +1,31 @@
+/* Layout: an infinite dotted canvas; the year sits on it as 12 white month cards in a 3×4 grid, UI floats on top. Single light theme by the owner's choice. */
+:root{
+  color-scheme: light;
+  --ground:#F2F2EE;
+  --dot:#D3D3CB;
+  --card:#FFFFFF;
+  --cell:#F5F5F1;
+  --cell-we:#ECECE6;
+  --ink:#1E2030;
+  --ink-2:#3C3F52;
+  --muted:#7C7F8E;
+  --line:#E3E3DC;
+  --accent:#3550E0;
+  --accent-soft:#E7EBFF;
+  --sun:#C9362C;
+  --danger:#C9362C;
+  --now:#E5484D;
+  --minor:#F0F0EA;
+  --note:#FFFBE6;
+  --note-line:#EFE6B8;
+  --note-ink:#8A7A2E;
+  --f-display:"Unbounded", "Arial Black", system-ui, sans-serif;
+  --f-ui:"Onest", "Segoe UI", Roboto, system-ui, sans-serif;
+  --shadow-card:0 1px 2px rgba(24,26,48,.06), 0 8px 28px rgba(24,26,48,.06);
+  --shadow-ui:0 1px 2px rgba(24,26,48,.08), 0 6px 20px rgba(24,26,48,.12);
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--ground);color:var(--ink);font-family:var(--f-ui);font-size:15px;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+

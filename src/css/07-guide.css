@@ -1,0 +1,15 @@
+/* ---- guide ---- */
+.gintro{color:var(--ink-2);font-size:15px;line-height:1.5;margin:10px 0 0}
+.gd{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:8px;overflow:hidden}
+.gd summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;font-weight:600;font-size:16px;cursor:pointer;user-select:none}
+.gd summary::-webkit-details-marker{display:none}
+.gd .gi{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.gd .gi svg,.gd .chev{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gd .chev{margin-left:auto;color:var(--muted);transition:transform .2s;flex:none}
+.gd[open] .chev{transform:rotate(180deg)}
+.gd ul{margin:0;padding:0 16px 14px 62px}
+.gd li{margin:0 0 8px;line-height:1.5;color:var(--ink-2);font-size:14.5px}
+.gd li b{color:var(--ink)}
+
+#nag .nag-b button.pri,#inst .nag-b button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+

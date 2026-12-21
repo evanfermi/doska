@@ -1,0 +1,121 @@
+/* ----- day sheets ----- */
+function dayLabel(k){const d=parseKey(k);return fDM(d.getDate(),d.getMonth());}
+function openBlock(id,isNew){
+  const b=findB(id);if(!b)return;
+  const html=`
+  <div class="sh-head"><div class="t"><div class="eyebrow">${isNew?tr('Новый блок'):tr('Блок')} · ${dayLabel(DV.key)}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="sec"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}"></div>
+  <div class="sec timerow"><div class="timebox"><label for="bStart">${tr('Начало')}</label><input id="bStart" type="time" step="60"></div><div class="timebox"><label for="bEnd">${tr('Конец')}</label><input id="bEnd" type="time" step="60"></div></div>
+  <div class="sec">${PALETTES.map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${p.colors.map(c=>`<button class="bsw${c===b.color?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name}"></button>`).join('')}</div></div>`).join('')}${customRowHTML(b.color)}</div>
+  <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label></div>
+  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>
+  <div class="sec row" style="justify-content:space-between"><button class="btn danger" data-a="blkDel">${tr('Удалить')}</button><button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button></div>`;
+  openSheet('block',id,html);
+  $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);
+  if(isNew)setTimeout(()=>{try{$('bName').focus();}catch{}},300);
+}
+function openDayMenu(){
+  const n=dayBlocks(DV.key).length;
+  const html=`
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('День')}</div><div class="sh-title">${dayLabel(DV.key)}</div><div class="sh-meta">${n?`${n} ${plural(n,'блок','блока','блоков')}`:tr('Блоков нет')}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="sec"><label class="toggle" for="autoStripe"><span>${tr('Отмечать прошедшее полосками')}</span><input type="checkbox" id="autoStripe"${S.cfg.autoStripe?' checked':''}></label>
+    <div class="sh-meta" style="margin-top:6px">${tr('Часть блока, через которую прошла линия текущего времени, заштриховывается. Прошедшие дни — целиком.')}</div></div>
+  <div class="sec olist"><button class="opt" data-a="dayPick"${n?'':' disabled'}><b>${tr('Выбрать блоки для копирования')}</b><span>${tr('Нажимай на блоки, потом «Копировать»')}</span></button>
+    <button class="opt" data-a="dayCopyAll"${n?'':' disabled'}><b>${tr('Копировать все блоки дня')}</b><span>${n?blocksWord(n):tr('Блоков нет')}</span></button></div>
+  <div class="sec olist"><button class="opt" data-a="openTpls"${n?'':' disabled'}><b>${tr('Сохранить день как шаблон')}</b><span>${tr('Откроется список шаблонов с полем для названия')}</span></button></div>
+  <div class="sec olist"><button class="opt" data-a="openGuideDay"><b>${tr('Как пользоваться')}</b><span>${tr('Жесты в дне: создать, перенести, растянуть, скопировать')}</span></button></div>
+  <div class="sec"><button class="btn danger" data-a="clearDay"${n?'':' disabled'}>${tr('Очистить этот день')}</button></div>`;
+  openSheet('daymenu',null,html);
+}
+function tplHours(t){const m=t.blocks.reduce((a,b)=>a+b.dur,0);return (Math.round(m/6)/10).toLocaleString(LANG==='en'?'en-US':'ru-RU');}
+function openTplPicker(arg){
+  const keys=arg.keys||[],single=keys.length===1&&DV.open&&keys[0]===DV.key;
+  const ts=Object.entries(S.templates).sort((a,b)=>b[1].createdAt-a[1].createdAt);
+  const cur=single?dayBlocks(keys[0]):[];
+  const defName=single?`${WDFULL[dow(parseKey(keys[0]))]}`:'';
+  const html=`
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('Шаблоны дня')}</div><div class="sh-title">${single?tr('Вставить в {0}',dayLabel(keys[0])):trc('tpl','Вставить {0}',esc(arg.label||''))}</div>${single?'':`<div class="sh-meta">${daysWord(keys.length)}</div>`}</div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="sec">${ts.length?`<div class="glist">${ts.map(([id,t])=>`<div class="tplrow"><div class="gt"><div class="gn">${esc(t.name)}</div><div class="gm">${t.blocks.length} ${plural(t.blocks.length,'блок','блока','блоков')} · ${tr('{0} ч',tplHours(t))}</div><div class="tbar">${t.blocks.map(b=>`<b style="left:${(b.start/14.4).toFixed(2)}%;width:${Math.max(b.dur/14.4,.8).toFixed(2)}%;background:${b.color}"></b>`).join('')}</div></div><button class="btn" data-tuse="${id}"${keys.length?'':' disabled'}>${trc('tpl','Вставить')}</button><button class="x" data-tdel="${id}">${tr('Удалить')}</button></div>`).join('')}</div>`
+    :`<div class="empty">${tr('Шаблонов пока нет. Открой день, разложи его по блокам и сохрани как шаблон.')}</div>`}
+  <div id="tplChoice"></div></div>
+  ${single?(cur.length?`<div class="sec"><h3>${tr('Сохранить этот день как шаблон')}</h3><div class="row"><input type="text" id="tplName" maxlength="80" placeholder="${tr('Название шаблона')}" style="flex:1;min-width:0" value="${esc(defName)}"><button class="btn pri" data-a="tplSave">${tr('Сохранить')}</button></div><div class="sh-meta" style="margin-top:6px">${cur.length} ${plural(cur.length,'блок','блока','блоков')}</div></div>`
+    :`<div class="sec sh-meta">${tr('В этом дне нет блоков, сохранять в шаблон нечего.')}</div>`):''}`;
+  openSheet('tpls',arg,html);
+}
+function applyTemplate(tid,mode){
+  const arg=sheetArg,t=S.templates[tid];if(!t||!arg)return;
+  let n=0;
+  for(const k of arg.keys){
+    const ex=dayBlocks(k);
+    if(mode==='skip'&&ex.length)continue;
+    const base=mode==='replace'?[]:ex.slice();
+    for(const b of t.blocks)base.push({id:uid(),title:b.title,start:b.start,dur:b.dur,color:b.color,done:false});
+    S.days[k]=base;persistDay(k);n++;
+  }
+  if(DV.open)renderBlocks();
+  if(arg.fromSel){S.sel.clear();S.mode='normal';decorateSel();renderBar();}
+  closeSheet();buzz(12);
+  toast(arg.keys.length===1?tr('Шаблон «{0}» вставлен',t.name):n?tr('Шаблон «{0}» вставлен в {1}',t.name,daysWord(n)):tr('Все дни были заняты, ничего не вставлено'));
+}
+function handleDayAction(act,a){
+  if(act==='blkSave'){
+    const b=findB(sheetArg);if(!b){closeSheet();return true;}
+    let st=parseHM($('bStart').value),en=parseHM($('bEnd').value);
+    if(st===null||en===null){toast(tr('Проверь время начала и конца'));return true;}
+    if(en===0&&st>0)en=DAY;if(en<=st)en=st+MINDUR;
+    b.title=$('bName').value.trim();
+    b.start=clamp(st,0,DAY-MINDUR);b.dur=clamp(en-b.start,MINDUR,DAY-b.start);
+    const on=$('sheet').querySelector('.bsw.on');if(on){b.color=on.dataset.bc;lsSet('yearboard-color',b.color);pushRecent(b.color);}
+    b.done=$('bDone').checked;
+    persistDay(DV.key);renderBlocks();closeSheet();return true;
+  }
+  if(act==='blkDel'){
+    const k=DV.key;S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks();closeSheet();toast(tr('Блок удалён'));return true;
+  }
+  if(act==='clearDay'){
+    const n=dayBlocks(DV.key).length;if(!n)return true;
+    if(!a.classList.contains('armed')){a.classList.add('armed');a.textContent=tr('Удалить {0}? Нажми ещё раз',`${n} ${plural(n,'блок','блока','блоков')}`);setTimeout(()=>{if(a.isConnected){a.classList.remove('armed');a.textContent=tr('Очистить этот день');}},3500);return true;}
+    S.days[DV.key]=[];persistDay(DV.key);renderBlocks();closeSheet();toast(tr('День очищен. Шаблоны остались'));return true;
+  }
+  if(act==='openTpls'){openTplPicker({keys:[DV.key]});return true;}
+  if(act==='blkCopy'){const b=findB(sheetArg);closeSheet();if(b)copyBlocks([b]);return true;}
+  if(act==='blkPick'){startPick(sheetArg);return true;}
+  if(act==='dayPick'){startPick(null);return true;}
+  if(act==='dayCopyAll'){const list=dayBlocks(DV.key);closeSheet();copyBlocks(list);return true;}
+  if(act==='tplSave'){
+    const list=dayBlocks(DV.key);if(!list.length)return true;
+    const name=($('tplName').value||'').trim()||dayLabel(DV.key);const id=uid();
+    S.templates[id]={name,blocks:list.map(b=>({title:b.title,start:b.start,dur:b.dur,color:b.color})),createdAt:Date.now()};
+    persist('templates',id,{...S.templates[id]});openTplPicker(sheetArg);toast(tr('Шаблон сохранён'));return true;
+  }
+  return false;
+}
+function handleDaySheetClick(t){
+  if(t.closest('[data-cp]')){togglePicker();return true;}
+  const bsw=t.closest('[data-bc]');
+  if(bsw){$('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===bsw));return true;}
+  const tu=t.closest('[data-tuse]');
+  if(tu){
+    const tid=tu.dataset.tuse,arg=sheetArg,busy=arg.keys.filter(k=>dayBlocks(k).length);
+    if(!busy.length){applyTemplate(tid,'add');return true;}
+    const one=arg.keys.length===1;
+    $('tplChoice').innerHTML=`<div class="choice"><b>${one?tr('В этом дне уже есть блоки.'):tr('Уже есть блоки в {0} из {1}.',`${busy.length} ${plural(busy.length,'дне','днях','днях')}`,arg.keys.length)}</b> ${tr('Что сделать с ними?')}
+      <div class="row"><button class="btn" data-tapply="add" data-tid="${tid}">${tr('Добавить к ним')}</button>${one?'':`<button class="btn" data-tapply="skip" data-tid="${tid}">${tr('Пропустить эти дни')}</button>`}<button class="btn danger" data-tapply="replace" data-tid="${tid}">${tr('Заменить')}</button></div></div>`;
+    {const sh=$('sheet');sh.scrollTop=sh.scrollHeight;}
+    return true;
+  }
+  const pa=t.closest('[data-papply]');
+  if(pa){pasteApply(sheetArg,pa.dataset.papply);return true;}
+  const ta=t.closest('[data-tapply]');
+  if(ta){applyTemplate(ta.dataset.tid,ta.dataset.tapply);return true;}
+  const td=t.closest('[data-tdel]');
+  if(td){
+    if(!td.classList.contains('armed')){td.classList.add('armed');td.textContent=tr('Точно?');setTimeout(()=>{if(td.isConnected){td.classList.remove('armed');td.textContent=tr('Удалить');}},3000);return true;}
+    const id=td.dataset.tdel;delete S.templates[id];persist('templates',id,null);openTplPicker(sheetArg);return true;
+  }
+  return false;
+}
+

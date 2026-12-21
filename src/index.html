@@ -1,0 +1,116 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Доска</title>
+<meta name="description" content="Весь год на одной доске: заметки, группы дней и блоки времени. Данные хранятся только на твоём устройстве.">
+<meta name="theme-color" content="#F2F2EE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Доска">
+<style>
+@@include css/fonts.css
+</style>
+<script>(function(){var t='chalk';try{t=localStorage.getItem('doska-theme')==='classic'?'classic':'chalk'}catch(e){}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='chalk'?'#2A3C35':'#F2F2EE';})();</script>
+</head><body>
+<style>
+@@include css/01-layout.css
+@@include css/02-canvas.css
+@@include css/03-floating-ui.css
+@@include css/04-sheets.css
+@@include css/05-day-view.css
+@@include css/06-tour.css
+@@include css/07-guide.css
+@@include css/08-install.css
+@@include css/09-block-color.css
+@@include css/10-theme-chalk.css
+</style>
+
+<div id="vp"><div id="board"></div></div>
+
+<div id="top" class="ui">
+  <div class="pill">
+    <button class="ib" id="prevYear" aria-label="Предыдущий год"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <span id="yearLabel">2026</span>
+    <button class="ib" id="nextYear" aria-label="Следующий год"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="pill">
+    <span class="sync" id="sync" title="Сохранение"></span>
+    <span class="localnote" id="localNote" hidden>Локально</span>
+    <button class="ib" id="groupsBtn">Группы</button>
+    <button class="ib" id="settingsBtn" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  </div>
+</div>
+
+<div id="tour" hidden></div>
+
+<div id="inst" hidden><div class="card" role="status"><p id="instText"></p><div class="nag-b"><button type="button" id="instLater"></button><button type="button" class="pri" id="instHow"></button></div></div></div>
+<div id="nag" hidden><div class="card" role="status"><p data-i18n-html><b>Сохрани резервную копию.</b> Данные хранятся только в этом браузере, а копии не было больше недели.</p><div class="nag-b"><button type="button" id="nagLater">Позже</button><button type="button" class="pri" id="nagSave">Сохранить копию</button></div></div></div>
+
+<div id="actionbar" hidden></div>
+
+<div id="bottom" class="ui">
+  <div class="pill"><button class="ib" id="selectBtn">Выделить</button></div>
+  <div class="pill">
+    <button class="ib" id="zoomOut" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button class="ib" id="zoomIn" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ib" id="fitBtn">Год</button>
+    <button class="ib" id="todayBtn">Сегодня</button>
+  </div>
+</div>
+
+<div id="dayView" hidden>
+  <div class="dv-top">
+    <button class="dv-back" id="dvBack" aria-label="Назад к доске"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Доска</span></button>
+    <button class="dv-ar" id="dvPrev" aria-label="Предыдущий день"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="dv-date"><div class="dd" id="dvDate"></div><div class="dm" id="dvMeta"></div></div>
+    <button class="dv-ar" id="dvNext" aria-label="Следующий день"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="dv-ar" id="dvMore" aria-label="Действия с днём"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+  </div>
+  <div class="dv-chips" id="dvChips"></div>
+  <div class="dnote" id="dnote"><button class="dnote-h" id="dnToggle" type="button"><span class="lbl">Заметка</span><span class="pv" id="dnPrev"></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="dnText" placeholder="Что важно в этот день…" hidden></textarea></div>
+  <div id="tl"><div id="tlc"></div><div id="zoomTag"></div><div id="tlHint" hidden>Нажми на свободное место, и появится блок на час</div></div>
+  <div class="dv-bot" id="dvBot"><button id="dvTpl" type="button">Шаблоны</button><button id="dvToday" type="button">Сегодня</button></div>
+  <div class="dv-bot" id="dvPaste" hidden><button class="pri" id="dvPasteBtn" type="button"></button><button class="x" id="dvPasteX" type="button" aria-label="Очистить буфер">✕</button></div>
+  <div class="dv-bot" id="dvPick" hidden><div class="msg" id="dvPickMsg"></div><button id="dvPickCancel" type="button">Отмена</button><button class="pri" id="dvPickCopy" type="button">Копировать</button></div>
+</div>
+
+<div id="scrim" hidden></div>
+<div id="sheetWrap" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+(()=>{
+@@include js/01-i18n-locale.js
+@@include js/02-i18n-dict-en.js
+@@include js/03-i18n-core.js
+@@include js/04-constants.js
+@@include js/05-helpers.js
+@@include js/06-state.js
+@@include js/07-storage.js
+@@include js/08-board-build.js
+@@include js/09-settings.js
+@@include js/10-decoration.js
+@@include js/11-view.js
+@@include js/12-gestures.js
+@@include js/13-action-bar.js
+@@include js/14-sheets.js
+@@include js/15-block-clipboard.js
+@@include js/16-backup.js
+@@include js/17-export.js
+@@include js/18-day-view.js
+@@include js/18b-day-timeline-gestures.js
+@@include js/18c-day-sheets.js
+@@include js/18d-day-controls.js
+@@include js/19-top-bottom-controls.js
+@@include js/20-custom-block-color.js
+@@include js/21-theme.js
+@@include js/22-install-prompt.js
+@@include js/23-onboarding-tips-and-guide.js
+@@include js/24-boot.js
+})();
+</script>
+
+</body></html>

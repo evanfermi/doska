@@ -1,0 +1,6 @@
+/* ---- install sheet ---- */
+.isteps{margin:0;padding:0;list-style:none;counter-reset:st}
+.isteps li{counter-increment:st;position:relative;padding:0 0 14px 44px;line-height:1.5;color:var(--ink-2);font-size:15px}
+.isteps li::before{content:counter(st);position:absolute;left:0;top:-2px;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:grid;place-items:center;font-size:14px}
+.isteps li b{color:var(--ink)}
+.inote{color:var(--muted);font-size:14px;line-height:1.5;margin:4px 0 0}
