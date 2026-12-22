@@ -10,6 +10,7 @@ button{min-height:48px;width:100%;margin:0 0 10px;border:0;border-radius:12px;ba
 button.sec{background:#3d534a;color:#E9E7DE}button:disabled{opacity:.4}
 .q{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px}.q span{flex:1;min-width:0}
 .q button{width:56px;min-height:44px;margin:0;flex:none;background:#3d534a;color:#E9E7DE;font-size:15px;padding:0}
+.q button.wide{flex:1;width:auto;background:#F2D266;color:#2A3C35}.err{color:#EFA6B4;margin:0 0 12px}
 .q button[aria-pressed=true]{background:#A8DCC0;color:#2A3C35}.q button.no[aria-pressed=true]{background:#EFA6B4}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1f2e28;border-radius:12px;padding:12px;margin:0;font:13px/1.5 ui-monospace,Menlo,monospace;user-select:text;-webkit-user-select:text}
 </style></head><body>
@@ -18,6 +19,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1f2e28;border-radius
 <p>Каждый способ добавляет два события: через 12 минут и через 40 минут. У каждого должно стоять напоминание <b>за 7 минут</b>, то есть первое придёт примерно через 5 минут после нажатия.</p>
 <p>Попробуй все способы и отметь ответы. Если способ не сработал, хватит одного «нет» в первой строке.</p>
 <div id="ways"></div>
+<section><h2>5. Время напоминания</h2>
+<p>Нужно, если в способах 1 и 3 стояло не «за 7 минут». Здесь напоминание записано в файл по-другому. Нажми вариант, посмотри, за сколько минут стоит уведомление в календаре, и отметь. Ждать не нужно, сохранять событие тоже.</p>
+<div id="kinds"></div></section>
 <section><h2>Если событие потом сдвинуть</h2>
 <p>Нажми кнопку, а потом ещё раз добавь события способом, который сработал. Время станет на 15 минут позже.</p>
 <button id="shift" class="sec">Сдвинуть на 15 минут</button><div id="shiftQ"></div></section>
@@ -47,12 +51,23 @@ function ics(n){
     `SUMMARY:${esc(`Проба ${n}, событие ${i+1}`)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${esc(`Проба ${n}, событие ${i+1}`)}`,'TRIGGER:-PT7M','END:VALARM','END:VEVENT'));
   return out.concat('END:VCALENDAR').map(fold).join('\r\n')+'\r\n';
 }
+// other ways to write the same reminder: Google Calendar on Android ignored "TRIGGER:-PT7M" of a file with our own UID
+const KINDS=[['A','А'],['B','Б'],['C','В']];
+const rid=()=>[...crypto.getRandomValues(new Uint8Array(26))].map(b=>'0123456789abcdefghijklmnopqrstuv'[b&31]).join('');
+function kindFile(k,name){
+  const now=utc(Date.now()),t=Math.ceil(Date.now()/MIN)*MIN+60*MIN;
+  const trigger=k==='C'?`TRIGGER;VALUE=DATE-TIME:${utc(t-7*MIN)}`:'TRIGGER:-P0DT0H7M0S'; // A, B: written as in Google's own files; B: with an id of the same form as there
+  const f=new File([['BEGIN:VCALENDAR','PRODID:-//Doska//Calendar probe//RU','VERSION:2.0','CALSCALE:GREGORIAN','BEGIN:VEVENT',`DTSTART:${utc(t)}`,`DTEND:${utc(t+20*MIN)}`,`DTSTAMP:${now}`,`UID:${rid()}@${k==='B'?'google.com':'evanfermi.github.io'}`,
+    `CREATED:${now}`,`LAST-MODIFIED:${now}`,'SEQUENCE:0','STATUS:CONFIRMED',`SUMMARY:${esc('Проба, вариант '+name)}`,'TRANSP:OPAQUE','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:This is an event reminder',trigger,'END:VALARM','END:VEVENT','END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'],`doska-proba-${k}.ics`,{type:'text/calendar'});
+  link(f,false);
+}
 const file=n=>new File([ics(n)],`doska-proba-${n}.ics`,{type:'text/calendar'});
 const canShare=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.ics',{type:'text/calendar'})]}));}catch{return false;}};
 function link(f,save,href){const a=document.createElement('a');a.href=href||URL.createObjectURL(f);if(save)a.download=f.name;else if(href){a.target='_blank';a.rel='noopener';}document.body.appendChild(a);a.click();a.remove();}
 const RUN={
   file:()=>link(file(1),true),
-  share:()=>navigator.share({files:[file(2)]}).then(()=>note('Поделиться: отправлено'),e=>note('Поделиться: '+(e.name==='AbortError'?'закрыто':'ОШИБКА '+e.name+' '+e.message))),
+  share:()=>navigator.share({files:[file(2)]}).then(()=>note('Поделиться: отправлено'),e=>{const no=e.name!=='AbortError',b=$('go-share');note('Поделиться: '+(no?'ОШИБКА '+e.name+' '+e.message:'закрыто'));
+    if(no&&!b.disabled){b.disabled=true;const m=document.createElement('p');m.className='err';m.textContent='Телефон не разрешил поделиться таким файлом. Это записано в отчёт, переходи к следующему способу.';b.after(m);}}),
   view:()=>link(file(3),false),
   link:()=>{const t=times(4)[0];link(null,false,`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Проба 4')}&dates=${utc(t)}/${utc(t+20*MIN)}`);}
 };
@@ -67,6 +82,12 @@ WAYS.forEach(([k,name,hint,only],i)=>{
   b.onclick=()=>{begin(i+1);const t=times(i+1);note(`${i+1}. ${name}: нажато, события ${k==='link'?hm(t[0]):hm(t[0])+' и '+hm(t[1])}`);try{RUN[k]();}catch(e){note(`${i+1}. ОШИБКА ${e.message||e}`);}};
   ask(s,k,only?Q.filter(q=>only.includes(q[0])):Q);
 });
+for(const [k,name] of KINDS){
+  const row=document.createElement('div');row.className='q';row.innerHTML=`<button type="button" class="wide" id="go-${k}">Вариант ${name}</button>`+['7','30','иначе'].map(v=>`<button type="button" data-v="${v}" aria-label="Вариант ${name}: ${v}">${v}</button>`).join('');$('kinds').appendChild(row);
+  const vs=[...row.querySelectorAll('[data-v]')],show=()=>vs.forEach(b=>b.setAttribute('aria-pressed',st.a['kind.'+k]===b.dataset.v));show();
+  vs.forEach(b=>b.onclick=()=>{if(st.a['kind.'+k]===b.dataset.v)delete st.a['kind.'+k];else st.a['kind.'+k]=b.dataset.v;show();keep();});
+  $('go-'+k).onclick=()=>{note(`Вариант ${name}: нажато`);kindFile(k,name);};
+}
 ask($('shiftQ'),'shift',[['moved','События сдвинулись'],['twice','Их стало вдвое больше']]);
 $('shift').onclick=()=>{st.shift++;note(`Сдвиг ${st.shift*15} мин`);$('shift').textContent=`Сдвинуто на ${st.shift*15} минут. Добавь ещё раз`;};
 let model='';(async()=>{try{const h=await navigator.userAgentData.getHighEntropyValues(['model','platformVersion']);if(h.model)model=`${h.model}, Android ${parseInt(h.platformVersion)}`;}catch{}report();})();
@@ -74,6 +95,7 @@ function report(){
   const a=(w,k)=>({0:'да',1:'НЕТ'}[st.a[w+'.'+k]]||'—'),app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   $('log').textContent=['Проба календаря','Устройство: '+(model||'—'),navigator.userAgent,'Открыто: '+(app?'с экрана телефона, как приложение':'в браузере'),'Поделиться файлом .ics: '+(canShare()?'можно':'НЕЛЬЗЯ'),
     ...WAYS.map(([k,name,,only],i)=>`${i+1}. ${name}: `+(only?Q.filter(q=>only.includes(q[0])):Q).map(q=>`${q[1].toLowerCase()} ${a(k,q[0])}`).join(', ')),
+    '5. Время напоминания: '+KINDS.map(([k,name])=>`${name} ${st.a['kind.'+k]||'—'}`).join(', '),
     `Сдвиг: сдвинулись ${a('shift','moved')}, стало вдвое больше ${a('shift','twice')}`,...st.log].join('\n');
 }
 $('copy').onclick=()=>{const no=()=>{$('copy').textContent='Не скопировалось: выдели текст ниже';};
