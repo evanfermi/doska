@@ -71,7 +71,10 @@ function videoStory(hide){
     ctx.textAlign='left';fillNow=fontNow='';
   }
   return {len,year,
-    fonts:()=>Promise.all([`${dispW} 30px ${disp}`,`400 13px ${ui}`,`500 13px ${ui}`,`600 13px ${ui}`].map(f=>document.fonts.load(f,'Доска Doska 2026'))).catch(()=>{}),
+    fonts(){ // waits for every font of the clip, but not forever, and measures the board again if one came late
+      if(!TH)readTheme();const own=[`${dispW} 30px ${disp}`,`500 24px ${disp}`,`400 13px ${ui}`,`500 13px ${ui}`,`600 13px ${ui}`];
+      return Promise.race([loadFonts([...themeFonts(),...own]),new Promise(r=>setTimeout(r,6000,-1))]).then(late=>{if(late)fontsChanged();});
+    },
     draw(c2d,k,t){
       if(!TH)readTheme();const keep=ctx;ctx=c2d;ctx.save();
       try{

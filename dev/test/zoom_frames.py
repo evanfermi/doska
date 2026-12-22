@@ -9,6 +9,7 @@ import sys, json, argparse, pathlib, functools, threading, http.server, socketse
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from heavydata import heavy
 from playwright.sync_api import sync_playwright
+socketserver.ThreadingTCPServer.request_queue_size = 128   # with the usual 5 a busy computer refuses some files, fonts for example
 from PIL import Image
 import numpy as np
 

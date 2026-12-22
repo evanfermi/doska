@@ -3,6 +3,7 @@ pauses in a hidden tab, stops when it is not seen, and never makes the board red
 Usage: python3 dev/test/glow_check.py [dir]   (screens go to dev/test/out/glow-*.png)"""
 import sys, json, pathlib, functools, threading, http.server, socketserver, io
 from playwright.sync_api import sync_playwright
+socketserver.ThreadingTCPServer.request_queue_size = 128   # with the usual 5 a busy computer refuses some files, fonts for example
 from PIL import Image
 import numpy as np
 HERE = pathlib.Path(__file__).parent; OUT = HERE / 'out'; OUT.mkdir(exist_ok=True)

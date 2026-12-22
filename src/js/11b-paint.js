@@ -72,7 +72,20 @@ function readTheme(){
   };
   flags.forEach((f,i)=>{const d=cs(box.querySelectorAll(':scope>.day')[i].firstChild);t.dnc[f]=d.color;t.dnShadow[f]=d.textShadow!=='none'?(/rgba?\([^)]*\)/.exec(d.textShadow)||[''])[0]:'';});
   box.remove();TH=t;
+  awaitFonts(themeFonts());
 }
+// Safari may stay silent when a font arrives after an early fonts.ready (no loadingdone), and the board would keep a fallback font.
+// So ask for every font by name, once, and redraw when it is here.
+const FONT_TEXT='Яя Aa 1',fontsAsked=new Set();let fontsT=0;
+const themeFonts=()=>[...Object.values(TH),TH.add.plus].filter(x=>x&&x.font).map(x=>x.font);
+function loadFonts(list){ // gives the number of fonts that were not here yet, when all of them have come or failed
+  if(!document.fonts||!document.fonts.load)return Promise.resolve(0);
+  const late=[...new Set(list)].filter(f=>{try{return !document.fonts.check(f,FONT_TEXT);}catch{return false;}});
+  // fonts mostly come together: one redraw for all of them, but a stuck one does not hold back the rest
+  const here=()=>{clearTimeout(fontsT);fontsT=setTimeout(fontsChanged,30);};
+  return Promise.all(late.map(f=>document.fonts.load(f,FONT_TEXT).then(here,()=>{}))).then(()=>late.length);
+}
+function awaitFonts(list){const ask=list.filter(f=>!fontsAsked.has(f));ask.forEach(f=>fontsAsked.add(f));if(ask.length)loadFonts(ask);}
 function themeChanged(){TH=null;requestDraw();}
 function hexRgb(h){const m=/^#([0-9a-f]{6})$/i.exec(h);if(!m)return [255,255,255];const n=parseInt(m[1],16);return [n>>16,n>>8&255,n&255];}
 // group color as laid on the board (chalk mixes it with the board color)

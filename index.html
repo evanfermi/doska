@@ -1288,7 +1288,10 @@ function layoutChips(ls){
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fontsChanged);
 // fonts.ready can resolve before the label font starts loading: re-measure labels whenever a font finishes loading
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fontsChanged);
-function fontsChanged(){widths.clear();themeChanged();if(CHIPS.length)refreshChips();}
+function fontsChanged(){ // everything measured with the old font is wrong now
+  widths.clear();for(const pc of PC.values())pc.nl=null;
+  themeChanged();if(CHIPS.length)refreshChips();if(DV.open)fitDate(parseKey(DV.key));
+}
 function updateHint(){}
 
 /* ================= view ================= */
@@ -1402,7 +1405,20 @@ function readTheme(){
   };
   flags.forEach((f,i)=>{const d=cs(box.querySelectorAll(':scope>.day')[i].firstChild);t.dnc[f]=d.color;t.dnShadow[f]=d.textShadow!=='none'?(/rgba?\([^)]*\)/.exec(d.textShadow)||[''])[0]:'';});
   box.remove();TH=t;
+  awaitFonts(themeFonts());
 }
+// Safari may stay silent when a font arrives after an early fonts.ready (no loadingdone), and the board would keep a fallback font.
+// So ask for every font by name, once, and redraw when it is here.
+const FONT_TEXT='Яя Aa 1',fontsAsked=new Set();let fontsT=0;
+const themeFonts=()=>[...Object.values(TH),TH.add.plus].filter(x=>x&&x.font).map(x=>x.font);
+function loadFonts(list){ // gives the number of fonts that were not here yet, when all of them have come or failed
+  if(!document.fonts||!document.fonts.load)return Promise.resolve(0);
+  const late=[...new Set(list)].filter(f=>{try{return !document.fonts.check(f,FONT_TEXT);}catch{return false;}});
+  // fonts mostly come together: one redraw for all of them, but a stuck one does not hold back the rest
+  const here=()=>{clearTimeout(fontsT);fontsT=setTimeout(fontsChanged,30);};
+  return Promise.all(late.map(f=>document.fonts.load(f,FONT_TEXT).then(here,()=>{}))).then(()=>late.length);
+}
+function awaitFonts(list){const ask=list.filter(f=>!fontsAsked.has(f));ask.forEach(f=>fontsAsked.add(f));if(ask.length)loadFonts(ask);}
 function themeChanged(){TH=null;requestDraw();}
 function hexRgb(h){const m=/^#([0-9a-f]{6})$/i.exec(h);if(!m)return [255,255,255];const n=parseInt(m[1],16);return [n>>16,n>>8&255,n&255];}
 // group color as laid on the board (chalk mixes it with the board color)
@@ -1800,7 +1816,7 @@ function openSettings(){
 /* ================= feedback by mail ================= */
 // Settings -> Help opens a ready letter in the mail app: no server, and the user sees all of the text before sending.
 // Added on its own: app version, phone model, graphics mode. Never add notes, blocks or groups here.
-const APP_VERSION='v16'; // dev/build.mjs puts VERSION from sw.js here
+const APP_VERSION='v17'; // dev/build.mjs puts VERSION from sw.js here
 const FEEDBACK_MAIL='evanfermi.media@gmail.com';
 let DEVICE=deviceFromUA(navigator.userAgent||'');
 // Chrome on Android writes "Android 10; K" for every phone and tells the real model only when asked
@@ -2106,7 +2122,10 @@ function videoStory(hide){
     ctx.textAlign='left';fillNow=fontNow='';
   }
   return {len,year,
-    fonts:()=>Promise.all([`${dispW} 30px ${disp}`,`400 13px ${ui}`,`500 13px ${ui}`,`600 13px ${ui}`].map(f=>document.fonts.load(f,'Доска Doska 2026'))).catch(()=>{}),
+    fonts(){ // waits for every font of the clip, but not forever, and measures the board again if one came late
+      if(!TH)readTheme();const own=[`${dispW} 30px ${disp}`,`500 24px ${disp}`,`400 13px ${ui}`,`500 13px ${ui}`,`600 13px ${ui}`];
+      return Promise.race([loadFonts([...themeFonts(),...own]),new Promise(r=>setTimeout(r,6000,-1))]).then(late=>{if(late)fontsChanged();});
+    },
     draw(c2d,k,t){
       if(!TH)readTheme();const keep=ctx;ctx=c2d;ctx.save();
       try{

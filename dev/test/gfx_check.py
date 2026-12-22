@@ -2,6 +2,7 @@
 Usage: python3 dev/test/gfx_check.py [dir]"""
 import sys, json, pathlib, functools, threading, http.server, socketserver
 from playwright.sync_api import sync_playwright
+socketserver.ThreadingTCPServer.request_queue_size = 128   # with the usual 5 a busy computer refuses some files, fonts for example
 HERE = pathlib.Path(__file__).parent
 sys.path.insert(0, str(HERE))
 from heavydata import heavy
@@ -46,19 +47,21 @@ with sync_playwright() as p:
     check('choosing Full switches back', gfx(pg) == 'full')
     check('no page errors', not errs); errs and print(errs)
     ctx.close()
-    # 2. automatic switch on a very slow phone (3-year board, CPU slowed down 60x), auto mode
-    ctx = br.new_context(**PHONE); pg = ctx.new_page(); pg.add_init_script(seed_heavy)
+    # 2. automatic switch on a very slow phone (3-year board), auto mode. Every redraw of the board takes 70 ms: slowing down the CPU
+    # through the browser gives ragged frames (17, 17, 350 ms), and the result depended on how busy the computer was
+    slow = "{let on=0;window.__slow=v=>{on=v};const f=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(...a){if(on&&this.canvas.id==='paint')for(const t=performance.now();performance.now()-t<on;);return f.apply(this,a);};addEventListener('pointerdown',e=>{window.__pid=e.pointerId},true);}"
+    ctx = br.new_context(**PHONE); pg = ctx.new_page(); pg.add_init_script(seed_heavy + slow)
     pg.goto(url); pg.wait_for_timeout(2500); pg.evaluate("document.getElementById('fitBtn').click()"); pg.wait_for_timeout(800)
-    cdp = ctx.new_cdp_session(pg); cdp.send('Emulation.setCPUThrottlingRate', {'rate': 60})
-    x, y = 200, 420
-    cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
-    for i in range(110):
-        x += 3 if (i // 30) % 2 == 0 else -3
-        cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y + (i % 7)}]}); pg.wait_for_timeout(60)
-        if i % 10 == 9 and pg.evaluate('__gfxProbe.done'): break   # the app has measured enough frames
+    cdp = ctx.new_cdp_session(pg); pg.evaluate('()=>__slow(70)')
+    cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': 200, 'y': 420}]})
+    # a real finger never pauses, so there is a move in every frame. Moves sent from here would come too late for the next frame,
+    # and the app would measure the empty, fast frames in between
+    pg.evaluate("""()=>{let i=0;const el=document.elementFromPoint(200,420);const f=()=>{if(__gfxProbe.done||i++>150)return;
+      el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:__pid,pointerType:'touch',clientX:200+3*(30-Math.abs(i%60-30)),clientY:420+i%7}));requestAnimationFrame(f);};f();}""")
+    pg.wait_for_function('__gfxProbe.done', timeout=30000)
     probe = pg.evaluate('({n: __gfxProbe.s.length, med: [...__gfxProbe.s].sort((a,b)=>a-b)[__gfxProbe.s.length>>1]})'); print('     probe:', probe)
     cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
-    cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1}); pg.wait_for_timeout(1500)
+    pg.evaluate('()=>__slow(0)'); pg.wait_for_timeout(1500)
     check('slow panning switches auto mode to lite', gfx(pg) == 'lite')
     check('a toast explains the switch', 'лёгкая' in (pg.locator('#toast').text_content() or ''))
     check('the decision is remembered', pg.evaluate("localStorage.getItem('doska-gfx-auto')") == 'lite')

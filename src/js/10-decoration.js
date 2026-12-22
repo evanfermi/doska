@@ -86,6 +86,9 @@ function layoutChips(ls){
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fontsChanged);
 // fonts.ready can resolve before the label font starts loading: re-measure labels whenever a font finishes loading
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fontsChanged);
-function fontsChanged(){widths.clear();themeChanged();if(CHIPS.length)refreshChips();}
+function fontsChanged(){ // everything measured with the old font is wrong now
+  widths.clear();for(const pc of PC.values())pc.nl=null;
+  themeChanged();if(CHIPS.length)refreshChips();if(DV.open)fitDate(parseKey(DV.key));
+}
 function updateHint(){}
 

@@ -2,6 +2,7 @@
 Usage: python3 dev/test/undo_check.py [dir]   (screens go to dev/test/out/undo-*.png)"""
 import sys, json, re, urllib.parse, pathlib, functools, threading, http.server, socketserver
 from playwright.sync_api import sync_playwright
+socketserver.ThreadingTCPServer.request_queue_size = 128   # with the usual 5 a busy computer refuses some files, fonts for example
 HERE = pathlib.Path(__file__).parent; OUT = HERE / 'out'; OUT.mkdir(exist_ok=True)
 d = sys.argv[1] if len(sys.argv) > 1 else str(HERE.parents[1])
 class Quiet(http.server.SimpleHTTPRequestHandler):

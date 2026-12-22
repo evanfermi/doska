@@ -29,6 +29,7 @@ python dev/test/board_check.py      # taps, selection, labels, day view, theme, 
 python dev/test/undo_check.py       # undo after deleting, feedback letter, glow of the "now" line
 python dev/test/glow_check.py       # breathing light around today
 python dev/test/gfx_check.py        # graphics modes and the automatic switch to lite
+python dev/test/font_check.py       # board fonts when the browser does not tell that they arrived (as Safari); add webkit to use WebKit
 python dev/test/offline_check.py    # service worker caching, opening offline
 python dev/test/video_check.py      # "My year" video: real clips, frames, privacy, cancel, fallback
 python dev/test/visual_compare.py <old_dir> <new_dir>              # screenshot diff of two builds
@@ -63,6 +64,7 @@ For `visual_compare`, extract an old build into an existing folder with `git arc
 - `V` is where the camera should be, `C` is where it is shown. `apply()` jumps, `apply(true)` flies.
 - The DOM board lags behind during movement. Call `syncDom()` before `getBoundingClientRect` or a hit test on it.
 - The light around today is a separate small layer, `#todayGlow`, placed by `placeGlow()` and animated only by CSS opacity. Never run an endless animation on the canvas itself: each frame redraws the whole board.
+- Fonts: the canvas does not redraw by itself when a font arrives, and Safari may not fire `loadingdone`. `readTheme()` asks for every font it measured through `awaitFonts()`; a text drawn with a font that is not in `TH` needs the same.
 - Do not use canvas `shadowBlur`: it is slow on phones. Shadows are a few flat layers.
 
 **Early head script.** `src/index.html` has a small inline script that sets `data-theme` and `data-gfx` before the first paint. It duplicates the logic in `04-constants.js` / `05b-graphics.js`, so change them together.

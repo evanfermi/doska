@@ -3,6 +3,7 @@ under the same address (up to v15 that page replaced the offline copy of the app
 Usage: python3 dev/test/offline_check.py [dir]   (default: repo root)"""
 import sys, pathlib, functools, threading, http.server, socketserver
 from playwright.sync_api import sync_playwright
+socketserver.ThreadingTCPServer.request_queue_size = 128   # with the usual 5 a busy computer refuses some files, fonts for example
 d = sys.argv[1] if len(sys.argv) > 1 else str(pathlib.Path(__file__).parents[2])
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

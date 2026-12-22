@@ -7,6 +7,7 @@ and reports page errors and any screenshot that differs. Screenshots go to dev/t
 """
 import sys, json, threading, functools, http.server, socketserver, pathlib
 from playwright.sync_api import sync_playwright
+socketserver.ThreadingTCPServer.request_queue_size = 128   # with the usual 5 a busy computer refuses some files, fonts for example
 from PIL import Image, ImageChops
 
 HERE = pathlib.Path(__file__).parent
