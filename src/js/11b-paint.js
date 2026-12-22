@@ -105,17 +105,18 @@ function textW(t,s){const k=t.font+'|'+s;let v=widths.get(k);if(v==null){mctx.fo
 function cut(t,s,max){ // shorten with an ellipsis, like text-overflow
   if(textW(t,s)<=max+0.5)return s;const e=textW(t,'…');let lo=0,hi=s.length;while(lo<hi){const m=(lo+hi+1)>>1;if(textW(t,s.slice(0,m))+e<=max)lo=m;else hi=m-1;}
   return s.slice(0,lo)+'…';}
-function noteLines(pc,w){ // note preview: up to 3 lines, long words broken
-  if(pc.nl&&pc.nlw===w&&pc.nlf===TH.np.font)return pc.nl;
+function noteLines(pc,w){ // note preview: as many whole lines as fit under the number, long words broken
+  const max=clamp(Math.floor((CELL-TH.np.top)/TH.npLH)||1,1,3);
+  if(pc.nl&&pc.nlw===w&&pc.nlm===max&&pc.nlf===TH.np.font)return pc.nl;
   const t=TH.np,out=[];let cur='',rest=pc.note.replace(/\s+/g,' ').trim().split(' '),more=false;
   while(rest.length){let wd=rest.shift();const tr=cur?cur+' '+wd:wd;
     if(textW(t,tr)<=w){cur=tr;continue;}
     if(cur){out.push(cur);cur='';rest.unshift(wd);}
     else{let n=wd.length;while(n>1&&textW(t,wd.slice(0,n))>w)n--;out.push(wd.slice(0,n));if(n<wd.length)rest.unshift(wd.slice(n));}
-    if(out.length===3){more=rest.length>0;break;}}
-  if(cur&&out.length<3)out.push(cur);
-  if(more){let l=out[2];while(l&&textW(t,l+'…')>w)l=l.slice(0,-1);out[2]=l+'…';}
-  pc.nl=out;pc.nlw=w;pc.nlf=t.font;return out;
+    if(out.length===max){more=rest.length>0;break;}}
+  if(cur&&out.length<max)out.push(cur);
+  if(more){let l=out[max-1];while(l&&textW(t,l+'…')>w)l=l.slice(0,-1);out[max-1]=l+'…';}
+  pc.nl=out;pc.nlw=w;pc.nlm=max;pc.nlf=t.font;return out;
 }
 function sizeCanvas(){
   const w=vp.clientWidth,h=vp.clientHeight,k=Math.min(devicePixelRatio||1,GFX_LITE?1.5:3);
