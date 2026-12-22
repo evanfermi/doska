@@ -44,13 +44,13 @@ function openPaste(arg){
 }
 function pasteApply(arg,mode){
   const n=insertBlocks(arg.keys,mode);
-  if(DV.open)renderBlocks();decorate();
+  buzz(12);if(DV.open)renderBlocks(true);decorate();
   if(arg.fromSel){S.sel.clear();S.mode='normal';decorateSel();renderBar();}
-  if(sheetKind)closeSheet();buzz(12);
+  if(sheetKind)closeSheet();
   toast(n?tr('Вставлено: {0} в {1}',blocksWord(CLIP.length),daysWord(n)):tr('Все дни были заняты, ничего не вставлено'));
 }
 $('dvPickCancel').onclick=endPick;
 $('dvPickCopy').onclick=()=>{const ids=DV.pick;if(!ids||!ids.size)return;const list=dayBlocks(DV.key).filter(b=>ids.has(b.id));endPick();copyBlocks(list);};
-$('dvPasteBtn').onclick=()=>{if(!CLIP||!DV.open)return;const k=DV.key;insertBlocks([k],'add');renderBlocks();decorateCell(k);buzz(12);toast(tr('Вставлено: {0}',blocksWord(CLIP.length)));};
+$('dvPasteBtn').onclick=()=>{if(!CLIP||!DV.open)return;const k=DV.key;insertBlocks([k],'add');buzz(12);renderBlocks(true);decorateCell(k);toast(tr('Вставлено: {0}',blocksWord(CLIP.length)));};
 $('dvPasteX').onclick=()=>{setClip(null);toast(tr('Буфер очищен'));};
 

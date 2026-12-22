@@ -11,6 +11,7 @@ function openSheet(kind,arg,html){
 function closeSheet(){
   if(VID)videoClosed();
   sheetKind=null;sheetArg=null;$('scrim').hidden=true;$('sheetWrap').hidden=true;$('sheet').innerHTML='';
+  if(freshBlock){const id=freshBlock;freshBlock=null;if(DV.open)renderBlocks(id);} // now it can be seen: draw it
 }
 $('scrim').onclick=()=>{if(Date.now()-sheetOpenAt<450)return;closeSheet();};
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sheetKind)closeSheet();else if(DV.open)closeDayView();});

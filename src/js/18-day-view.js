@@ -50,7 +50,9 @@ function blockFrac(b){
   const tk=todayKey();if(DV.key<tk)return 1;if(DV.key>tk)return 0;
   return clamp((nowMin()-b.start)/b.dur,0,1);
 }
-function renderBlocks(){
+// fx: the user has just added or deleted blocks, show it (18e-chalk-effects.js); an id: also draw that block anew
+function renderBlocks(fx){
+  const was=fx?fxRects():null;
   tlc.querySelectorAll('.blk,.ghost').forEach(x=>x.remove());
   const list=dayBlocks(DV.key),pos=layoutCols(list),per=ppm(),width=tl.clientWidth-GUT-8;
   for(const b of list){
@@ -67,6 +69,7 @@ function renderBlocks(){
   }
   $('tlHint').hidden=list.length>0;
   updateNow();
+  if(was)try{fxChange(was,fx);}catch{}
 }
 function updateNow(){const n=$('nowl');if(!n)return;if(DV.key!==todayKey()){n.hidden=true;return;}n.hidden=false;n.style.top=(nowMin()*ppm()).toFixed(1)+'px';}
 function applyOff(){tlc.style.transform=`translate3d(0,${(-DV.offset).toFixed(1)}px,0)`;}
@@ -101,10 +104,10 @@ function renderDay(resetScroll){
   renderDayHeader();renderNote();drawGrid();renderBlocks();
   if(resetScroll)centerNow();else setOff(DV.offset);
 }
-function refreshDay(){
+function refreshDay(fx){
   if(!DV.open)return;
   renderDayHeader();renderNote();
-  if(!tG&&!isLocalDirty('days',DV.key))renderBlocks();
+  if(!tG&&!isLocalDirty('days',DV.key))renderBlocks(fx);
 }
 function cellScreenRect(k){syncDom();const c=cells.get(k);if(!c)return null;const r=c.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};}
 function clipFor(r,rad){return `inset(${r.y.toFixed(1)}px ${(innerWidth-r.x-r.w).toFixed(1)}px ${(innerHeight-r.y-r.h).toFixed(1)}px ${r.x.toFixed(1)}px round ${rad.toFixed(1)}px)`;}

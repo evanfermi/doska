@@ -1,0 +1,93 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Проба">
+<title>Doska: проба календаря</title>
+<!-- Not part of the app. Checks on a real phone whether a reminder can be set through the phone's own calendar, without a server. -->
+<style>
+body{margin:0;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px 40px;background:#2A3C35;color:#E9E7DE;font:16px/1.45 system-ui,sans-serif;max-width:520px;margin:auto}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:0 0 6px}p{margin:0 0 12px;color:#C6CCC6}
+section{margin:18px 0 0;padding:14px;border-radius:14px;background:#32463E}
+button{min-height:48px;width:100%;margin:0 0 10px;border:0;border-radius:12px;background:#F2D266;color:#2A3C35;font:600 16px system-ui;padding:0 14px}
+button.sec{background:#3d534a;color:#E9E7DE}button:disabled{opacity:.4}
+.q{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px}.q span{flex:1;min-width:0}
+.q button{width:56px;min-height:44px;margin:0;flex:none;background:#3d534a;color:#E9E7DE;font-size:15px;padding:0}
+.q button[aria-pressed=true]{background:#A8DCC0;color:#2A3C35}.q button.no[aria-pressed=true]{background:#EFA6B4}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1f2e28;border-radius:12px;padding:12px;margin:0;font:13px/1.5 ui-monospace,Menlo,monospace;user-select:text;-webkit-user-select:text}
+</style></head><body>
+<h1>Проба календаря</h1>
+<p>Проверяет, можно ли поставить напоминание о блоке через календарь телефона. События выдуманные, твои данные из Доски страница не читает.</p>
+<p>Каждый способ добавляет два события: через 12 минут и через 40 минут. У каждого должно стоять напоминание <b>за 7 минут</b>, то есть первое придёт примерно через 5 минут после нажатия.</p>
+<p>Попробуй все способы и отметь ответы. Если способ не сработал, хватит одного «нет» в первой строке.</p>
+<div id="ways"></div>
+<section><h2>Если событие потом сдвинуть</h2>
+<p>Нажми кнопку, а потом ещё раз добавь события способом, который сработал. Время станет на 15 минут позже.</p>
+<button id="shift" class="sec">Сдвинуть на 15 минут</button><div id="shiftQ"></div></section>
+<section><h2>Прислать результат</h2>
+<button id="copy">Скопировать отчёт</button><pre id="log"></pre>
+<p style="margin:12px 0 0">Пробные события потом удали из календаря.</p><button id="reset" class="sec" style="margin:12px 0 0">Начать заново</button></section>
+<script>
+const $=id=>document.getElementById(id),KEY='doska-calprobe',MIN=6e4;
+const Q=[['open','Календарь открылся'],['both','Добавились оба события'],['time','Время верное'],['remind','Стоит «за 7 минут»'],['rang','Напоминание пришло']];
+const WAYS=[
+  ['file','Скачать файл','Скачается файл .ics. Открой его: из уведомления или из «Загрузок».'],
+  ['share','Поделиться файлом','В списке выбери календарь, если он там есть.'],
+  ['view','Открыть файл сразу','Телефон может сам предложить добавить события.'],
+  ['link','Ссылка Google Календаря','Только одно событие. Выдуманное название уйдёт в Google. Напоминание будет твоё обычное, не «за 7 минут».',['open','time','rang']]];
+let st;try{st=JSON.parse(localStorage.getItem(KEY));}catch{}if(!st||!st.t)st={id:Date.now().toString(36),t:{},shift:0,a:{},log:[]};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch{}report();};
+const utc=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,''),hm=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+// lines longer than 75 bytes must be folded, and commas, semicolons and backslashes escaped
+const esc=s=>s.replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n'),bytes=s=>new TextEncoder().encode(s).length;
+function fold(s){const out=[];let cur='';for(const ch of s){if(bytes(cur+ch)>74){out.push(cur);cur=' ';}cur+=ch;}out.push(cur);return out.join('\r\n');}
+// every way remembers its own start: a new one for each try, but the same one after "shift", so that the events move by exactly 15 minutes
+function begin(n){if(!st.t[n]||!st.shift)st.t[n]=Math.ceil(Date.now()/MIN)*MIN;}
+function times(n){const s=st.t[n]+st.shift*15*MIN;return [s+12*MIN,s+40*MIN];}
+function ics(n){
+  const now=utc(Date.now()),out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Doska//Calendar probe//RU','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  times(n).forEach((t,i)=>out.push('BEGIN:VEVENT',`UID:doska-probe-${st.id}-${n}-${i+1}@evanfermi.github.io`,`DTSTAMP:${now}`,`LAST-MODIFIED:${now}`,`SEQUENCE:${st.shift}`,`DTSTART:${utc(t)}`,`DTEND:${utc(t+20*MIN)}`,
+    `SUMMARY:${esc(`Проба ${n}, событие ${i+1}`)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${esc(`Проба ${n}, событие ${i+1}`)}`,'TRIGGER:-PT7M','END:VALARM','END:VEVENT'));
+  return out.concat('END:VCALENDAR').map(fold).join('\r\n')+'\r\n';
+}
+const file=n=>new File([ics(n)],`doska-proba-${n}.ics`,{type:'text/calendar'});
+const canShare=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.ics',{type:'text/calendar'})]}));}catch{return false;}};
+function link(f,save,href){const a=document.createElement('a');a.href=href||URL.createObjectURL(f);if(save)a.download=f.name;else if(href){a.target='_blank';a.rel='noopener';}document.body.appendChild(a);a.click();a.remove();}
+const RUN={
+  file:()=>link(file(1),true),
+  share:()=>navigator.share({files:[file(2)]}).then(()=>note('Поделиться: отправлено'),e=>note('Поделиться: '+(e.name==='AbortError'?'закрыто':'ОШИБКА '+e.name+' '+e.message))),
+  view:()=>link(file(3),false),
+  link:()=>{const t=times(4)[0];link(null,false,`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Проба 4')}&dates=${utc(t)}/${utc(t+20*MIN)}`);}
+};
+function note(s){st.log.push(`${hm(Date.now())} ${s}`);keep();}
+function ask(box,way,list){for(const [k,text] of list){
+  const row=document.createElement('div');row.className='q';row.innerHTML=`<span>${text}</span><button type="button">да</button><button type="button" class="no">нет</button>`;
+  const id=way+'.'+k,bs=[...row.querySelectorAll('button')],show=()=>bs.forEach((b,i)=>{b.setAttribute('aria-pressed',st.a[id]===i);b.setAttribute('aria-label',`${text}: ${i?'нет':'да'}`);});
+  bs.forEach((b,i)=>b.onclick=()=>{if(st.a[id]===i)delete st.a[id];else st.a[id]=i;show();keep();});show();box.appendChild(row);}}
+WAYS.forEach(([k,name,hint,only],i)=>{
+  const s=document.createElement('section');s.innerHTML=`<h2>${i+1}. ${name}</h2><p>${hint}</p><button type="button" id="go-${k}">${name}</button>`;$('ways').appendChild(s);const b=s.querySelector('button');
+  if(k==='share'&&!canShare()){b.disabled=true;b.textContent='Этот телефон так не умеет';return;}
+  b.onclick=()=>{begin(i+1);const t=times(i+1);note(`${i+1}. ${name}: нажато, события ${k==='link'?hm(t[0]):hm(t[0])+' и '+hm(t[1])}`);try{RUN[k]();}catch(e){note(`${i+1}. ОШИБКА ${e.message||e}`);}};
+  ask(s,k,only?Q.filter(q=>only.includes(q[0])):Q);
+});
+ask($('shiftQ'),'shift',[['moved','События сдвинулись'],['twice','Их стало вдвое больше']]);
+$('shift').onclick=()=>{st.shift++;note(`Сдвиг ${st.shift*15} мин`);$('shift').textContent=`Сдвинуто на ${st.shift*15} минут. Добавь ещё раз`;};
+let model='';(async()=>{try{const h=await navigator.userAgentData.getHighEntropyValues(['model','platformVersion']);if(h.model)model=`${h.model}, Android ${parseInt(h.platformVersion)}`;}catch{}report();})();
+function report(){
+  const a=(w,k)=>({0:'да',1:'НЕТ'}[st.a[w+'.'+k]]||'—'),app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  $('log').textContent=['Проба календаря','Устройство: '+(model||'—'),navigator.userAgent,'Открыто: '+(app?'с экрана телефона, как приложение':'в браузере'),'Поделиться файлом .ics: '+(canShare()?'можно':'НЕЛЬЗЯ'),
+    ...WAYS.map(([k,name,,only],i)=>`${i+1}. ${name}: `+(only?Q.filter(q=>only.includes(q[0])):Q).map(q=>`${q[1].toLowerCase()} ${a(k,q[0])}`).join(', ')),
+    `Сдвиг: сдвинулись ${a('shift','moved')}, стало вдвое больше ${a('shift','twice')}`,...st.log].join('\n');
+}
+$('copy').onclick=()=>{const no=()=>{$('copy').textContent='Не скопировалось: выдели текст ниже';};
+  try{navigator.clipboard.writeText($('log').textContent).then(()=>{$('copy').textContent='Скопировано';setTimeout(()=>$('copy').textContent='Скопировать отчёт',1500);},no);}catch{no();}};
+$('reset').onclick=()=>{try{localStorage.removeItem(KEY);}catch{}location.reload();};
+report();
+// The app's service worker (up to v15) keeps any page opened under /doska/ as the offline copy of the app. Put the app back.
+(async()=>{
+  if(!self.caches||!navigator.serviceWorker||!navigator.serviceWorker.controller)return;
+  await new Promise(r=>setTimeout(r,1500));const app=new URL('../index.html',location.href).href,tmp=app+'?fresh='+Date.now();
+  const r=await fetch(tmp,{cache:'no-store'});if(!r.ok||!(r.headers.get('content-type')||'').includes('html'))return;
+  const html=await r.text();if(!html.includes('id="board"'))return;
+  await new Promise(r=>setTimeout(r,300));
+  for(const k of await caches.keys())if(k.startsWith('doska-')){const c=await caches.open(k);await c.delete(tmp);await c.put(app,new Response(html,{headers:{'content-type':'text/html; charset=utf-8'}}));}
+  document.documentElement.dataset.healed='1';
+})().catch(()=>{});
+</script></body></html>

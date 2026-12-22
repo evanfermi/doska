@@ -55,15 +55,15 @@ function applyTemplate(tid,mode){
     for(const b of t.blocks)base.push({id:uid(),title:b.title,start:b.start,dur:b.dur,color:b.color,done:false});
     S.days[k]=base;persistDay(k);n++;
   }
-  if(DV.open)renderBlocks();
+  buzz(12);if(DV.open)renderBlocks(true);
   if(arg.fromSel){S.sel.clear();S.mode='normal';decorateSel();renderBar();}
-  closeSheet();buzz(12);
+  closeSheet();
   toast(arg.keys.length===1?tr('Шаблон «{0}» вставлен',t.name):n?tr('Шаблон «{0}» вставлен в {1}',t.name,daysWord(n)):tr('Все дни были заняты, ничего не вставлено'));
 }
 // undo for deleted blocks: adds them back to their day, whichever day is open by then
 function restoreBlocks(k,list){
   const have=new Set(dayBlocks(k).map(b=>b.id));
-  S.days[k]=[...dayBlocks(k),...list.filter(b=>!have.has(b.id))];persistDay(k);refreshDay();refreshSheet();
+  S.days[k]=[...dayBlocks(k),...list.filter(b=>!have.has(b.id))];persistDay(k);refreshDay(true);refreshSheet();
 }
 function handleDayAction(act,a){
   if(act==='blkSave'){
@@ -78,12 +78,12 @@ function handleDayAction(act,a){
     persistDay(DV.key);renderBlocks();closeSheet();return true;
   }
   if(act==='blkDel'){
-    const k=DV.key,gone=dayBlocks(k).filter(b=>b.id===sheetArg);S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks();closeSheet();toast(tr('Блок удалён'),()=>restoreBlocks(k,gone));return true;
+    const k=DV.key,gone=dayBlocks(k).filter(b=>b.id===sheetArg);S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks(true);closeSheet();toast(tr('Блок удалён'),()=>restoreBlocks(k,gone));return true;
   }
   if(act==='clearDay'){
     const n=dayBlocks(DV.key).length;if(!n)return true;
     if(!a.classList.contains('armed')){a.classList.add('armed');a.textContent=tr('Удалить {0}? Нажми ещё раз',`${n} ${plural(n,'блок','блока','блоков')}`);setTimeout(()=>{if(a.isConnected){a.classList.remove('armed');a.textContent=tr('Очистить этот день');}},3500);return true;}
-    const k=DV.key,gone=dayBlocks(k);S.days[k]=[];persistDay(k);renderBlocks();closeSheet();toast(tr('День очищен. Шаблоны остались'),()=>restoreBlocks(k,gone));return true;
+    const k=DV.key,gone=dayBlocks(k);S.days[k]=[];persistDay(k);renderBlocks(true);closeSheet();toast(tr('День очищен. Шаблоны остались'),()=>restoreBlocks(k,gone));return true;
   }
   if(act==='openTpls'){openTplPicker({keys:[DV.key]});return true;}
   if(act==='blkCopy'){const b=findB(sheetArg);closeSheet();if(b)copyBlocks([b]);return true;}

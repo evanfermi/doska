@@ -246,7 +246,7 @@ const UNDO_MS=5000;
 let toastT;function toast(msg,undo){
   const t=$('toast');t.textContent=msg;t.classList.toggle('act',!!undo);t.hidden=false;clearTimeout(toastT);
   if(undo){const b=el('button','undo');b.type='button';b.textContent=tr('Отменить');
-    b.onclick=()=>{clearTimeout(toastT);t.hidden=true;undo();buzz(12);};t.appendChild(b);}
+    b.onclick=()=>{clearTimeout(toastT);t.hidden=true;buzz(12);undo();};t.appendChild(b);}
   toastT=setTimeout(()=>t.hidden=true,undo?UNDO_MS:2600);
 }
 

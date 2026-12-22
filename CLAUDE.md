@@ -28,6 +28,7 @@ python -m playwright install chromium
 python dev/test/board_check.py      # taps, selection, labels, day view, theme, rotation
 python dev/test/undo_check.py       # undo after deleting, feedback letter, glow of the "now" line
 python dev/test/glow_check.py       # breathing light around today
+python dev/test/effects_check.py    # chalk strokes and dust in the day view; add webkit to use WebKit
 python dev/test/gfx_check.py        # graphics modes and the automatic switch to lite
 python dev/test/font_check.py       # board fonts when the browser does not tell that they arrived (as Safari); add webkit to use WebKit
 python dev/test/offline_check.py    # service worker caching, opening offline
@@ -65,6 +66,7 @@ For `visual_compare`, extract an old build into an existing folder with `git arc
 - The DOM board lags behind during movement. Call `syncDom()` before `getBoundingClientRect` or a hit test on it.
 - The light around today is a separate small layer, `#todayGlow`, placed by `placeGlow()` and animated only by CSS opacity. Never run an endless animation on the canvas itself: each frame redraws the whole board.
 - Fonts: the canvas does not redraw by itself when a font arrives, and Safari may not fire `loadingdone`. `readTheme()` asks for every font it measured through `awaitFonts()`; a text drawn with a font that is not in `TH` needs the same.
+- Chalk effects in the day view (`18e-chalk-effects.js`): call `renderBlocks(true)` when the user has just added or deleted blocks, plain `renderBlocks()` for any other redraw. Save the data first; nothing may wait for an effect. They are off in lite graphics, with reduced motion and in the Classic theme.
 - Do not use canvas `shadowBlur`: it is slow on phones. Shadows are a few flat layers.
 
 **Early head script.** `src/index.html` has a small inline script that sets `data-theme` and `data-gfx` before the first paint. It duplicates the logic in `04-constants.js` / `05b-graphics.js`, so change them together.

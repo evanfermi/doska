@@ -131,10 +131,11 @@ tl.addEventListener('wheel',e=>{
     setOff(mm*ppm()-(e.clientY-r.top));showZoom();lsSet('yearboard-hour',String(Math.round(DV.hourPx)));}
   else setOff(DV.offset+e.deltaY);
 },{passive:false});
+let freshBlock=null; // just made by a tap, its sheet is still open
 function createAt(cy){
   const k=DV.key,m=clamp(snapM(yToMin(cy)),0,DAY-30);
   const nb={id:uid(),title:'',start:m,dur:Math.min(60,DAY-m),color:lastColor(),done:false};
   (S.days[k]||(S.days[k]=[])).push(nb);persistDay(k);renderBlocks();buzz(10);
-  openBlock(nb.id,true);
+  freshBlock=nb.id;openBlock(nb.id,true);
 }
 
