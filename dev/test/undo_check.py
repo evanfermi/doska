@@ -1,6 +1,6 @@
-"""Check undo after deleting (block, day, group, comment, template), the feedback link and the "now" glow.
+"""Check undo after deleting (block, day, group, comment, template), the feedback letter and the "now" glow.
 Usage: python3 dev/test/undo_check.py [dir]   (screens go to dev/test/out/undo-*.png)"""
-import sys, json, pathlib, functools, threading, http.server, socketserver
+import sys, json, re, urllib.parse, pathlib, functools, threading, http.server, socketserver
 from playwright.sync_api import sync_playwright
 HERE = pathlib.Path(__file__).parent; OUT = HERE / 'out'; OUT.mkdir(exist_ok=True)
 d = sys.argv[1] if len(sys.argv) > 1 else str(HERE.parents[1])
@@ -98,9 +98,27 @@ with sync_playwright() as p:
     click(pg, '#dvNext'); check('no now line on another day', not pg.locator('#nowl').is_visible())
     check('no page errors', not pg.errs, str(pg.errs or ''))
 
-    en = page('en', 'classic'); click(en, '#settingsBtn'); a = en.locator('#feedback'); href = a.get_attribute('href')
-    check('feedback opens a new GitHub issue in a new tab', href.startswith('https://github.com/evanfermi/doska/issues/new?title=Feedback') and a.get_attribute('target') == '_blank', href)
-    en.screenshot(path=str(OUT / 'undo-feedback.png')); click(en, '#sheet [data-a=close]')
+    ver = re.search(r"doska-(v\d+)", (pathlib.Path(d) / 'sw.js').read_text(encoding='utf-8'))[1]
+    def mail(pg): # opens settings, returns address, subject and the lines of the ready letter
+        click(pg, '#settingsBtn'); h = pg.locator('#feedback').get_attribute('href'); u = urllib.parse.urlsplit(h); q = urllib.parse.parse_qs(u.query)
+        return u.scheme + ':' + u.path, q['subject'][0], [x for x in q['body'][0].split('\r\n') if x]
+    en = page('en', 'classic', permissions=['clipboard-read', 'clipboard-write']); to, subj, body = mail(en)
+    check('feedback opens a letter to the right address', to == 'mailto:evanfermi.media@gmail.com' and subj == 'Doska feedback', f'{to} | {subj}')
+    # exactly these lines: nothing from notes, blocks, groups or templates may ever get in
+    check('the letter has only version, device and graphics', body[:3] == ['What went wrong, or what is missing?', '---', f'Version: {ver}'] and body[3].startswith('Device: ') and body[4:] == ['Graphics: Full'], str(body))
+    en.screenshot(path=str(OUT / 'undo-feedback.png')); click(en, '[data-a=copyMail]')
+    check('the address can be copied', en.evaluate('navigator.clipboard.readText()') == 'evanfermi.media@gmail.com' and en.locator('#toast').inner_text() == 'Address copied')
+    en.evaluate("()=>{navigator.clipboard.writeText=()=>Promise.reject(new Error('no'))}"); click(en, '[data-a=copyMail]')
+    check('if copying fails, the message shows the address', 'evanfermi.media@gmail.com' in en.locator('#toast').inner_text()); click(en, '#sheet [data-a=close]')
+    def phone(ua, model=None):
+        ctx = br.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, service_workers='block', user_agent=ua); q = ctx.new_page()
+        if model: ctx.new_cdp_session(q).send('Emulation.setUserAgentOverride', {'userAgent': ua, 'userAgentMetadata': {'platform': 'Android', 'platformVersion': '16.0.0', 'architecture': '', 'model': model, 'mobile': True}})
+        else: q.add_init_script("Object.defineProperty(Navigator.prototype,'userAgentData',{get:()=>undefined})")
+        q.clock.install(time=f'{DAY}T10:20:00'); q.add_init_script(seed('ru', 'chalk', 'auto')); q.goto(url); q.wait_for_selector('#board .day', state='attached'); W(q, 1500); r = mail(q)[2]; ctx.close(); return r
+    A, I = 'Mozilla/5.0 (Linux; Android %s) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Mobile Safari/537.36', 'Mozilla/5.0 (iPhone; CPU iPhone OS %s like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) %sMobile/15E148'
+    for name, want, got in (('Chrome on Android tells the model', 'Pixel 10a, Android 16', phone(A % '10; K', 'Pixel 10a')), ('Android without a model', 'Android', phone(A % '10; K')),
+                            ('older Android browser', 'SM-G960F, Android 9', phone(A % '9; SM-G960F Build/PPR1')), ('iPhone in Safari', 'iPhone, iOS 26.1', phone(I % ('18_7', 'Version/26.1 '))), ('iPhone, installed app', 'iPhone, iOS 18.7+', phone(I % ('18_7', '')))):
+        check(f'device in the letter: {name}', got == ['Что случилось или чего не хватает?', '---', f'Версия: {ver}', f'Устройство: {want}', 'Графика: Полная (Авто)'], got[3])
     open_day(en); en.screenshot(path=str(OUT / 'undo-glow-classic.png'))
     tap_block(en, 'b1'); click(en, '[data-a=blkDel]'); check('English undo label', en.locator(undo).inner_text() == 'Undo')
     check('no missing translations, no page errors', en.evaluate('window.__i18nMiss.size') == 0 and not en.errs, str(en.errs or ''))

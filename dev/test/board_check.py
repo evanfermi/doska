@@ -24,7 +24,7 @@ with sync_playwright() as p:
     cdp = ctx.new_cdp_session(pg)
     W = lambda ms: (pg.clock.run_for(ms), pg.wait_for_timeout(60))
     def grab(name=None):
-        b = pg.screenshot(); 
+        b = pg.screenshot(animations='disabled')   # the light around today breathes: freeze it
         if name: (OUT / f'board-{tag}-{name}.png').write_bytes(b)
         return np.asarray(Image.open(io.BytesIO(b)).convert('RGB')).astype(int)
     def box(k): return pg.evaluate("k=>{const r=document.querySelector(`.day[data-k='${k}']`).getBoundingClientRect();return [r.left,r.top,r.width,r.height]}", k)

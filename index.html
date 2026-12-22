@@ -69,6 +69,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 html[data-theme="chalk"] #dots,html[data-gfx="lite"] #dots{display:none}
 /* What you see is drawn on this canvas (src/js/11b-paint.js) */
 #paint{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+/* Soft light around today's cell. Its own small layer over the canvas: the GPU changes only its opacity, so it can breathe
+   without redrawing the board. placeGlow() in 11b-paint.js sets the place, the size and --b (how far the light reaches). */
+#todayGlow{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;--glow:96,128,255;--glow-in:0}
+#todayGlow::before,#todayGlow::after{content:"";position:absolute;inset:0;border-radius:inherit}
+#todayGlow::before{background:rgba(var(--glow),calc(var(--glow-in)*.8));box-shadow:0 0 var(--b) rgba(var(--glow),.38)}
+#todayGlow::after{background:rgba(var(--glow),var(--glow-in));box-shadow:0 0 calc(var(--b)*.7) rgba(var(--glow),.45),0 0 calc(var(--b)*2) calc(var(--b)*.25) rgba(var(--glow),.42);opacity:.5;animation:todayBreath 3.2s ease-in-out infinite alternate}
+@keyframes todayBreath{from{opacity:.08}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#todayGlow::after{animation:none}}
+html.asleep #todayGlow::after,html.asleep #nowl::after{animation-play-state:paused} /* the tab is hidden */
 /* The DOM board lies on top, transparent: it takes taps and is where the painter reads fonts, colors and sizes from.
    Rules below are therefore still the theme; only effects drawn by the painter itself are variables: */
 #board{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0}
@@ -145,6 +154,10 @@ html[data-theme="chalk"] #dots,html[data-gfx="lite"] #dots{display:none}
 .sec{margin-top:18px}
 .sec h3{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
 .sec-note{font-size:13px;line-height:1.35;color:var(--muted);margin:8px 2px 0}
+.mailrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.mailrow .sec-note{margin:0 2px;min-width:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.mailrow b{color:var(--ink);font-weight:600}
+.mailrow .btn{flex:none}
 textarea,input[type=text]{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:#FAFAF7;border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
 textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);background:#fff}
 #noteText{min-height:180px;line-height:1.5;background:#FFFBE6;border-color:#EFE6B8}
@@ -412,6 +425,7 @@ html[data-theme="chalk"]{
   --on-accent:#2A3C35;
 }
 html[data-theme="chalk"] body{background:var(--ground)}
+html[data-theme="chalk"] #todayGlow{--glow:242,210,102;--glow-in:.06}
 html[data-theme="chalk"] #vp{background-color:var(--ground);background-image:radial-gradient(ellipse 60% 45% at 18% 28%,rgba(233,231,222,.04),transparent 70%),radial-gradient(ellipse 50% 40% at 82% 72%,rgba(233,231,222,.03),transparent 70%);background-size:100% 100%!important;background-position:0 0!important}
 html[data-theme="chalk"] .month{background:transparent;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(233,231,222,.2)}
 html[data-theme="chalk"] .mtitle .mn{font-weight:400;font-size:54px;letter-spacing:0;text-shadow:0 0 1px rgba(233,231,222,.45)}
@@ -516,9 +530,10 @@ html[data-theme="chalk"] .ob .s4{animation-name:ob-s4C}
    no numbers when the whole board is far away. */
 html[data-gfx="lite"] #vp{background-image:none!important}
 html[data-gfx="lite"] #nowl::after{animation:none;opacity:.22}
+html[data-gfx="lite"] #todayGlow::after{animation:none}
 </style>
 
-<div id="vp"><div id="dots"></div><canvas id="paint" aria-hidden="true"></canvas><div id="board"></div></div>
+<div id="vp"><div id="dots"></div><canvas id="paint" aria-hidden="true"></canvas><div id="todayGlow" hidden></div><div id="board"></div></div>
 
 <div id="top" class="ui">
   <div class="pill">
@@ -622,10 +637,16 @@ const EN={
 "Отменить":"Undo",
 "Комментарий удалён":"Comment deleted",
 "Шаблон удалён":"Template deleted",
-"Написать отзыв":"Send feedback",
-"Идея или ошибка. Откроется GitHub, нужен аккаунт, отзыв виден всем":"An idea or a bug. Opens GitHub: you need an account, and feedback is public",
+"Сообщить об ошибке / предложить идею":"Report a bug / suggest an idea",
+"Откроется готовое письмо. В нём будут версия, модель телефона и режим графики, а заметки и расписание не добавляются никогда":"Opens a ready email. It includes the app version, phone model and graphics mode, and never your notes or schedule",
+"Если почта не открылась:":"If mail didn’t open:",
+"Скопировать":"Copy",
+"Адрес скопирован":"Address copied",
+"Не получилось скопировать. Адрес: {0}":"Couldn’t copy. The address is {0}",
+"Версия":"Version",
+"Устройство":"Device",
 "Что случилось или чего не хватает?":"What went wrong, or what is missing?",
-"Отзыв: ":"Feedback: ",
+"Отзыв о Доске":"Doska feedback",
 "Копировать":"Copy",
 "Графит":"Graphite",
 "Песок":"Sand",
@@ -1391,11 +1412,22 @@ function sizeCanvas(){
   const w=vp.clientWidth,h=vp.clientHeight,k=Math.min(devicePixelRatio||1,GFX_LITE?1.5:3);
   if(w===cvW&&h===cvH&&k===cvK)return;cvW=w;cvH=h;cvK=k;cv.width=Math.round(w*k);cv.height=Math.round(h*k);
 }
+// the breathing light around today (CSS #todayGlow) follows the drawn cell; off screen it is hidden, which also stops it
+const glow=$('todayGlow');let glowKey='';
+function placeGlow(){
+  const c=PC.get(builtToday),s=C.s,w=CELL*s,b=8+20*Math.min(s,1.2),x=c?C.x+c.x*s:0,y=c?C.y+c.y*s:0,m=b*2.5;
+  const off=!c||x+w<-m||y+w<-m||x>cvW+m||y>cvH+m;
+  if(glow.hidden!==off)glow.hidden=off;if(off)return;
+  const key=s+'|'+TH.cellR,st=glow.style;
+  if(key!==glowKey){glowKey=key;st.width=st.height=w+'px';st.borderRadius=TH.cellR*s+'px';st.setProperty('--b',b.toFixed(1)+'px');}
+  st.transform=`translate(${x}px,${y}px)`;
+}
 function drawBoard(){
   if(!MODEL.months.length)return;
-  if(typeof DV!=='undefined'&&DV.open&&!DV.anim)return; // the day view covers the board
+  if(DV.open&&!DV.anim){glow.hidden=true;return;} // the day view covers the board
   if(!TH)readTheme();
   sizeCanvas();
+  placeGlow();
   const s=C.s,k=cvK,lite=GFX_LITE,sel=selecting(),T=TH;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
   ctx.setTransform(k*s,0,0,k*s,k*C.x,k*C.y);
@@ -1485,7 +1517,7 @@ function drawBoard(){
 }
 window.__cam=C; // read by dev/test
 cv.addEventListener('contextrestored',themeChanged);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestDraw();});
+document.addEventListener('visibilitychange',()=>{document.documentElement.classList.toggle('asleep',document.hidden);if(!document.hidden)requestDraw();});
 addEventListener('resize',requestDraw);addEventListener('pageshow',requestDraw);
 /* ================= gestures ================= */
 const P=new Map();let gst=null,lpTimer=null,edgeRAF=null,lastPt=null;
@@ -1700,18 +1732,13 @@ const ICON_PLUS='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 const ICON_MINUS='<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
 async function reloadSafe(){for(const [k,t] of [...noteTimers]){clearTimeout(t);noteTimers.delete(k);}try{await writeNow();}catch{}location.reload();}
 function regionChanged(){const v={...V};buildBoard();Object.assign(V,v);if(DV.open)renderDay(false);else apply();openSettings();}
-// Feedback opens a new GitHub issue: no server, and the user sees all of the text before sending it.
-const FEEDBACK_URL='https://github.com/evanfermi/doska/issues/new';
-function feedbackHref(){
-  const body=`${tr('Что случилось или чего не хватает?')}\n\n\n---\n${LANG} · ${THEME} · ${GFX_LITE?'lite':'full'} · ${innerWidth}×${innerHeight}`;
-  return `${FEEDBACK_URL}?title=${encodeURIComponent(tr('Отзыв: '))}&body=${encodeURIComponent(body)}`;
-}
 function openSettings(){
   const c=S.cfg,last=c.start+c.count-1,keep=sheetKind==='settings'?$('sheet').scrollTop:0;
   const html=`
   <div class="sh-head"><div class="t"><div class="eyebrow">${APP}</div><div class="sh-title">${tr('Настройки')}</div></div>
     <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
-  <div class="sec"><h3>${tr('Помощь')}</h3><div class="olist"><button class="opt" data-a="openGuide"><b>${tr('Как пользоваться')}</b><span>${tr('Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия')}</span></button><button class="opt" data-a="openInstall"><b>${tr('Установить на телефон')}</b><span>${tr('Инструкция для iPhone и Android')}</span></button><button class="opt" data-a="replayTips"><b>${tr('Показать подсказки снова')}</b><span>${tr('Те, что появляются при первом запуске')}</span></button><a class="opt" id="feedback" href="${esc(feedbackHref())}" target="_blank" rel="noopener"><b>${tr('Написать отзыв')}</b><span>${tr('Идея или ошибка. Откроется GitHub, нужен аккаунт, отзыв виден всем')}</span></a></div></div>
+  <div class="sec"><h3>${tr('Помощь')}</h3><div class="olist"><button class="opt" data-a="openGuide"><b>${tr('Как пользоваться')}</b><span>${tr('Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия')}</span></button><button class="opt" data-a="openInstall"><b>${tr('Установить на телефон')}</b><span>${tr('Инструкция для iPhone и Android')}</span></button><button class="opt" data-a="replayTips"><b>${tr('Показать подсказки снова')}</b><span>${tr('Те, что появляются при первом запуске')}</span></button><a class="opt" id="feedback" href="${esc(feedbackHref())}"><b>${tr('Сообщить об ошибке / предложить идею')}</b><span>${tr('Откроется готовое письмо. В нём будут версия, модель телефона и режим графики, а заметки и расписание не добавляются никогда')}</span></a></div>
+    <div class="mailrow"><p class="sec-note">${tr('Если почта не открылась:')}<br><b>${FEEDBACK_MAIL}</b></p><button class="btn" data-a="copyMail">${tr('Скопировать')}</button></div></div>
   <div class="sec"><h3>${LANG==='en'?'Language · Язык':'Язык · Language'}</h3><div class="seg" id="langSeg"><button data-lang="auto" class="${LANGS.includes(LOC.lang)?'':'on'}">${tr('Авто')}</button><button data-lang="ru" class="${LOC.lang==='ru'?'on':''}">Русский</button><button data-lang="en" class="${LOC.lang==='en'?'on':''}">English</button></div></div>
   <div class="sec"><h3>${tr('Оформление')}</h3><div class="seg"><button data-th="chalk" class="${THEME==='chalk'?'on':''}">${tr('Мел')}</button><button data-th="classic" class="${THEME==='classic'?'on':''}">${tr('Классика')}</button></div></div>
   <div class="sec"><h3>${tr('Графика')}</h3><div class="seg"><button data-gq="auto" class="${GFX_PREF==='auto'?'on':''}">${tr('Авто')}</button><button data-gq="full" class="${GFX_PREF==='full'?'on':''}">${tr('Полная')}</button><button data-gq="lite" class="${GFX_PREF==='lite'?'on':''}">${tr('Лёгкая')}</button></div>
@@ -1734,6 +1761,33 @@ function openSettings(){
     <button class="opt" data-a="backupLoad"><b>${tr('Восстановить из копии')}</b><span>${tr('Файл .json, сохранённый раньше. Текущие данные будут заменены.')}</span></button></div></div>
   <div class="sec"><h3>${tr('Экспорт')}</h3><button class="opt" data-a="openExport"><b>${tr('Экспорт заметок')}</b><span>${tr('Для Obsidian: заметки, расписание блоков и группы с комментариями')}</span></button></div>`;
   openSheet('settings',null,html);$('sheet').scrollTop=keep;
+}
+/* ================= feedback by mail ================= */
+// Settings -> Help opens a ready letter in the mail app: no server, and the user sees all of the text before sending.
+// Added on its own: app version, phone model, graphics mode. Never add notes, blocks or groups here.
+const APP_VERSION='v15'; // dev/build.mjs puts VERSION from sw.js here
+const FEEDBACK_MAIL='evanfermi.media@gmail.com';
+let DEVICE=deviceFromUA(navigator.userAgent||'');
+// Chrome on Android writes "Android 10; K" for every phone and tells the real model only when asked
+try{navigator.userAgentData.getHighEntropyValues(['model','platformVersion']).then(v=>{if(v.model)DEVICE=`${v.model}, Android ${parseInt(v.platformVersion)||''}`.trim();}).catch(()=>{});}catch{}
+function deviceFromUA(u){
+  const ipad=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
+  if(ipad||/iPhone|iPod/.test(u)){
+    // since iOS 26 the system version here is stuck at 18.x; Safari's own version is right, but an installed app has none
+    const s=/Version\/([\d.]+)/.exec(u),o=/OS (\d+)_(\d+)/.exec(u);
+    return (ipad?'iPad':'iPhone')+(s?`, iOS ${s[1]}`:o?`, iOS ${o[1]}.${o[2]}${+o[1]===18&&+o[2]>=6?'+':''}`:'');}
+  const a=/Android ([\d.]+)(?:; ([^;)]+))?/.exec(u);
+  if(a){const m=(a[2]||'').replace(/ Build.*/,'');return m==='K'?'Android':(/^(Mobile|Tablet)?$/.test(m)?'':m+', ')+'Android '+a[1];}
+  return /Windows/.test(u)?'Windows':/CrOS/.test(u)?'ChromeOS':/Macintosh/.test(u)?'Mac':/Linux/.test(u)?'Linux':'?';
+}
+function feedbackHref(){
+  const body=[tr('Что случилось или чего не хватает?'),'','','','---',`${tr('Версия')}: ${APP_VERSION}`,`${tr('Устройство')}: ${DEVICE}`,
+    `${tr('Графика')}: ${tr(GFX_LITE?'Лёгкая':'Полная')}${GFX_PREF==='auto'?` (${tr('Авто')})`:''}`].join('\r\n');
+  return `mailto:${FEEDBACK_MAIL}?subject=${encodeURIComponent(tr('Отзыв о Доске'))}&body=${encodeURIComponent(body)}`;
+}
+function copyMail(){
+  const no=()=>toast(tr('Не получилось скопировать. Адрес: {0}',FEEDBACK_MAIL));
+  try{navigator.clipboard.writeText(FEEDBACK_MAIL).then(()=>toast(tr('Адрес скопирован')),no);}catch{no();}
 }
 /* ================= block clipboard ================= */
 let CLIP=null;
@@ -2008,6 +2062,7 @@ $('sheet').addEventListener('click',e=>{
     if(act==='openGuide'){openGuide(sheetKind==='settings'?'settings':null);return;}
     if(act==='openGuideDay'){openGuide(null);return;}
     if(act==='replayTips'){replayTips();return;}
+    if(act==='copyMail'){copyMail();return;}
     if(act==='openInstall'){openInstall(OS_GUESS);return;}
     if(act==='installDone'){lsSet('doska-inst-off','1');$('inst').hidden=true;closeSheet();return;}
     if(act==='installNow'){const ev=INSTALL_EVT;INSTALL_EVT=null;if(ev){ev.prompt();(ev.userChoice||Promise.resolve()).then(r=>{if(r&&r.outcome==='accepted'){lsSet('doska-inst-off','1');closeSheet();}else openInstall('android');});}return;}
@@ -2222,13 +2277,13 @@ function openDayView(k){
   if(sv.s>MAX_S){const cx=r?r.x+r.w/2:innerWidth/2,cy=r?r.y+r.h/2:innerHeight/2,bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;sv={s:MAX_S,x:cx-bx*MAX_S,y:cy-by*MAX_S};}
   DV.savedV=sv;DV.key=k;DV.open=true;DV.pick=null;
   dv.hidden=false;renderDay(true);updateDvBars();maybeDayTour();
-  if(reduceMotion||!r){dv.style.clipPath='';return;}
+  if(reduceMotion||!r){dv.style.clipPath='';requestDraw();return;}
   DV.anim=true;
   dv.classList.remove('anim');dv.style.clipPath=clipFor(r,9*V.s);
   dv.getBoundingClientRect();
   dv.classList.add('anim');dv.style.clipPath='inset(0px 0px 0px 0px round 0px)';
   zoomRaw(r.x+r.w/2,r.y+r.h/2,V.s*2.2);fly(320);requestDraw();
-  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';DV.anim=false;},370);
+  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';DV.anim=false;requestDraw();},370); // the last draw hides the light around today
 }
 function closeDayView(){
   if(!DV.open||DV.anim)return;

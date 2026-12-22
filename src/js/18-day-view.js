@@ -117,13 +117,13 @@ function openDayView(k){
   if(sv.s>MAX_S){const cx=r?r.x+r.w/2:innerWidth/2,cy=r?r.y+r.h/2:innerHeight/2,bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;sv={s:MAX_S,x:cx-bx*MAX_S,y:cy-by*MAX_S};}
   DV.savedV=sv;DV.key=k;DV.open=true;DV.pick=null;
   dv.hidden=false;renderDay(true);updateDvBars();maybeDayTour();
-  if(reduceMotion||!r){dv.style.clipPath='';return;}
+  if(reduceMotion||!r){dv.style.clipPath='';requestDraw();return;}
   DV.anim=true;
   dv.classList.remove('anim');dv.style.clipPath=clipFor(r,9*V.s);
   dv.getBoundingClientRect();
   dv.classList.add('anim');dv.style.clipPath='inset(0px 0px 0px 0px round 0px)';
   zoomRaw(r.x+r.w/2,r.y+r.h/2,V.s*2.2);fly(320);requestDraw();
-  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';DV.anim=false;},370);
+  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';DV.anim=false;requestDraw();},370); // the last draw hides the light around today
 }
 function closeDayView(){
   if(!DV.open||DV.anim)return;

@@ -3,3 +3,4 @@
    no numbers when the whole board is far away. */
 html[data-gfx="lite"] #vp{background-image:none!important}
 html[data-gfx="lite"] #nowl::after{animation:none;opacity:.22}
+html[data-gfx="lite"] #todayGlow::after{animation:none}

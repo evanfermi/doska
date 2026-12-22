@@ -55,6 +55,7 @@ with sync_playwright() as p:
     for i in range(110):
         x += 3 if (i // 30) % 2 == 0 else -3
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y + (i % 7)}]}); pg.wait_for_timeout(60)
+        if i % 10 == 9 and pg.evaluate('__gfxProbe.done'): break   # the app has measured enough frames
     probe = pg.evaluate('({n: __gfxProbe.s.length, med: [...__gfxProbe.s].sort((a,b)=>a-b)[__gfxProbe.s.length>>1]})'); print('     probe:', probe)
     cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
     cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1}); pg.wait_for_timeout(1500)

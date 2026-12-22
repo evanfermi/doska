@@ -50,7 +50,7 @@ def run(browser, url, name, ctx_opts, lang=None, theme=None, cross=False):
     page.goto(url); page.wait_for_timeout(1500)
     shots = {}
     def shot(tag):
-        p = OUT / f'{name}-{tag}.png'; page.screenshot(path=str(p)); shots[tag] = p
+        p = OUT / f'{name}-{tag}.png'; page.screenshot(path=str(p), animations='disabled'); shots[tag] = p
     shot('board')
     if ctx_opts.get('has_touch'):
         tap(page, '#todayBtn'); page.wait_for_timeout(1200); shot('today')

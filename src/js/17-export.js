@@ -153,6 +153,7 @@ $('sheet').addEventListener('click',e=>{
     if(act==='openGuide'){openGuide(sheetKind==='settings'?'settings':null);return;}
     if(act==='openGuideDay'){openGuide(null);return;}
     if(act==='replayTips'){replayTips();return;}
+    if(act==='copyMail'){copyMail();return;}
     if(act==='openInstall'){openInstall(OS_GUESS);return;}
     if(act==='installDone'){lsSet('doska-inst-off','1');$('inst').hidden=true;closeSheet();return;}
     if(act==='installNow'){const ev=INSTALL_EVT;INSTALL_EVT=null;if(ev){ev.prompt();(ev.userChoice||Promise.resolve()).then(r=>{if(r&&r.outcome==='accepted'){lsSet('doska-inst-off','1');closeSheet();}else openInstall('android');});}return;}

@@ -15,6 +15,10 @@
 .sec{margin-top:18px}
 .sec h3{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
 .sec-note{font-size:13px;line-height:1.35;color:var(--muted);margin:8px 2px 0}
+.mailrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.mailrow .sec-note{margin:0 2px;min-width:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.mailrow b{color:var(--ink);font-weight:600}
+.mailrow .btn{flex:none}
 textarea,input[type=text]{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:#FAFAF7;border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
 textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);background:#fff}
 #noteText{min-height:180px;line-height:1.5;background:#FFFBE6;border-color:#EFE6B8}

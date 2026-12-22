@@ -6,6 +6,15 @@
 html[data-theme="chalk"] #dots,html[data-gfx="lite"] #dots{display:none}
 /* What you see is drawn on this canvas (src/js/11b-paint.js) */
 #paint{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+/* Soft light around today's cell. Its own small layer over the canvas: the GPU changes only its opacity, so it can breathe
+   without redrawing the board. placeGlow() in 11b-paint.js sets the place, the size and --b (how far the light reaches). */
+#todayGlow{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;--glow:96,128,255;--glow-in:0}
+#todayGlow::before,#todayGlow::after{content:"";position:absolute;inset:0;border-radius:inherit}
+#todayGlow::before{background:rgba(var(--glow),calc(var(--glow-in)*.8));box-shadow:0 0 var(--b) rgba(var(--glow),.38)}
+#todayGlow::after{background:rgba(var(--glow),var(--glow-in));box-shadow:0 0 calc(var(--b)*.7) rgba(var(--glow),.45),0 0 calc(var(--b)*2) calc(var(--b)*.25) rgba(var(--glow),.42);opacity:.5;animation:todayBreath 3.2s ease-in-out infinite alternate}
+@keyframes todayBreath{from{opacity:.08}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#todayGlow::after{animation:none}}
+html.asleep #todayGlow::after,html.asleep #nowl::after{animation-play-state:paused} /* the tab is hidden */
 /* The DOM board lies on top, transparent: it takes taps and is where the painter reads fonts, colors and sizes from.
    Rules below are therefore still the theme; only effects drawn by the painter itself are variables: */
 #board{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0}

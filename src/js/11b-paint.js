@@ -103,11 +103,22 @@ function sizeCanvas(){
   const w=vp.clientWidth,h=vp.clientHeight,k=Math.min(devicePixelRatio||1,GFX_LITE?1.5:3);
   if(w===cvW&&h===cvH&&k===cvK)return;cvW=w;cvH=h;cvK=k;cv.width=Math.round(w*k);cv.height=Math.round(h*k);
 }
+// the breathing light around today (CSS #todayGlow) follows the drawn cell; off screen it is hidden, which also stops it
+const glow=$('todayGlow');let glowKey='';
+function placeGlow(){
+  const c=PC.get(builtToday),s=C.s,w=CELL*s,b=8+20*Math.min(s,1.2),x=c?C.x+c.x*s:0,y=c?C.y+c.y*s:0,m=b*2.5;
+  const off=!c||x+w<-m||y+w<-m||x>cvW+m||y>cvH+m;
+  if(glow.hidden!==off)glow.hidden=off;if(off)return;
+  const key=s+'|'+TH.cellR,st=glow.style;
+  if(key!==glowKey){glowKey=key;st.width=st.height=w+'px';st.borderRadius=TH.cellR*s+'px';st.setProperty('--b',b.toFixed(1)+'px');}
+  st.transform=`translate(${x}px,${y}px)`;
+}
 function drawBoard(){
   if(!MODEL.months.length)return;
-  if(typeof DV!=='undefined'&&DV.open&&!DV.anim)return; // the day view covers the board
+  if(DV.open&&!DV.anim){glow.hidden=true;return;} // the day view covers the board
   if(!TH)readTheme();
   sizeCanvas();
+  placeGlow();
   const s=C.s,k=cvK,lite=GFX_LITE,sel=selecting(),T=TH;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
   ctx.setTransform(k*s,0,0,k*s,k*C.x,k*C.y);
@@ -197,5 +208,5 @@ function drawBoard(){
 }
 window.__cam=C; // read by dev/test
 cv.addEventListener('contextrestored',themeChanged);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestDraw();});
+document.addEventListener('visibilitychange',()=>{document.documentElement.classList.toggle('asleep',document.hidden);if(!document.hidden)requestDraw();});
 addEventListener('resize',requestDraw);addEventListener('pageshow',requestDraw);
