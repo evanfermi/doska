@@ -1,0 +1,81 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Doska: проба видео</title>
+<!-- Not part of the app. Checks on a real phone what "My year" video needs: H.264 encoding, our MP4 file, sharing and saving. -->
+<style>
+body{margin:0;padding:20px 16px 40px;background:#2A3C35;color:#E9E7DE;font:16px/1.45 system-ui,sans-serif;max-width:520px;margin:auto}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:26px 0 8px}p{margin:0 0 12px;color:#C6CCC6}
+button{min-height:48px;width:100%;margin:0 0 10px;border:0;border-radius:12px;background:#F2D266;color:#2A3C35;font:600 16px system-ui;padding:0 14px}
+.two{display:flex;gap:12px;justify-content:center}.two>*{flex:1 1 0;min-width:0}
+button.sec{background:#3d534a;color:#E9E7DE}button:disabled{opacity:.4}
+video{display:block;width:158px;height:280px;margin:0 0 12px;border-radius:12px;background:#1d2b26}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1f2e28;border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;user-select:text;-webkit-user-select:text}
+</style></head><body>
+<h1>Проба видео</h1>
+<p>Проверяет, умеет ли этот телефон делать видео для «Мой год». Твои данные из Доски страница не читает, картинка ненастоящая.</p>
+<h2>1. Создать</h2>
+<button id="go">Создать пробное видео</button>
+<div class="two"><video id="vA" controls loop muted playsinline></video><video id="vB" controls loop muted playsinline></video></div>
+<h2>2. Проверить файл</h2>
+<p>Открой оба видео в Instagram или TikTok (публиковать не нужно) и посмотри на цвет фона. Он должен быть таким же зелёным, как на этой странице. Запомни, какой вариант точнее: А или Б.</p>
+<div class="two"><button id="shareA" disabled>Поделиться А</button><button id="shareB" disabled>Поделиться Б</button></div>
+<div class="two"><button id="saveA" class="sec" disabled>Сохранить А</button><button id="saveB" class="sec" disabled>Сохранить Б</button></div>
+<h2>3. Прислать результат</h2>
+<button id="copy" class="sec">Скопировать отчёт</button>
+<pre id="log">Нажми «Создать пробное видео».</pre>
+<script>document.write('<script src="../src/js/16b-mp4.js?t='+Date.now()+'"><\/script>');</script>
+<script>
+const $=id=>document.getElementById(id),W=1080,H=1920,FPS=30,N=90,lines=[],files={},NAME={A:'А',B:'Б'};let mark='';
+const say=s=>{lines.push(s);$('log').textContent=lines.join('\n');};
+let cv,x;function fresh(read){cv=document.createElement('canvas');cv.width=W;cv.height=H;x=cv.getContext('2d',{alpha:false,willReadFrequently:read});}fresh(false);
+// about as much drawing as the real board: 12 months, 372 days with numbers, a moving camera and a glow
+function draw(i){
+  const t=i/N,z=1+1.6*(1-Math.cos(Math.PI*t))/2,cx=W*.72,cy=H*.66;
+  x.setTransform(1,0,0,1,0,0);x.fillStyle='#2A3C35';x.fillRect(0,0,W,H);x.setTransform(z,0,0,z,cx-cx*z,cy-cy*z);
+  for(let m=0;m<12;m++){const mx=70+(m%3)*320,my=330+Math.floor(m/3)*330;
+    x.strokeStyle='rgba(233,231,222,.25)';x.lineWidth=2;x.strokeRect(mx-14,my-54,300,300);x.fillStyle='#E9E7DE';x.font='600 30px system-ui';x.fillText('Месяц '+(m+1),mx,my-18);
+    x.font='600 13px system-ui';for(let d=0;d<31;d++){const dx=mx+(d%7)*39,dy=my+Math.floor(d/7)*39,on=(m*31+d)/372<t*1.3;
+      x.fillStyle=on?['#EFA6B4','#A8DCC0','#A7CCEB','#C9B8EE'][m%4]:'rgba(233,231,222,.08)';x.beginPath();x.roundRect?x.roundRect(dx,dy,35,35,5):x.rect(dx,dy,35,35);x.fill();
+      x.fillStyle=on?'#2A3C35':'#97A69E';x.fillText(d+1,dx+5,dy+15);}}
+  const g=x.createRadialGradient(cx,cy,4,cx,cy,70);g.addColorStop(0,`rgba(242,210,102,${.35+.35*Math.sin(t*12.6)})`);g.addColorStop(1,'rgba(242,210,102,0)');x.fillStyle=g;x.fillRect(cx-70,cy-70,140,140);
+  x.setTransform(1,0,0,1,0,0);x.fillStyle='#F2D266';x.font='700 64px system-ui';x.textAlign='center';x.fillText('Доска',W/2,H-110);x.fillText(mark+' · кадр '+(i+1),W/2,160);x.textAlign='left';
+}
+function play(blob,v){return new Promise(res=>{v.src=URL.createObjectURL(blob);const done=s=>{clearTimeout(t);res(s);},t=setTimeout(()=>done('НЕ ОТКРЫЛОСЬ за 6 с'),6000);
+  v.onerror=()=>done('ОШИБКА: '+(v.error&&v.error.message||'?'));v.onloadeddata=()=>{v.play().catch(()=>{});done(`${v.videoWidth}×${v.videoHeight}, ${v.duration.toFixed(2)} с`);};});}
+async function recorder(){ // plan B: record the canvas in real time
+  if(typeof MediaRecorder==='undefined'||!cv.captureStream)return 'нет';
+  const type=['video/mp4;codecs=avc1.640028','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!type)return 'нет формата';
+  const r=new MediaRecorder(cv.captureStream(FPS),{mimeType:type,videoBitsPerSecond:8e6}),parts=[];r.ondataavailable=e=>parts.push(e.data);const end=new Promise(s=>r.onstop=s);r.start();
+  const t0=performance.now();let k=0;await new Promise(s=>{const f=()=>{const p=(performance.now()-t0)/1000;if(p>=2)return s();draw(Math.min(N-1,Math.floor(p*FPS)));k++;requestAnimationFrame(f);};f();});
+  r.stop();await end;return `${r.mimeType||type}, ${Math.round(new Blob(parts).size/1024)} КБ, ${k} кадров за 2 с`;
+}
+async function device(){try{const h=await navigator.userAgentData.getHighEntropyValues(['model','platformVersion']);if(h.model)return `${h.model}, Android ${parseInt(h.platformVersion)}`;}catch{}return '';}
+$('go').onclick=async()=>{
+  const b=$('go');b.disabled=true;lines.length=0;for(const k of ['A','B']){delete files[k];$('share'+k).disabled=$('save'+k).disabled=true;}
+  try{
+    say('Устройство: '+(await device()||'—'));say(navigator.userAgent);
+    const config=await h264Config(W,H,FPS);say('H.264 1080×1920: '+(config?config.codec:'НЕТ'));
+    if(config)for(const k of ['A','B'])try{
+      mark=NAME[k];fresh(k==='B');const t=performance.now(),blob=await encodeMp4({canvas:cv,fps:FPS,count:N,draw,config,tv:k==='B',progress:p=>{b.textContent=`Создаю ${mark}… ${Math.round(p*100)}%`;}});
+      const s=(performance.now()-t)/1000;say(`${mark}: ${s.toFixed(1)} с на 3 с видео (12 с ≈ ${Math.round(s*4)} с), ${Math.round(blob.size/1024)} КБ`);say(`${mark}: проигрывание ${await play(blob,$('v'+k))}`);
+      files[k]=new File([blob],`doska-proba-${k}.mp4`,{type:'video/mp4'});$('save'+k).disabled=false;$('share'+k).disabled=!(navigator.canShare&&navigator.canShare({files:[files[k]]}));
+    }catch(e){say(`${mark}: ОШИБКА ${e&&e.message||e}`);}
+    b.textContent='Проверяю запасной способ…';fresh(false);try{say('Запасной способ: '+await recorder());}catch(e){say('Запасной способ: ОШИБКА '+e);}
+    if(files.A||files.B)say('Поделиться файлом: '+($('shareA').disabled&&$('shareB').disabled?'НЕЛЬЗЯ':'можно'));
+  }catch(e){say('ОШИБКА: '+(e&&e.message||e));}
+  b.disabled=false;b.textContent='Создать ещё раз';
+};
+for(const k of ['A','B']){
+$('share'+k).onclick=()=>navigator.share({files:[files[k]]}).then(()=>say(`Поделиться ${NAME[k]}: отправлено`),e=>say(`Поделиться ${NAME[k]}: `+(e.name==='AbortError'?'закрыто без отправки':'ОШИБКА '+e.name+' '+e.message)));
+$('save'+k).onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(files[k]);a.download=files[k].name;document.body.appendChild(a);a.click();a.remove();say(`Сохранить ${NAME[k]}: нажато`);};}
+$('copy').onclick=()=>navigator.clipboard.writeText(lines.join('\n')).then(()=>{$('copy').textContent='Скопировано';setTimeout(()=>$('copy').textContent='Скопировать отчёт',1500);},()=>say('Не скопировалось: выдели текст вручную'));
+// The app's service worker (up to v15) keeps any page opened under /doska/ as the offline copy of the app. Put the app back.
+(async()=>{
+  if(!self.caches||!navigator.serviceWorker||!navigator.serviceWorker.controller)return;
+  await new Promise(r=>setTimeout(r,1500));const app=new URL('../index.html',location.href).href,tmp=app+'?fresh='+Date.now();
+  const r=await fetch(tmp,{cache:'no-store'});if(!r.ok||!(r.headers.get('content-type')||'').includes('html'))return;
+  const html=await r.text();if(!html.includes('id="board"'))return;
+  await new Promise(r=>setTimeout(r,300));
+  for(const k of await caches.keys())if(k.startsWith('doska-')){const c=await caches.open(k);await c.delete(tmp);await c.put(app,new Response(html,{headers:{'content-type':'text/html; charset=utf-8'}}));}
+  document.documentElement.dataset.healed='1';
+})().catch(()=>{});
+</script></body></html>
