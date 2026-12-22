@@ -1,5 +1,5 @@
 /* Service worker: keeps the app working offline. Bump VERSION on every release. */
-const VERSION='doska-v15';
+const VERSION='doska-v16';
 const ASSETS=[
   './','./index.html','./manifest.webmanifest','./manifest.en.webmanifest',
   './icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png',
@@ -18,7 +18,9 @@ self.addEventListener('fetch',e=>{
   if(url.origin!==self.location.origin)return;
   if(req.mode==='navigate'){
     // network first, so a new version arrives on the next start; cache when offline
-    e.respondWith(fetch(req).then(r=>{const cp=r.clone();caches.open(VERSION).then(c=>c.put('./index.html',cp));return r;})
+    // only the app itself may replace the offline copy, not an error page or another page opened under this address
+    const home=new URL('./',self.location).pathname,isApp=url.pathname===home||url.pathname===home+'index.html';
+    e.respondWith(fetch(req).then(r=>{if(isApp&&r.ok){const cp=r.clone();caches.open(VERSION).then(c=>c.put('./index.html',cp));}return r;})
       .catch(()=>caches.match('./index.html')));
     return;
   }

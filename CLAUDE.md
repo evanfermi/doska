@@ -30,6 +30,7 @@ python dev/test/undo_check.py       # undo after deleting, feedback letter, glow
 python dev/test/glow_check.py       # breathing light around today
 python dev/test/gfx_check.py        # graphics modes and the automatic switch to lite
 python dev/test/offline_check.py    # service worker caching, opening offline
+python dev/test/video_check.py      # "My year" video: real clips, frames, privacy, cancel, fallback
 python dev/test/visual_compare.py <old_dir> <new_dir>              # screenshot diff of two builds
 python dev/test/perf_zoom.py [dir] [--cpu 6] [--years 3] [--gfx lite]   # frame times on a heavy board
 python dev/test/zoom_frames.py [dir] [--gpu]                       # looks for months vanishing mid-pinch
@@ -57,6 +58,7 @@ For `visual_compare`, extract an old build into an existing folder with `git arc
 
 - Themes are still plain CSS. Effects with no DOM equivalent use CSS variables such as `--past-fill`, `--sel-tint`, `--today-w`, `--gmix`.
 - The painter draws from `MODEL` (filled by `buildYear`), `PC` (one record per day, filled by `decorateCell`) and `CHIPS` (group labels, `layoutChips`), not directly from `S`.
+- `drawBoard()` is the screen; `paintBoard(o)` does the drawing on the current `ctx` with any camera and size, and the "My year" video (`16c-year-video.js`) uses it too. Note text must never get into the video, and names must respect its “hide names” switch.
 - After any visible change to the board call `requestDraw()`; after a theme or font change call `themeChanged()`.
 - `V` is where the camera should be, `C` is where it is shown. `apply()` jumps, `apply(true)` flies.
 - The DOM board lags behind during movement. Call `syncDom()` before `getBoundingClientRect` or a hit test on it.

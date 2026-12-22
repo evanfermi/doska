@@ -153,6 +153,8 @@ $('sheet').addEventListener('click',e=>{
     if(act==='openGuide'){openGuide(sheetKind==='settings'?'settings':null);return;}
     if(act==='openGuideDay'){openGuide(null);return;}
     if(act==='replayTips'){replayTips();return;}
+    if(act==='openVideo'){openVideo();return;}
+    if(handleVideoAction(act))return;
     if(act==='copyMail'){copyMail();return;}
     if(act==='openInstall'){openInstall(OS_GUESS);return;}
     if(act==='installDone'){lsSet('doska-inst-off','1');$('inst').hidden=true;closeSheet();return;}
@@ -228,7 +230,7 @@ $('sheet').addEventListener('click',e=>{
     toast(added?tr('Добавлено {0} в «{1}»',daysWord(added),g.name):tr('Эти дни уже были в группе'));return;}
   if(gchip){openGroup(gchip.dataset.g);return;}
 });
-$('sheet').addEventListener('change',e=>{if(e.target.id==='autoStripe'){S.cfg.autoStripe=e.target.checked;saveCfg();if(DV.open)renderBlocks();return;}if(e.target.id==='pastOn'){S.cfg.pastOn=e.target.checked;saveCfg();applyPast();const sg=$('pastSeg');if(sg)sg.hidden=!S.cfg.pastOn;}});
+$('sheet').addEventListener('change',e=>{if(e.target.id==='vidHide'&&VID){VID.hide=e.target.checked;lsSet(VID_KEY,VID.hide?'1':'');videoPreview();return;}if(e.target.id==='autoStripe'){S.cfg.autoStripe=e.target.checked;saveCfg();if(DV.open)renderBlocks();return;}if(e.target.id==='pastOn'){S.cfg.pastOn=e.target.checked;saveCfg();applyPast();const sg=$('pastSeg');if(sg)sg.hidden=!S.cfg.pastOn;}});
 $('sheet').addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='ngName'){e.preventDefault();$('sheet').querySelector('[data-a="createGroup"]').click();}else if(e.target.id==='bName'){e.preventDefault();e.target.blur();}else if(e.target.id==='tplName'){e.preventDefault();const b=$('sheet').querySelector('[data-a="tplSave"]');b&&b.click();}});
 
 function vvFix(){

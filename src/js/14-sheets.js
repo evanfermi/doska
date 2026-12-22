@@ -2,12 +2,14 @@
 let sheetKind=null,sheetArg=null;
 let sheetOpenAt=0;
 function openSheet(kind,arg,html){
+  if(VID)videoClosed();
   sheetKind=kind;sheetArg=arg;sheetOpenAt=Date.now();
   $('sheet').innerHTML='<div class="grab"></div>'+html;
   $('scrim').hidden=false;$('sheetWrap').hidden=false;vvFix();
   $('sheet').scrollTop=0;
 }
 function closeSheet(){
+  if(VID)videoClosed();
   sheetKind=null;sheetArg=null;$('scrim').hidden=true;$('sheetWrap').hidden=true;$('sheet').innerHTML='';
 }
 $('scrim').onclick=()=>{if(Date.now()-sheetOpenAt<450)return;closeSheet();};
@@ -63,6 +65,7 @@ function openSettings(){
     <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
   <div class="sec"><h3>${tr('Помощь')}</h3><div class="olist"><button class="opt" data-a="openGuide"><b>${tr('Как пользоваться')}</b><span>${tr('Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия')}</span></button><button class="opt" data-a="openInstall"><b>${tr('Установить на телефон')}</b><span>${tr('Инструкция для iPhone и Android')}</span></button><button class="opt" data-a="replayTips"><b>${tr('Показать подсказки снова')}</b><span>${tr('Те, что появляются при первом запуске')}</span></button><a class="opt" id="feedback" href="${esc(feedbackHref())}"><b>${tr('Сообщить об ошибке / предложить идею')}</b><span>${tr('Откроется готовое письмо. В нём будут версия, модель телефона и режим графики, а заметки и расписание не добавляются никогда')}</span></a></div>
     <div class="mailrow"><p class="sec-note">${tr('Если почта не открылась:')}<br><b>${FEEDBACK_MAIL}</b></p><button class="btn" data-a="copyMail">${tr('Скопировать')}</button></div></div>
+  <div class="sec"><h3>${tr('Поделиться')}</h3><button class="opt" data-a="openVideo"><b>${tr('Видео «Мой год»')}</b><span>${tr('Короткий вертикальный ролик для Instagram и TikTok: твой год, сегодняшний день и его блоки')}</span></button></div>
   <div class="sec"><h3>${LANG==='en'?'Language · Язык':'Язык · Language'}</h3><div class="seg" id="langSeg"><button data-lang="auto" class="${LANGS.includes(LOC.lang)?'':'on'}">${tr('Авто')}</button><button data-lang="ru" class="${LOC.lang==='ru'?'on':''}">Русский</button><button data-lang="en" class="${LOC.lang==='en'?'on':''}">English</button></div></div>
   <div class="sec"><h3>${tr('Оформление')}</h3><div class="seg"><button data-th="chalk" class="${THEME==='chalk'?'on':''}">${tr('Мел')}</button><button data-th="classic" class="${THEME==='classic'?'on':''}">${tr('Классика')}</button></div></div>
   <div class="sec"><h3>${tr('Графика')}</h3><div class="seg"><button data-gq="auto" class="${GFX_PREF==='auto'?'on':''}">${tr('Авто')}</button><button data-gq="full" class="${GFX_PREF==='full'?'on':''}">${tr('Полная')}</button><button data-gq="lite" class="${GFX_PREF==='lite'?'on':''}">${tr('Лёгкая')}</button></div>

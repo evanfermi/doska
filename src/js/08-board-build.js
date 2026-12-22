@@ -44,7 +44,7 @@ function buildYear(y,o){
     const title=el('div','mtitle',`<span class="mn">${MONTHS[m]}</span><span class="mc">${dim} ${plural(dim,'день','дня','дней')}</span>`);
     title.dataset.m=m;title.dataset.y=y;card.appendChild(title);
     card.appendChild(el('div','wdrow','<span>'+tr('№')+'</span>'+wdOrder().map(i=>`<span${i===6?' class="sun"':''}>${WD[i]}</span>`).join('')));
-    const M={x:o.x+MX+col*(CW+G),y:o.y+TOP+row*(CH+G),t:MONTHS[m],mc:title.lastChild.textContent,cur:card.classList.contains('cur'),wd:[{t:tr('№')},...wdOrder().map(i=>({t:WD[i],sun:i===6}))],wk:[],days:[]};MODEL.months.push(M);
+    const M={yr:String(y),x:o.x+MX+col*(CW+G),y:o.y+TOP+row*(CH+G),t:MONTHS[m],mc:title.lastChild.textContent,cur:card.classList.contains('cur'),wd:[{t:tr('№')},...wdOrder().map(i=>({t:WD[i],sun:i===6}))],wk:[],days:[]};MODEL.months.push(M);
     const grid=el('div','mgrid');
     const off=colOf(new Date(y,m,1));
     const rowsSeen=new Set();

@@ -39,7 +39,7 @@ function decorate(){
       const box=el('div','chipbox');box.style.top=(r*(CELL+GAP))+'px';
       const ch=el('button','chip');ch.type='button';ch.tabIndex=-1;ch.dataset.g=id;ch.textContent=g.name||tr('Группа');
       ch.style.setProperty('--gf',col.f);ch.style.setProperty('--gi',col.i);box.appendChild(ch);L.grid.appendChild(box);
-      CHIPS.push({box,ch,m:L.M,t:ch.textContent,f:col.f,i:col.i,key:d.getFullYear()+'-'+m,r,x:WKW+GAP+c*(CELL+GAP),order:g.createdAt||0,w:0,h:0,px:0,pw:0});}
+      CHIPS.push({k,box,ch,m:L.M,t:ch.textContent,f:col.f,i:col.i,key:d.getFullYear()+'-'+m,r,x:WKW+GAP+c*(CELL+GAP),order:g.createdAt||0,w:0,h:0,px:0,pw:0});}
   }
   refreshChips();
   updateHint();

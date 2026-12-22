@@ -154,6 +154,13 @@ html.asleep #todayGlow::after,html.asleep #nowl::after{animation-play-state:paus
 .sec{margin-top:18px}
 .sec h3{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
 .sec-note{font-size:13px;line-height:1.35;color:var(--muted);margin:8px 2px 0}
+#vidStage{margin:14px auto 0;width:210px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+#vidStage canvas,#vidStage video{display:block;width:100%;height:100%;background:var(--ground)}
+#vidAct{justify-content:center}
+.btn.wide{width:100%}
+.vidbar{flex:1;min-width:0;height:42px;position:relative;border-radius:12px;overflow:hidden;background:var(--accent-soft);display:grid;place-items:center;font-weight:600;font-variant-numeric:tabular-nums}
+.vidbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);opacity:.35}
+.vidbar span{position:relative}
 .mailrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
 .mailrow .sec-note{margin:0 2px;min-width:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 .mailrow b{color:var(--ink);font-weight:600}
@@ -641,6 +648,20 @@ const EN={
 "Откроется готовое письмо. В нём будут версия, модель телефона и режим графики, а заметки и расписание не добавляются никогда":"Opens a ready email. It includes the app version, phone model and graphics mode, and never your notes or schedule",
 "Если почта не открылась:":"If mail didn’t open:",
 "Скопировать":"Copy",
+"Поделиться":"Share",
+"Видео":"Video",
+"Мой год":"My year",
+"Видео «Мой год»":"“My year” video",
+"Короткий вертикальный ролик для Instagram и TikTok: твой год, сегодняшний день и его блоки":"A short vertical clip for Instagram and TikTok: your year, today and its blocks",
+"Скрыть названия блоков и групп":"Hide block and group names",
+"Видео создаётся на устройстве и никуда не отправляется. Текст заметок в него не попадает никогда.":"The video is made on your device and is not sent anywhere. Note text never appears in it.",
+"Предпросмотр видео":"Video preview",
+"Создать видео":"Create video",
+"Создаю видео…":"Creating the video…",
+"Создаю видео… {0}%":"Creating the video… {0}%",
+"Не получилось создать видео. Не сворачивай приложение и попробуй ещё раз":"Couldn’t create the video. Keep the app open and try again",
+"Не получилось поделиться. Сохрани файл и отправь его сам":"Couldn’t share. Save the file and send it yourself",
+"Заново":"Start over",
 "Адрес скопирован":"Address copied",
 "Не получилось скопировать. Адрес: {0}":"Couldn’t copy. The address is {0}",
 "Версия":"Version",
@@ -1133,7 +1154,7 @@ function buildYear(y,o){
     const title=el('div','mtitle',`<span class="mn">${MONTHS[m]}</span><span class="mc">${dim} ${plural(dim,'день','дня','дней')}</span>`);
     title.dataset.m=m;title.dataset.y=y;card.appendChild(title);
     card.appendChild(el('div','wdrow','<span>'+tr('№')+'</span>'+wdOrder().map(i=>`<span${i===6?' class="sun"':''}>${WD[i]}</span>`).join('')));
-    const M={x:o.x+MX+col*(CW+G),y:o.y+TOP+row*(CH+G),t:MONTHS[m],mc:title.lastChild.textContent,cur:card.classList.contains('cur'),wd:[{t:tr('№')},...wdOrder().map(i=>({t:WD[i],sun:i===6}))],wk:[],days:[]};MODEL.months.push(M);
+    const M={yr:String(y),x:o.x+MX+col*(CW+G),y:o.y+TOP+row*(CH+G),t:MONTHS[m],mc:title.lastChild.textContent,cur:card.classList.contains('cur'),wd:[{t:tr('№')},...wdOrder().map(i=>({t:WD[i],sun:i===6}))],wk:[],days:[]};MODEL.months.push(M);
     const grid=el('div','mgrid');
     const off=colOf(new Date(y,m,1));
     const rowsSeen=new Set();
@@ -1220,7 +1241,7 @@ function decorate(){
       const box=el('div','chipbox');box.style.top=(r*(CELL+GAP))+'px';
       const ch=el('button','chip');ch.type='button';ch.tabIndex=-1;ch.dataset.g=id;ch.textContent=g.name||tr('Группа');
       ch.style.setProperty('--gf',col.f);ch.style.setProperty('--gi',col.i);box.appendChild(ch);L.grid.appendChild(box);
-      CHIPS.push({box,ch,m:L.M,t:ch.textContent,f:col.f,i:col.i,key:d.getFullYear()+'-'+m,r,x:WKW+GAP+c*(CELL+GAP),order:g.createdAt||0,w:0,h:0,px:0,pw:0});}
+      CHIPS.push({k,box,ch,m:L.M,t:ch.textContent,f:col.f,i:col.i,key:d.getFullYear()+'-'+m,r,x:WKW+GAP+c*(CELL+GAP),order:g.createdAt||0,w:0,h:0,px:0,pw:0});}
   }
   refreshChips();
   updateHint();
@@ -1313,7 +1334,8 @@ function fitKeys(keys,anim){
 // The DOM board (#board) stays on top, fully transparent: it takes taps, holds text for screen readers, and is
 // the source of fonts, colors and text positions: readTheme() measures sample elements, so a theme is still only CSS.
 // Data to draw: MODEL (filled by buildYear), PC (one record per day, filled by decorateCell), CHIPS (layoutChips).
-const cv=$('paint'),ctx=cv.getContext('2d'),mctx=document.createElement('canvas').getContext('2d'); // mctx only measures text
+const cv=$('paint'),mctx=document.createElement('canvas').getContext('2d'); // mctx only measures text
+let ctx=cv.getContext('2d'); // where the painter draws now: the screen, or a video frame (16c-year-video.js)
 const MODEL={years:[],months:[],bars:[]};
 const PC=new Map();
 const C={x:0,y:0,s:0.2};          // the camera as shown; V is where it should be (they differ only during a flight)
@@ -1335,8 +1357,12 @@ function stopFlight(){if(!flight)return;flight=null;V.x=C.x;V.y=C.y;V.s=C.s;appl
 function stepFlight(t){
   const f=flight;if(!f.t0)f.t0=t;const p=clamp((t-f.t0)/f.dur,0,1);
   if(p>=1){flight=null;Object.assign(C,V);return;}
-  const e=f.ease(p),r=V.s/f.s0,s=f.s0*Math.pow(r,e),q=Math.abs(r-1)<0.002?e:(s-f.s0)/(V.s-f.s0);
-  C.s=s;C.x=f.x0+(V.x-f.x0)*q;C.y=f.y0+(V.y-f.y0)*q;
+  camMix(C,{x:f.x0,y:f.y0,s:f.s0},V,f.ease(p));
+}
+// a camera on the way from a to b (e: 0..1): zooms by equal ratios, around one fixed point of the screen
+function camMix(out,a,b,e){
+  const r=b.s/a.s,s=a.s*Math.pow(r,e),q=Math.abs(r-1)<0.002?e:(s-a.s)/(b.s-a.s);
+  out.s=s;out.x=a.x+(b.x-a.x)*q;out.y=a.y+(b.y-a.y)*q;return out;
 }
 function requestDraw(){if(!drawRAF)drawRAF=requestAnimationFrame(t=>{drawRAF=0;if(flight)stepFlight(t);drawBoard();if(flight)requestDraw();});}
 
@@ -1428,28 +1454,34 @@ function drawBoard(){
   if(!TH)readTheme();
   sizeCanvas();
   placeGlow();
-  const s=C.s,k=cvK,lite=GFX_LITE,sel=selecting(),T=TH;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.setTransform(k*s,0,0,k*s,k*C.x,k*C.y);
+  paintBoard({x:C.x,y:C.y,s:C.s,w:cvW,h:cvH,k:cvK,dpr:devicePixelRatio||1,lite:GFX_LITE,sel:selecting(),picked:S.sel});
+}
+// Draws the board on ctx. o: camera x,y,s; size w,h in CSS px, k = canvas pixels per CSS px, dpr = real pixels per CSS px (text fading);
+// sel = selection mode, picked = selected days. For the video also: year = draw only this year ("2026"), day(c) = record to draw
+// instead of c, chip(c) = opacity of a group label, noText = no note text.
+function paintBoard(o){
+  const s=o.s,k=o.k,lite=o.lite,sel=o.sel,T=TH;
+  ctx.setTransform(k*s,0,0,k*s,k*o.x,k*o.y);
   fillNow=fontNow='';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.globalAlpha=1;ctx.lineCap='butt';ctx.setLineDash([]);
   if('textRendering' in ctx)ctx.textRendering='geometricPrecision';
-  const L=-C.x/s,Tp=-C.y/s,R=L+cvW/s,B=Tp+cvH/s,on=(x,y,w,h)=>x<R&&x+w>L&&y<B&&y+h>Tp;
-  const dpr=devicePixelRatio||1,seen=(size,a=3.2,b=4.4)=>ramp(size*s*dpr,a,b); // text too small to read (in real screen pixels) fades out
+  const L=-o.x/s,Tp=-o.y/s,R=L+o.w/s,B=Tp+o.h/s,on=(x,y,w,h)=>x<R&&x+w>L&&y<B&&y+h>Tp;
+  const seen=(size,a=3.2,b=4.4)=>ramp(size*s*o.dpr,a,b); // text too small to read (in real screen pixels) fades out
 
   // "+ year" bars
-  for(const b of MODEL.bars){if(!on(b.x,b.y,b.w,b.h))continue;const a=T.add;
+  for(const b of MODEL.bars){if(o.year||!on(b.x,b.y,b.w,b.h))continue;const a=T.add;
     if(!clear(a.bg)){fill(a.bg);rr(b.x,b.y,b.w,b.h,a.r);}
     ctx.setLineDash([a.w*3,a.w*2]);ringIn(b.x,b.y,b.w,b.h,a.r,a.w,a.line);ctx.setLineDash([]);
     const pw=textW(a.plus,'+'),tw=textW(a,b.t),tot=pw+a.gap+tw;fill(a.color);ctx.save();ctx.translate(b.x+b.w/2,b.y+b.h/2);if(b.v)ctx.rotate(-Math.PI/2);
     type(a.plus);ctx.fillText('+',-tot/2,a.plus.size*0.32);type(a);ctx.fillText(b.t,-tot/2+pw+a.gap,a.size*0.35);ctx.restore();fillNow=fontNow='';}
   // year headings
-  for(const y of MODEL.years){const n=T.ynum,m=T.ymeta,x=y.x+T.yx,mx=x+n.x+textW(n,y.t)+36;
+  for(const y of MODEL.years){if(o.year&&y.t!==o.year)continue;const n=T.ynum,m=T.ymeta,x=y.x+T.yx,mx=x+n.x+textW(n,y.t)+36;
     if(!on(x,y.y,mx-x+textW(m,y.meta)+16,T.yh))continue;
     if(sel){fill(T.accentSoft);rr(x,y.y,mx-x+textW(m,y.meta)+16,T.yh,24);}
     type(n);fill(n.color);ctx.fillText(y.t,x+n.x,y.y+n.top+n.base);
     if(seen(m.size)){type(m);fill(m.color);ctx.fillText(y.meta,mx,y.y+m.top+m.base);}}
   // month cards
-  const ms=MODEL.months.filter(m=>on(m.x-8,m.y-8,CW+16,CH+16));
+  const ms=MODEL.months.filter(m=>(!o.year||m.yr===o.year)&&on(m.x-8,m.y-8,CW+16,CH+16));
   if(!clear(T.card)){
     if(T.cardShadow&&!lite){fill('rgba(24,26,48,.017)');for(const g of [14,7,1])for(const m of ms)rr(m.x-g,m.y+7-g,CW+g*2,CH+g*2,T.cardR+Math.max(g,0));} // a few flat layers: canvas blur is slow on phones
     fill(T.card);for(const m of ms)rr(m.x,m.y,CW,CH,T.cardR);}
@@ -1465,13 +1497,13 @@ function drawBoard(){
     if(aWk){ctx.globalAlpha=aWk;type(T.wk);fill(sel?T.accent:T.wk.color);for(const w of m.wk)ctx.fillText(w.t,m.x+20+(WKW-textW(T.wk,w.t))/2,w.y+T.wk.base);}
     ctx.globalAlpha=1;}
   // days
-  const cs=[];for(const m of ms)for(const c of m.days)if(on(c.x-4,c.y-4,CELL+8,CELL+8))cs.push(c);
+  const cs=[];for(const m of ms)for(const c of m.days)if(on(c.x-4,c.y-4,CELL+8,CELL+8))cs.push(o.day?o.day(c):c);
   const flat=T.cellR*s<1.3,r=T.cellR,far=1-ramp(s,0.34,0.5);
   for(const we of [false,true]){const c0=we?T.cellWe:T.cell;fill(c0);for(const c of cs)if(!c.g&&c.we===we)rr(c.x,c.y,CELL,CELL,r,flat);}
   for(const c of cs)if(c.g){const n=c.g.length;
     if(n===1){fill(gfill(c.g[0]));rr(c.x,c.y,CELL,CELL,r,flat);continue;}
     const w=CELL/n;for(let i=0;i<n;i++){fill(gfill(c.g[i]));rr(c.x+i*w,c.y,w,CELL,[i?0:r,i===n-1?r:0,i===n-1?r:0,i?0:r],flat);}}
-  const aNp=ramp(s,0.72,0.86);
+  const aNp=o.noText?0:ramp(s,0.72,0.86);
   if(aNp){ctx.globalAlpha=aNp;type(T.np);fill(T.np.color);for(const c of cs)if(c.note){
     const ls=noteLines(c,CELL-14-(c.bars?10:0)),y=c.y+T.np.top;type(T.np);for(let i=0;i<ls.length;i++)ctx.fillText(ls[i],c.x+T.np.x,y+T.np.base+i*T.npLH);}ctx.globalAlpha=1;}
   if(S.cfg.pastOn&&S.cfg.pastStyle==='fill'){fill(T.pastFill);for(const c of cs)if(c.past)rr(c.x,c.y,CELL,CELL,r,flat);}
@@ -1502,13 +1534,13 @@ function drawBoard(){
       type(t);if(c.g&&T.dnShadow.grp&&!lite&&s>0.25){fill(T.dnShadow.grp);ctx.fillText(c.t,c.x+t.x,c.y+t.top+t.base+1.4);}
       fill(t.color);ctx.fillText(c.t,c.x+t.x,c.y+t.top+t.base);
       if(t.ring){ctx.save();ctx.translate(c.x+t.x0-11,c.y+t.top-10);ctx.scale(44/60,44/60);ctx.strokeStyle=T.accent;ctx.lineWidth=3.4;ctx.lineCap='round';ctx.stroke(RING);ctx.restore();fillNow=fontNow='';}}
-    if(S.sel.size&&S.sel.has(c.k)){fill(T.selTint);rr(c.x,c.y,CELL,CELL,r,flat);ringIn(c.x,c.y,CELL,CELL,r,T.selW+(9-T.selW)*far,T.accent);}}
+    if(o.picked&&o.picked.has(c.k)){fill(T.selTint);rr(c.x,c.y,CELL,CELL,r,flat);ringIn(c.x,c.y,CELL,CELL,r,T.selW+(9-T.selW)*far,T.accent);}}
   // group labels
   if(CHIPS.length){const h=T.chip;layoutChips(clamp(0.75/s,1,3.6));
-    for(const c of CHIPS){if(!c.pw)continue;const m=c.m,x=m.x+20+c.px,y1=m.y+GRID_Y+c.r*(CELL+GAP)-3,ls=chipLs,H=c.h*ls;
+    for(const c of CHIPS){if(!c.pw||(o.year&&c.m.yr!==o.year))continue;const a=o.chip?o.chip(c):1;if(!a)continue;const m=c.m,x=m.x+20+c.px,y1=m.y+GRID_Y+c.r*(CELL+GAP)-3,ls=chipLs,H=c.h*ls;
       if(!on(x,y1-H,c.pw,H))continue;
       const f=c.f,ink=c.i,pick=v=>v==='f'?f:v==='i'?ink:v,w=c.pw/ls;
-      ctx.save();ctx.translate(x,y1);ctx.scale(ls,ls);
+      ctx.save();ctx.globalAlpha=a;ctx.translate(x,y1);ctx.scale(ls,ls);
       if(h.bt&&!lite&&s>0.2){ctx.fillStyle='rgba(24,26,48,.07)';rr(-0.6,-c.h+0.6,w+1.2,c.h+1.2,h.r+0.6);}
       ctx.fillStyle=pick(h.bg);rr(0,-c.h,w,c.h,[h.r,h.r,h.rb,h.rb]);
       if(h.bt)ringIn(0,-c.h,w,c.h,h.r,h.bt,pick(h.fg));else if(h.bb){ctx.fillStyle=f;ctx.fillRect(0,-h.bb,w,h.bb);}
@@ -1678,12 +1710,14 @@ $('selectBtn').onclick=()=>{
 let sheetKind=null,sheetArg=null;
 let sheetOpenAt=0;
 function openSheet(kind,arg,html){
+  if(VID)videoClosed();
   sheetKind=kind;sheetArg=arg;sheetOpenAt=Date.now();
   $('sheet').innerHTML='<div class="grab"></div>'+html;
   $('scrim').hidden=false;$('sheetWrap').hidden=false;vvFix();
   $('sheet').scrollTop=0;
 }
 function closeSheet(){
+  if(VID)videoClosed();
   sheetKind=null;sheetArg=null;$('scrim').hidden=true;$('sheetWrap').hidden=true;$('sheet').innerHTML='';
 }
 $('scrim').onclick=()=>{if(Date.now()-sheetOpenAt<450)return;closeSheet();};
@@ -1739,6 +1773,7 @@ function openSettings(){
     <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
   <div class="sec"><h3>${tr('Помощь')}</h3><div class="olist"><button class="opt" data-a="openGuide"><b>${tr('Как пользоваться')}</b><span>${tr('Коротко о жестах и функциях: доска, день, блоки, группы, резервная копия')}</span></button><button class="opt" data-a="openInstall"><b>${tr('Установить на телефон')}</b><span>${tr('Инструкция для iPhone и Android')}</span></button><button class="opt" data-a="replayTips"><b>${tr('Показать подсказки снова')}</b><span>${tr('Те, что появляются при первом запуске')}</span></button><a class="opt" id="feedback" href="${esc(feedbackHref())}"><b>${tr('Сообщить об ошибке / предложить идею')}</b><span>${tr('Откроется готовое письмо. В нём будут версия, модель телефона и режим графики, а заметки и расписание не добавляются никогда')}</span></a></div>
     <div class="mailrow"><p class="sec-note">${tr('Если почта не открылась:')}<br><b>${FEEDBACK_MAIL}</b></p><button class="btn" data-a="copyMail">${tr('Скопировать')}</button></div></div>
+  <div class="sec"><h3>${tr('Поделиться')}</h3><button class="opt" data-a="openVideo"><b>${tr('Видео «Мой год»')}</b><span>${tr('Короткий вертикальный ролик для Instagram и TikTok: твой год, сегодняшний день и его блоки')}</span></button></div>
   <div class="sec"><h3>${LANG==='en'?'Language · Язык':'Язык · Language'}</h3><div class="seg" id="langSeg"><button data-lang="auto" class="${LANGS.includes(LOC.lang)?'':'on'}">${tr('Авто')}</button><button data-lang="ru" class="${LOC.lang==='ru'?'on':''}">Русский</button><button data-lang="en" class="${LOC.lang==='en'?'on':''}">English</button></div></div>
   <div class="sec"><h3>${tr('Оформление')}</h3><div class="seg"><button data-th="chalk" class="${THEME==='chalk'?'on':''}">${tr('Мел')}</button><button data-th="classic" class="${THEME==='classic'?'on':''}">${tr('Классика')}</button></div></div>
   <div class="sec"><h3>${tr('Графика')}</h3><div class="seg"><button data-gq="auto" class="${GFX_PREF==='auto'?'on':''}">${tr('Авто')}</button><button data-gq="full" class="${GFX_PREF==='full'?'on':''}">${tr('Полная')}</button><button data-gq="lite" class="${GFX_PREF==='lite'?'on':''}">${tr('Лёгкая')}</button></div>
@@ -1765,7 +1800,7 @@ function openSettings(){
 /* ================= feedback by mail ================= */
 // Settings -> Help opens a ready letter in the mail app: no server, and the user sees all of the text before sending.
 // Added on its own: app version, phone model, graphics mode. Never add notes, blocks or groups here.
-const APP_VERSION='v15'; // dev/build.mjs puts VERSION from sw.js here
+const APP_VERSION='v16'; // dev/build.mjs puts VERSION from sw.js here
 const FEEDBACK_MAIL='evanfermi.media@gmail.com';
 let DEVICE=deviceFromUA(navigator.userAgent||'');
 // Chrome on Android writes "Android 10; K" for every phone and tells the real model only when asked
@@ -1907,6 +1942,238 @@ function maybeNag(){
 $('nagSave').onclick=backupSave;
 $('nagLater').onclick=()=>{lsSet('doska-nag-snooze',String(Date.now()+3*DAYMS));$('nag').hidden=true;};
 
+/* ================= mp4 file ================= */
+// Puts H.264 frames from a WebCodecs VideoEncoder into an .mp4 file: one video track, no sound, index first.
+// frames: [{data:Uint8Array, key:bool, ts:microseconds}] in the order the encoder gave them; cfg: decoderConfig of the first frame.
+function mp4File({frames,cfg,width,height,fps}){
+  const SC=90000,step=SC/fps,n=frames.length,total=Math.round(n*step),enc=new TextEncoder();
+  const u8=(...a)=>new Uint8Array(a),u16=(...a)=>{const b=new DataView(new ArrayBuffer(a.length*2));a.forEach((v,i)=>b.setUint16(i*2,v));return new Uint8Array(b.buffer);};
+  const u32=(...a)=>{const b=new DataView(new ArrayBuffer(a.length*4));a.forEach((v,i)=>b.setInt32(i*4,v|0));return new Uint8Array(b.buffer);};
+  const zero=k=>new Uint8Array(k),str=s=>enc.encode(s);
+  const join=ps=>{const o=new Uint8Array(ps.reduce((s,p)=>s+p.length,0));let i=0;for(const p of ps){o.set(p,i);i+=p.length;}return o;};
+  const box=(t,...ps)=>{const b=join(ps);return join([u32(b.length+8),str(t),b]);},full=(t,ver,flags,...ps)=>box(t,u32(ver*0x1000000+flags),...ps);
+  const matrix=u32(0x10000,0,0,0,0x10000,0,0,0,0x40000000);
+  // show time minus decode time; not zero only if the encoder reorders frames
+  const off=frames.map((f,i)=>Math.round((f.ts-frames[0].ts)*SC/1e6)-Math.round(i*step)),shift=Math.max(0,-Math.min(...off)),moved=off.some(v=>Math.abs(v)>1);
+  const d=cfg.description,avcC=ArrayBuffer.isView(d)?new Uint8Array(d.buffer,d.byteOffset,d.byteLength):new Uint8Array(d);
+  const col=cfg.colorSpace||{},pick=(m,v)=>m[v]||2,P=pick({bt709:1,bt470bg:5,smpte170m:6},col.primaries),T=pick({bt709:1,smpte170m:6,'iec61966-2-1':13},col.transfer),M=pick({rgb:0,bt709:1,bt470bg:5,smpte170m:6},col.matrix);
+  const entry=box('avc1',zero(6),u16(1),zero(16),u16(width,height),u32(0x480000,0x480000,0),u16(1),zero(32),u16(24,0xffff),box('avcC',avcC),
+    ...(col.matrix?[box('colr',str('nclx'),u16(P,T,M),u8(col.fullRange?128:0))]:[]));
+  // equal frame times are written as runs; rounding can give two different values when fps does not divide 90000
+  const dts=i=>Math.round(i*step),runs=[];for(let i=0;i<n;i++){const v=dts(i+1)-dts(i),l=runs[runs.length-1];if(l&&l[1]===v)l[0]++;else runs.push([1,v]);}
+  const keys=[];frames.forEach((f,i)=>{if(f.key)keys.push(i+1);});
+  const head=box('ftyp',str('isom'),u32(512),str('isomiso2avc1mp41'));
+  const moov=at=>box('moov',
+    full('mvhd',0,0,u32(0,0,SC,total,0x10000),u16(0x100,0),zero(8),matrix,zero(24),u32(2)),
+    box('trak',full('tkhd',0,3,u32(0,0,1,0,total),zero(8),u16(0,0,0,0),matrix,u32(width*65536,height*65536)),
+      ...(moved?[box('edts',full('elst',0,0,u32(1,total,shift,0x10000)))]:[]),
+      box('mdia',full('mdhd',0,0,u32(0,0,SC,total),u16(0x55c4,0)),full('hdlr',0,0,u32(0),str('vide'),zero(12),str('Doska\0')),
+        box('minf',full('vmhd',0,1,zero(8)),box('dinf',full('dref',0,0,u32(1),full('url ',0,1))),
+          box('stbl',full('stsd',0,0,u32(1),entry),full('stts',0,0,u32(runs.length,...runs.flat())),
+            ...(moved?[full('ctts',0,0,u32(n,...off.flatMap(v=>[1,v+shift])))]:[]),
+            full('stss',0,0,u32(keys.length,...keys)),full('stsc',0,0,u32(1,1,n,1)),full('stsz',0,0,u32(0,n,...frames.map(f=>f.data.length))),full('stco',0,0,u32(1,at)))))));
+  const size=frames.reduce((s,f)=>s+f.data.length,0),at=head.length+moov(0).length+8;
+  return new Blob([head,moov(at),u32(size+8),str('mdat'),...frames.map(f=>f.data)],{type:'video/mp4'});
+}
+// The best H.264 setting this device can encode, or null
+async function h264Config(width,height,fps){
+  if(typeof VideoEncoder==='undefined')return null;
+  for(const codec of ['avc1.640028','avc1.4d0028','avc1.42e028']){
+    const c={codec,width,height,bitrate:8e6,framerate:fps,avc:{format:'avc'}};
+    try{if((await VideoEncoder.isConfigSupported(c)).supported)return c;}catch{}}
+  return null;
+}
+// Chrome encodes a canvas in full brightness range, which video apps may show with wrong contrast. This converts a frame
+// to what phone cameras and social networks use: BT.709, limited range, 4:2:0.
+function tvFrame(canvas,opts){
+  const w=canvas.width,h=canvas.height,p=canvas.getContext('2d').getImageData(0,0,w,h).data,n=w*h,out=new Uint8Array(n*3/2);
+  let u=n,v=n+n/4;
+  for(let y=0,i=0,o=0;y<h;y++)for(let x=0;x<w;x++,i+=4,o++){
+    const r=p[i],g=p[i+1],b=p[i+2];out[o]=(11966*r+40254*g+4064*b+1081344)>>16; // 16 + 219/255 * (.2126r + .7152g + .0722b)
+    if(!(y&1)&&!(x&1)){const j=i+w*4,R=r+p[i+4]+p[j]+p[j+4],G=g+p[i+5]+p[j+1]+p[j+5],B=b+p[i+6]+p[j+2]+p[j+6];
+      out[u++]=(-6596*R-22189*G+28785*B+33685504)>>18;out[v++]=(28785*R-26145*G-2640*B+33685504)>>18;}}
+  return new VideoFrame(out,{...opts,format:'I420',codedWidth:w,codedHeight:h,colorSpace:{primaries:'bt709',transfer:'bt709',matrix:'bt709',fullRange:false}});
+}
+// Draws and encodes a video frame by frame, so a slow phone only takes longer and never drops frames.
+// draw(i) paints frame i on canvas; progress(0..1); stop() returning true cancels (resolves to null).
+async function encodeMp4({canvas,fps,count,draw,progress,stop,config,tv}){
+  const frames=[];let cfg=null,fail=null;
+  const enc=new VideoEncoder({output:(c,m)=>{const data=new Uint8Array(c.byteLength);c.copyTo(data);frames.push({data,key:c.type==='key',ts:c.timestamp});if(!cfg&&m&&m.decoderConfig&&m.decoderConfig.description)cfg=m.decoderConfig;},error:e=>{fail=e;}});
+  const rest=ms=>new Promise(r=>setTimeout(r,ms)),off=()=>!!(stop&&stop());
+  try{
+    enc.configure(config);
+    for(let i=0;i<count;i++){
+      if(fail)throw fail;if(off())return null;
+      draw(i);const t={timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)},f=tv?tvFrame(canvas,t):new VideoFrame(canvas,t);
+      try{enc.encode(f,{keyFrame:i%fps===0});}finally{f.close();}
+      if(progress)progress((i+1)/count);
+      do await rest();while(enc.encodeQueueSize>3&&!fail&&!off());
+    }
+    let done=false;enc.flush().then(()=>{done=true;},e=>{fail=fail||e;});
+    while(!done&&!fail){if(off())return null;await rest(20);} // a phone may hold the encoder in the background: cancelling must still work
+    if(fail)throw fail;
+  }finally{if(enc.state!=='closed')enc.close();}
+  if(!cfg||frames.length!==count)throw new Error(`encoder gave ${frames.length} of ${count} frames${cfg?'':', no description'}`);
+  return mp4File({frames,cfg,width:canvas.width,height:canvas.height,fps});
+}
+// Plan B for browsers without H.264 in WebCodecs: records the canvas while it plays, in real time
+async function recordCanvas({canvas,fps,count,draw,progress,stop}){
+  if(typeof MediaRecorder==='undefined'||!canvas.captureStream)return null;
+  const type=['video/mp4;codecs=avc1.640028','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!type)return null;
+  draw(0);const st=canvas.captureStream(fps),r=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:8e6}),parts=[];
+  r.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
+  const end=new Promise(ok=>{r.onstop=ok;});let whole=false,hide=null;
+  try{
+    whole=await new Promise((ok,no)=>{
+      // in the background frames stop but the recording goes on: such a clip is spoiled
+      hide=()=>{if(document.hidden)ok(false);};document.addEventListener('visibilitychange',hide);
+      r.onerror=e=>no(e.error||new Error('recorder'));r.start();const t0=performance.now();
+      const f=()=>{try{const i=Math.floor((performance.now()-t0)*fps/1000);if(stop())return ok(false);if(i>=count)return ok(true);draw(i);progress((i+1)/count);requestAnimationFrame(f);}catch(e){no(e);}};f();});
+  }finally{document.removeEventListener('visibilitychange',hide);if(r.state!=='inactive')r.stop();else r.onstop();st.getTracks().forEach(t=>t.stop());}
+  await end;
+  return whole&&parts.length?new Blob(parts,{type:(r.mimeType||type).split(';')[0]}):null;
+}
+/* ================= "My year" video ================= */
+// A vertical clip made on the device: the year fills up day by day, the camera flies to today, the day opens and its blocks grow.
+// videoStory() prepares everything once; its draw(ctx,k,t) paints second t, the same for the preview and for the file.
+// Privacy: note text is never drawn. With "hide names" on, block titles and group names are not drawn either.
+// Everything important stays between 130 and 1560 px of the 1920: above and below, TikTok and Instagram put their own buttons and texts.
+const VID_W=390,VID_H=390*16/9,VID_FPS=30,VID_OUT=1080/390,VID_KEY='doska-video-hide'; // drawn as on a 390 px wide phone, saved as 1080×1920
+function videoStory(hide){
+  if(!TH)readTheme();
+  const root=getComputedStyle(document.documentElement),va=n=>root.getPropertyValue(n).trim(),ui=va('--f-ui'),disp=va('--f-display'),chalk=THEME==='chalk';
+  const F=(w,size,fam)=>({font:`${w} ${size}px ${fam}`,size,ls:'0px'}),dispW=chalk?400:700;
+  const gs=getComputedStyle($('todayGlow')),glowC=gs.getPropertyValue('--glow').trim(),glowIn=+gs.getPropertyValue('--glow-in')||0;
+  const rgba=(hex,a)=>`rgba(${hexRgb(hex).join(',')},${a})`,ground=va('--ground'),col={line:va('--line'),muted:va('--muted'),ink:va('--ink'),accent:va('--accent'),now:va('--now'),paper:getComputedStyle(tl).backgroundColor};
+  const tk=builtToday,yNow=+tk.slice(0,4),yr=onBoard(yNow)?yNow:S.cfg.start,year=String(yr);
+  // the day that opens: today, or the closest day of this year that has blocks
+  const far=k=>Math.abs(parseKey(k)-parseKey(tk)),busy=Object.keys(S.days).filter(k=>PC.has(k)&&k.slice(0,4)===year&&dayBlocks(k).length).sort((a,b)=>far(a)-far(b));
+  const key=busy[0]||(PC.has(tk)?tk:year+'-01-01'),opens=busy.length>0,cell=PC.get(key),M=chipLayers[yr+'-'+(+key.slice(5,7)-1)].M;
+  // seconds
+  const FILL0=.4,FILL=4.2,FLY=5,NEAR=7.2,OPEN=7.9,GROW=8.3,SIGN=opens?11:8.6,len=SIGN+1.5;
+  // every day twice: empty, and with its colors. Past days are not dimmed here, the whole year should shine
+  const keys=[...PC.keys()].filter(k=>k.slice(0,4)===year).sort(),days=new Map();
+  keys.forEach((k,i)=>{const c=PC.get(k),un=s=>s.replace(/^past ?/,''),full={...c,past:false,flags:un(c.flags),flagsG:un(c.flagsG),note:c.note?'•':''};
+    days.set(k,{c,full,empty:{...full,g:null,note:'',bars:null},at:FILL0+FILL*i/(keys.length-1),rich:!!(c.g||c.note||c.bars)});});
+  const fitTo=(x,y,w,h,ax,ay,aw,ah)=>{const s=Math.min(aw/w,ah/h);return {s,x:ax+(aw-w*s)/2-x*s,y:ay+(ah-h*s)/2-y*s};};
+  const o=blockOrigin(yr-S.cfg.start),camY=fitTo(o.x+MX,o.y+70,3*CW+2*G,TOP-70+4*CH+3*G,20,50,350,462),camM=fitTo(M.x,M.y,CW,CH,14,116,362,376);
+  const z=2.2,px=camM.x+(cell.x+CELL/2)*camM.s,py=camM.y+(cell.y+CELL/2)*camM.s,camD={s:camM.s*z,x:px-(px-camM.x)*z,y:py-(py-camM.y)*z};
+  const cam={x:0,y:0,s:1},prog=(t,a,d)=>clamp((t-a)/d,0,1);
+  // the opened day
+  const list=dayBlocks(key).slice().sort((a,b)=>a.start-b.start),pos=layoutCols(list),d=parseKey(key),isT=key===tk,nowAt=nowMin();
+  let h0=0,h1=24;if(opens){h0=Math.floor(Math.min(...list.map(b=>b.start))/60);h1=Math.ceil(Math.max(...list.map(b=>b.start+b.dur))/60);while(h1-h0<6){if(h0>0)h0--;if(h1-h0<6&&h1<24)h1++;}}
+  const Y0=150,Y1=500,per=(Y1-Y0)/((h1-h0)*60),X0=60,XW=VID_W-X0-16,step=per*60<15?3:per*60<22?2:1,gap=Math.min(.26,1.5/Math.max(list.length,1));
+  let bg=null,bgK=0;
+  function ground2(k){ // the board's background with its soft chalk smudges, prepared once per size
+    if(bg&&bgK===k)return;bg=document.createElement('canvas');bgK=k;const w=bg.width=Math.round(VID_W*k),h=bg.height=Math.round(VID_H*k),g=bg.getContext('2d');g.fillStyle=ground;g.fillRect(0,0,w,h);
+    if(chalk)for(const [x,y,rx,ry,a] of [[.18,.28,.6,.45,.04],[.82,.72,.5,.4,.03]]){g.save();g.translate(x*w,y*h);g.scale(rx*w,ry*h);const r=g.createRadialGradient(0,0,0,0,0,.7);r.addColorStop(0,`rgba(233,231,222,${a})`);r.addColorStop(1,'rgba(233,231,222,0)');g.fillStyle=r;g.fillRect(-1,-1,2,2);g.restore();}
+  }
+  // same light as #todayGlow in CSS, made of flat rings around the cell
+  function halo(x,y,w,r,b,a){const n=16,at=i=>a*.5*(1-i/n)*(1-i/n);
+    for(let i=1;i<=n;i++){const e=b*i/n;ctx.fillStyle=`rgba(${glowC},${(at(i-1)-at(i)).toFixed(4)})`;ctx.beginPath();if(ctx.roundRect){ctx.roundRect(x-e,y-e,w+e*2,w+e*2,r+e);ctx.roundRect(x,y,w,w,r);}else{ctx.rect(x-e,y-e,w+e*2,w+e*2);ctx.rect(x,y,w,w);}ctx.fill('evenodd');}}
+  function drawGlow(t){
+    const c=days.get(tk);if(!c||t<c.at)return;const s=cam.s,x=cam.x+c.c.x*s,y=cam.y+c.c.y*s,w=CELL*s,r=TH.cellR*s,b=8+20*Math.min(s,1.2),br=(.08+.92*(.5+.5*Math.cos((t-NEAR)*Math.PI/1.6)))*prog(t,c.at,.5);
+    halo(x,y,w,r,b,.38);halo(x,y,w,r,b*.7,.45*br);halo(x,y,w,r,b*2.2,.42*br);if(glowIn){ctx.fillStyle=`rgba(${glowC},${glowIn*br})`;rr(x,y,w,w,r);}
+    fillNow='';
+  }
+  function drawDay(t,k){
+    const p=EASE_OUT(prog(t,OPEN,.55)),q=1-p,x=px-CELL*camM.s/2,y=py-CELL*camM.s/2,w=CELL*camM.s,bx=x*q,by=y*q,bw=w*q+VID_W*p,bh=w*q+VID_H*p;
+    ctx.save();ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,bw,bh,TH.cellR*camM.s*q);else ctx.rect(bx,by,bw,bh);ctx.clip();
+    fillNow=fontNow='';fill(ground);ctx.fillRect(0,0,VID_W,VID_H);fill(col.paper);ctx.fillRect(0,Y0-14,VID_W,VID_H);
+    const title=fDMY(d);let f=F(dispW,chalk?36:24,disp);const tw=textW(f,title);if(tw>350)f=F(dispW,f.size*350/tw,disp);
+    type(f);fill(col.ink);ctx.fillText(title,(VID_W-textW(f,title))/2,90);
+    const sf=F(500,15,ui),a=isT?tr('сегодня'):'',b=(isT?' · ':'')+wdName(d,isT),sx=(VID_W-textW(sf,a)-textW(sf,b))/2;type(sf);if(a){fill(col.accent);ctx.fillText(a,sx,116);}fill(col.muted);ctx.fillText(b,sx+textW(sf,a),116);
+    const lf=F(400,chalk?13:11,chalk?disp:ui);
+    for(let h=h0;h<=h1;h+=step){const yy=Y0+(h-h0)*60*per;fill(col.line);ctx.fillRect(X0-4,yy-.5,VID_W,1);if(h<24){type(lf);fill(col.muted);ctx.fillText(fmtLab(h*60,true),14,yy+4);}}
+    list.forEach((b,i)=>{
+      const g=EASE_OUT(prog(t,GROW+i*gap,.45));if(!g)return;const c=pos[b.id]||{col:0,total:1},cw=XW/c.total,bx=X0+c.col*cw+(c.col?2:0),bw=cw-(c.total>1?3:0),by=Y0+(b.start-h0*60)*per+1,full=Math.max(b.dur*per-2,3),bh=full*g,ink2=ink(b.color);
+      fill(b.color);rr(bx,by,bw,bh,Math.min(chalk?5:9,bh/2));
+      const time=fmtRange(b.start,b.start+b.dur),name=(b.done?'✓ ':'')+(b.title||tr('Без названия')),size=full>=17?13:full>=11?9.5:0;if(!size)return;
+      ctx.save();ctx.globalAlpha=prog(g,.6,.4);const tf=F(600,size,ui),base=full>=34?by+18:by+full/2+size*.36;type(tf);fill(ink2);ctx.fillText(cut(tf,hide?time:name,bw-16),bx+8,base);
+      if(!hide&&full>=36){const rf=F(500,11,ui);ctx.globalAlpha*=.72;type(rf);ctx.fillText(cut(rf,time,bw-16),bx+8,base+15);}
+      ctx.restore();fillNow=fontNow='';});
+    const na=prog(t,GROW+list.length*gap+.2,.5);
+    if(isT&&na&&nowAt>=h0*60&&nowAt<=h1*60){const yy=Y0+(nowAt-h0*60)*per;ctx.save();ctx.globalAlpha=na;fill(col.now);ctx.fillRect(X0-5,yy-1,VID_W,2);ctx.beginPath();ctx.arc(X0-1,yy,4,0,6.2832);ctx.fill();
+      const g=ctx.createLinearGradient(0,yy-18,0,yy+18);g.addColorStop(0,rgba(col.now,0));g.addColorStop(.5,rgba(col.now,.28));g.addColorStop(1,rgba(col.now,0));ctx.fillStyle=g;ctx.fillRect(X0-5,yy-18,VID_W,36);ctx.restore();fillNow='';}
+    ctx.restore();fillNow=fontNow='';
+  }
+  function drawSign(t){
+    const g=ctx.createLinearGradient(0,498,0,540);g.addColorStop(0,rgba(ground,0));g.addColorStop(1,rgba(ground,1));ctx.fillStyle=g;ctx.fillRect(0,498,VID_W,VID_H-498);
+    const p=EASE_FLY(prog(t,SIGN,.7));if(p){ctx.fillStyle=rgba(ground,p);ctx.fillRect(0,0,VID_W,VID_H);}
+    fillNow=fontNow='';const size=(chalk?34:26)*(1+.9*p),f=F(dispW,1,disp),y=562-206*p;f.font=`${dispW} ${size.toFixed(2)}px ${disp}`;
+    ctx.font=f.font;fill(col.accent);ctx.textAlign='center';ctx.fillText(APP,VID_W/2,y);
+    if(p>.4){ctx.globalAlpha=(p-.4)/.6;ctx.font=`${chalk?400:500} 24px ${disp}`;fill(col.ink);ctx.fillText(year,VID_W/2,y+40);ctx.globalAlpha=1;}
+    ctx.textAlign='left';fillNow=fontNow='';
+  }
+  return {len,year,
+    fonts:()=>Promise.all([`${dispW} 30px ${disp}`,`400 13px ${ui}`,`500 13px ${ui}`,`600 13px ${ui}`].map(f=>document.fonts.load(f,'Доска Doska 2026'))).catch(()=>{}),
+    draw(c2d,k,t){
+      if(!TH)readTheme();const keep=ctx;ctx=c2d;ctx.save();
+      try{
+        ground2(k);ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.drawImage(bg,0,0);
+        camMix(cam,camY,camM,EASE_FLY(prog(t,FLY,NEAR-FLY)));if(opens&&t>OPEN)camMix(cam,camM,camD,EASE_OUT(prog(t,OPEN,.55)));
+        if(!opens||t<OPEN+.6){
+          paintBoard({...cam,w:VID_W,h:VID_H,k,dpr:VID_OUT,lite:false,sel:false,year,noText:true,day:c=>{const q=days.get(c.k);return t>=q.at?q.full:q.empty;},chip:c=>{const q=!hide&&days.get(c.k);return q?prog(t,q.at,.35):0;}});
+          // a wave of light runs through the year and switches the days on
+          if(t<FILL0+FILL+.6){fill(col.accent);const r=TH.cellR;for(const q of days.values()){const a=(t-q.at)/.5;if(a>=0&&a<1){ctx.globalAlpha=(q.rich?.8:.3)*(1-a)*(1-a);rr(q.c.x,q.c.y,CELL,CELL,r);}}ctx.globalAlpha=1;}
+          ctx.setTransform(k,0,0,k,0,0);drawGlow(t);
+        }
+        ctx.setTransform(k,0,0,k,0,0);if(opens&&t>OPEN)drawDay(t,k);drawSign(t);
+      }finally{ctx.restore();ctx=keep;fillNow=fontNow='';}
+    }};
+}
+
+/* ----- the sheet ----- */
+let VID=null; // {hide, run, story, url, file}; run changes to stop whatever is going on
+function openVideo(){
+  const html=`
+  <div class="sh-head"><div class="t"><div class="eyebrow">${tr('Видео')}</div><div class="sh-title">${tr('Мой год')}</div></div>
+    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div id="vidStage"></div>
+  <div class="sec" id="vidOpt"><label class="toggle" for="vidHide"><span>${tr('Скрыть названия блоков и групп')}</span><input type="checkbox" id="vidHide"${lsGet(VID_KEY)==='1'?' checked':''}></label></div>
+  <div class="sec row" id="vidAct"></div>
+  <p class="sec-note">${tr('Видео создаётся на устройстве и никуда не отправляется. Текст заметок в него не попадает никогда.')}</p>`;
+  openSheet('video',null,html);VID={hide:lsGet(VID_KEY)==='1',run:0};videoPreview();
+}
+function videoClosed(){const v=VID;VID=null;if(v){v.run++;if(v.url)URL.revokeObjectURL(v.url);}}
+function videoCanvas(){const k=Math.min(devicePixelRatio||1,2)*210/VID_W,c=document.createElement('canvas');c.width=Math.round(VID_W*k);c.height=Math.round(VID_H*k);c.setAttribute('role','img');c.setAttribute('aria-label',tr('Предпросмотр видео'));$('vidStage').replaceChildren(c);return c;}
+function videoButtons(html){$('vidAct').innerHTML=html;}
+function videoPreview(){
+  const v=VID,run=++v.run;if(v.url){URL.revokeObjectURL(v.url);v.url='';}v.file=null;v.story=videoStory(v.hide);$('vidOpt').hidden=false;
+  const c=videoCanvas(),g=c.getContext('2d',{alpha:false}),k=c.width/VID_W,st=v.story;let t0=0;
+  videoButtons(`<button class="btn pri wide" data-a="vidMake">${tr('Создать видео')}</button>`);
+  const f=t=>{if(VID!==v||v.run!==run)return;t0=t0||t;st.draw(g,k,((t-t0)/1000)%(st.len+.4));requestAnimationFrame(f);};
+  st.fonts().then(()=>requestAnimationFrame(f));
+}
+async function videoMake(){
+  const v=VID,run=++v.run,stop=()=>VID!==v||v.run!==run,st=v.story,small=$('vidStage').firstChild,sg=small.getContext('2d'),count=Math.round(st.len*VID_FPS);
+  $('vidOpt').hidden=true;videoButtons(`<div class="vidbar"><i id="vidBar"></i><span id="vidPct" role="status">${tr('Создаю видео…')}</span></div><button class="btn" data-a="vidStop">${tr('Отмена')}</button>`);
+  const fresh=read=>{const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d',{alpha:false,willReadFrequently:read});
+    return {canvas:c,fps:VID_FPS,count,stop,draw:i=>{st.draw(g,c.width/VID_W,i/VID_FPS);if(i%5===0&&!stop())sg.drawImage(c,0,0,small.width,small.height);},
+      progress:p=>{if(!stop()){$('vidBar').style.width=(p*100).toFixed(1)+'%';$('vidPct').textContent=tr('Создаю видео… {0}%',Math.round(p*100));}}};};
+  let blob=null,lock=null;
+  try{lock=await navigator.wakeLock.request('screen');}catch{} // the screen must not go dark meanwhile
+  try{
+    await st.fonts();const config=await h264Config(1080,1920,VID_FPS);
+    if(config&&!stop())try{blob=await encodeMp4({...fresh(true),config,tv:true});}catch(e){console.warn('video:',e);}
+    if(!blob&&!stop())blob=await recordCanvas(fresh(false));
+  }catch(e){console.warn('video:',e);}
+  try{lock&&await lock.release();}catch{}
+  if(stop())return;
+  if(!blob){toast(tr('Не получилось создать видео. Не сворачивай приложение и попробуй ещё раз'));videoPreview();return;}
+  const ext=/webm/.test(blob.type)?'webm':'mp4';v.file=new File([blob],`${LANG==='en'?'my-year':'moy-god'}-${st.year}.${ext}`,{type:blob.type.split(';')[0]});v.url=URL.createObjectURL(blob);
+  const e=document.createElement('video');Object.assign(e,{src:v.url,controls:true,loop:true,muted:true,playsInline:true,autoplay:true});e.setAttribute('playsinline','');$('vidStage').replaceChildren(e);e.play().catch(()=>{});
+  const can=(()=>{try{return navigator.canShare&&navigator.canShare({files:[v.file]});}catch{return false;}})();
+  videoButtons(`${can?`<button class="btn pri" data-a="vidShare">${tr('Поделиться')}</button>`:''}<button class="btn${can?'':' pri'}" data-a="vidSave">${tr('Сохранить')}</button><button class="btn" data-a="vidAgain">${tr('Заново')}</button>`);
+}
+function handleVideoAction(act){
+  if(!VID)return false;
+  if(act==='vidMake'){videoMake();return true;}
+  if(act==='vidStop'||act==='vidAgain'){videoPreview();return true;}
+  if(act==='vidSave'){downloadBlob(VID.file.name,VID.file);toast(tr('Файл сохранён в «Загрузки».'));return true;}
+  if(act==='vidShare'){navigator.share({files:[VID.file]}).catch(e=>{if(e.name!=='AbortError')toast(tr('Не получилось поделиться. Сохрани файл и отправь его сам'));});return true;}
+  return false;
+}
 /* ================= export ================= */
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
@@ -2062,6 +2329,8 @@ $('sheet').addEventListener('click',e=>{
     if(act==='openGuide'){openGuide(sheetKind==='settings'?'settings':null);return;}
     if(act==='openGuideDay'){openGuide(null);return;}
     if(act==='replayTips'){replayTips();return;}
+    if(act==='openVideo'){openVideo();return;}
+    if(handleVideoAction(act))return;
     if(act==='copyMail'){copyMail();return;}
     if(act==='openInstall'){openInstall(OS_GUESS);return;}
     if(act==='installDone'){lsSet('doska-inst-off','1');$('inst').hidden=true;closeSheet();return;}
@@ -2137,7 +2406,7 @@ $('sheet').addEventListener('click',e=>{
     toast(added?tr('Добавлено {0} в «{1}»',daysWord(added),g.name):tr('Эти дни уже были в группе'));return;}
   if(gchip){openGroup(gchip.dataset.g);return;}
 });
-$('sheet').addEventListener('change',e=>{if(e.target.id==='autoStripe'){S.cfg.autoStripe=e.target.checked;saveCfg();if(DV.open)renderBlocks();return;}if(e.target.id==='pastOn'){S.cfg.pastOn=e.target.checked;saveCfg();applyPast();const sg=$('pastSeg');if(sg)sg.hidden=!S.cfg.pastOn;}});
+$('sheet').addEventListener('change',e=>{if(e.target.id==='vidHide'&&VID){VID.hide=e.target.checked;lsSet(VID_KEY,VID.hide?'1':'');videoPreview();return;}if(e.target.id==='autoStripe'){S.cfg.autoStripe=e.target.checked;saveCfg();if(DV.open)renderBlocks();return;}if(e.target.id==='pastOn'){S.cfg.pastOn=e.target.checked;saveCfg();applyPast();const sg=$('pastSeg');if(sg)sg.hidden=!S.cfg.pastOn;}});
 $('sheet').addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='ngName'){e.preventDefault();$('sheet').querySelector('[data-a="createGroup"]').click();}else if(e.target.id==='bName'){e.preventDefault();e.target.blur();}else if(e.target.id==='tplName'){e.preventDefault();const b=$('sheet').querySelector('[data-a="tplSave"]');b&&b.click();}});
 
 function vvFix(){

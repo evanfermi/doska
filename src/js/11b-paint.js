@@ -4,7 +4,8 @@
 // The DOM board (#board) stays on top, fully transparent: it takes taps, holds text for screen readers, and is
 // the source of fonts, colors and text positions: readTheme() measures sample elements, so a theme is still only CSS.
 // Data to draw: MODEL (filled by buildYear), PC (one record per day, filled by decorateCell), CHIPS (layoutChips).
-const cv=$('paint'),ctx=cv.getContext('2d'),mctx=document.createElement('canvas').getContext('2d'); // mctx only measures text
+const cv=$('paint'),mctx=document.createElement('canvas').getContext('2d'); // mctx only measures text
+let ctx=cv.getContext('2d'); // where the painter draws now: the screen, or a video frame (16c-year-video.js)
 const MODEL={years:[],months:[],bars:[]};
 const PC=new Map();
 const C={x:0,y:0,s:0.2};          // the camera as shown; V is where it should be (they differ only during a flight)
@@ -26,8 +27,12 @@ function stopFlight(){if(!flight)return;flight=null;V.x=C.x;V.y=C.y;V.s=C.s;appl
 function stepFlight(t){
   const f=flight;if(!f.t0)f.t0=t;const p=clamp((t-f.t0)/f.dur,0,1);
   if(p>=1){flight=null;Object.assign(C,V);return;}
-  const e=f.ease(p),r=V.s/f.s0,s=f.s0*Math.pow(r,e),q=Math.abs(r-1)<0.002?e:(s-f.s0)/(V.s-f.s0);
-  C.s=s;C.x=f.x0+(V.x-f.x0)*q;C.y=f.y0+(V.y-f.y0)*q;
+  camMix(C,{x:f.x0,y:f.y0,s:f.s0},V,f.ease(p));
+}
+// a camera on the way from a to b (e: 0..1): zooms by equal ratios, around one fixed point of the screen
+function camMix(out,a,b,e){
+  const r=b.s/a.s,s=a.s*Math.pow(r,e),q=Math.abs(r-1)<0.002?e:(s-a.s)/(b.s-a.s);
+  out.s=s;out.x=a.x+(b.x-a.x)*q;out.y=a.y+(b.y-a.y)*q;return out;
 }
 function requestDraw(){if(!drawRAF)drawRAF=requestAnimationFrame(t=>{drawRAF=0;if(flight)stepFlight(t);drawBoard();if(flight)requestDraw();});}
 
@@ -119,28 +124,34 @@ function drawBoard(){
   if(!TH)readTheme();
   sizeCanvas();
   placeGlow();
-  const s=C.s,k=cvK,lite=GFX_LITE,sel=selecting(),T=TH;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.setTransform(k*s,0,0,k*s,k*C.x,k*C.y);
+  paintBoard({x:C.x,y:C.y,s:C.s,w:cvW,h:cvH,k:cvK,dpr:devicePixelRatio||1,lite:GFX_LITE,sel:selecting(),picked:S.sel});
+}
+// Draws the board on ctx. o: camera x,y,s; size w,h in CSS px, k = canvas pixels per CSS px, dpr = real pixels per CSS px (text fading);
+// sel = selection mode, picked = selected days. For the video also: year = draw only this year ("2026"), day(c) = record to draw
+// instead of c, chip(c) = opacity of a group label, noText = no note text.
+function paintBoard(o){
+  const s=o.s,k=o.k,lite=o.lite,sel=o.sel,T=TH;
+  ctx.setTransform(k*s,0,0,k*s,k*o.x,k*o.y);
   fillNow=fontNow='';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.globalAlpha=1;ctx.lineCap='butt';ctx.setLineDash([]);
   if('textRendering' in ctx)ctx.textRendering='geometricPrecision';
-  const L=-C.x/s,Tp=-C.y/s,R=L+cvW/s,B=Tp+cvH/s,on=(x,y,w,h)=>x<R&&x+w>L&&y<B&&y+h>Tp;
-  const dpr=devicePixelRatio||1,seen=(size,a=3.2,b=4.4)=>ramp(size*s*dpr,a,b); // text too small to read (in real screen pixels) fades out
+  const L=-o.x/s,Tp=-o.y/s,R=L+o.w/s,B=Tp+o.h/s,on=(x,y,w,h)=>x<R&&x+w>L&&y<B&&y+h>Tp;
+  const seen=(size,a=3.2,b=4.4)=>ramp(size*s*o.dpr,a,b); // text too small to read (in real screen pixels) fades out
 
   // "+ year" bars
-  for(const b of MODEL.bars){if(!on(b.x,b.y,b.w,b.h))continue;const a=T.add;
+  for(const b of MODEL.bars){if(o.year||!on(b.x,b.y,b.w,b.h))continue;const a=T.add;
     if(!clear(a.bg)){fill(a.bg);rr(b.x,b.y,b.w,b.h,a.r);}
     ctx.setLineDash([a.w*3,a.w*2]);ringIn(b.x,b.y,b.w,b.h,a.r,a.w,a.line);ctx.setLineDash([]);
     const pw=textW(a.plus,'+'),tw=textW(a,b.t),tot=pw+a.gap+tw;fill(a.color);ctx.save();ctx.translate(b.x+b.w/2,b.y+b.h/2);if(b.v)ctx.rotate(-Math.PI/2);
     type(a.plus);ctx.fillText('+',-tot/2,a.plus.size*0.32);type(a);ctx.fillText(b.t,-tot/2+pw+a.gap,a.size*0.35);ctx.restore();fillNow=fontNow='';}
   // year headings
-  for(const y of MODEL.years){const n=T.ynum,m=T.ymeta,x=y.x+T.yx,mx=x+n.x+textW(n,y.t)+36;
+  for(const y of MODEL.years){if(o.year&&y.t!==o.year)continue;const n=T.ynum,m=T.ymeta,x=y.x+T.yx,mx=x+n.x+textW(n,y.t)+36;
     if(!on(x,y.y,mx-x+textW(m,y.meta)+16,T.yh))continue;
     if(sel){fill(T.accentSoft);rr(x,y.y,mx-x+textW(m,y.meta)+16,T.yh,24);}
     type(n);fill(n.color);ctx.fillText(y.t,x+n.x,y.y+n.top+n.base);
     if(seen(m.size)){type(m);fill(m.color);ctx.fillText(y.meta,mx,y.y+m.top+m.base);}}
   // month cards
-  const ms=MODEL.months.filter(m=>on(m.x-8,m.y-8,CW+16,CH+16));
+  const ms=MODEL.months.filter(m=>(!o.year||m.yr===o.year)&&on(m.x-8,m.y-8,CW+16,CH+16));
   if(!clear(T.card)){
     if(T.cardShadow&&!lite){fill('rgba(24,26,48,.017)');for(const g of [14,7,1])for(const m of ms)rr(m.x-g,m.y+7-g,CW+g*2,CH+g*2,T.cardR+Math.max(g,0));} // a few flat layers: canvas blur is slow on phones
     fill(T.card);for(const m of ms)rr(m.x,m.y,CW,CH,T.cardR);}
@@ -156,13 +167,13 @@ function drawBoard(){
     if(aWk){ctx.globalAlpha=aWk;type(T.wk);fill(sel?T.accent:T.wk.color);for(const w of m.wk)ctx.fillText(w.t,m.x+20+(WKW-textW(T.wk,w.t))/2,w.y+T.wk.base);}
     ctx.globalAlpha=1;}
   // days
-  const cs=[];for(const m of ms)for(const c of m.days)if(on(c.x-4,c.y-4,CELL+8,CELL+8))cs.push(c);
+  const cs=[];for(const m of ms)for(const c of m.days)if(on(c.x-4,c.y-4,CELL+8,CELL+8))cs.push(o.day?o.day(c):c);
   const flat=T.cellR*s<1.3,r=T.cellR,far=1-ramp(s,0.34,0.5);
   for(const we of [false,true]){const c0=we?T.cellWe:T.cell;fill(c0);for(const c of cs)if(!c.g&&c.we===we)rr(c.x,c.y,CELL,CELL,r,flat);}
   for(const c of cs)if(c.g){const n=c.g.length;
     if(n===1){fill(gfill(c.g[0]));rr(c.x,c.y,CELL,CELL,r,flat);continue;}
     const w=CELL/n;for(let i=0;i<n;i++){fill(gfill(c.g[i]));rr(c.x+i*w,c.y,w,CELL,[i?0:r,i===n-1?r:0,i===n-1?r:0,i?0:r],flat);}}
-  const aNp=ramp(s,0.72,0.86);
+  const aNp=o.noText?0:ramp(s,0.72,0.86);
   if(aNp){ctx.globalAlpha=aNp;type(T.np);fill(T.np.color);for(const c of cs)if(c.note){
     const ls=noteLines(c,CELL-14-(c.bars?10:0)),y=c.y+T.np.top;type(T.np);for(let i=0;i<ls.length;i++)ctx.fillText(ls[i],c.x+T.np.x,y+T.np.base+i*T.npLH);}ctx.globalAlpha=1;}
   if(S.cfg.pastOn&&S.cfg.pastStyle==='fill'){fill(T.pastFill);for(const c of cs)if(c.past)rr(c.x,c.y,CELL,CELL,r,flat);}
@@ -193,13 +204,13 @@ function drawBoard(){
       type(t);if(c.g&&T.dnShadow.grp&&!lite&&s>0.25){fill(T.dnShadow.grp);ctx.fillText(c.t,c.x+t.x,c.y+t.top+t.base+1.4);}
       fill(t.color);ctx.fillText(c.t,c.x+t.x,c.y+t.top+t.base);
       if(t.ring){ctx.save();ctx.translate(c.x+t.x0-11,c.y+t.top-10);ctx.scale(44/60,44/60);ctx.strokeStyle=T.accent;ctx.lineWidth=3.4;ctx.lineCap='round';ctx.stroke(RING);ctx.restore();fillNow=fontNow='';}}
-    if(S.sel.size&&S.sel.has(c.k)){fill(T.selTint);rr(c.x,c.y,CELL,CELL,r,flat);ringIn(c.x,c.y,CELL,CELL,r,T.selW+(9-T.selW)*far,T.accent);}}
+    if(o.picked&&o.picked.has(c.k)){fill(T.selTint);rr(c.x,c.y,CELL,CELL,r,flat);ringIn(c.x,c.y,CELL,CELL,r,T.selW+(9-T.selW)*far,T.accent);}}
   // group labels
   if(CHIPS.length){const h=T.chip;layoutChips(clamp(0.75/s,1,3.6));
-    for(const c of CHIPS){if(!c.pw)continue;const m=c.m,x=m.x+20+c.px,y1=m.y+GRID_Y+c.r*(CELL+GAP)-3,ls=chipLs,H=c.h*ls;
+    for(const c of CHIPS){if(!c.pw||(o.year&&c.m.yr!==o.year))continue;const a=o.chip?o.chip(c):1;if(!a)continue;const m=c.m,x=m.x+20+c.px,y1=m.y+GRID_Y+c.r*(CELL+GAP)-3,ls=chipLs,H=c.h*ls;
       if(!on(x,y1-H,c.pw,H))continue;
       const f=c.f,ink=c.i,pick=v=>v==='f'?f:v==='i'?ink:v,w=c.pw/ls;
-      ctx.save();ctx.translate(x,y1);ctx.scale(ls,ls);
+      ctx.save();ctx.globalAlpha=a;ctx.translate(x,y1);ctx.scale(ls,ls);
       if(h.bt&&!lite&&s>0.2){ctx.fillStyle='rgba(24,26,48,.07)';rr(-0.6,-c.h+0.6,w+1.2,c.h+1.2,h.r+0.6);}
       ctx.fillStyle=pick(h.bg);rr(0,-c.h,w,c.h,[h.r,h.r,h.rb,h.rb]);
       if(h.bt)ringIn(0,-c.h,w,c.h,h.r,h.bt,pick(h.fg));else if(h.bb){ctx.fillStyle=f;ctx.fillRect(0,-h.bb,w,h.bb);}

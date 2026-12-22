@@ -55,18 +55,37 @@ function tvFrame(canvas,opts){
 async function encodeMp4({canvas,fps,count,draw,progress,stop,config,tv}){
   const frames=[];let cfg=null,fail=null;
   const enc=new VideoEncoder({output:(c,m)=>{const data=new Uint8Array(c.byteLength);c.copyTo(data);frames.push({data,key:c.type==='key',ts:c.timestamp});if(!cfg&&m&&m.decoderConfig&&m.decoderConfig.description)cfg=m.decoderConfig;},error:e=>{fail=e;}});
-  const rest=()=>new Promise(r=>setTimeout(r));
+  const rest=ms=>new Promise(r=>setTimeout(r,ms)),off=()=>!!(stop&&stop());
   try{
     enc.configure(config);
     for(let i=0;i<count;i++){
-      if(fail)throw fail;if(stop&&stop())return null;
+      if(fail)throw fail;if(off())return null;
       draw(i);const t={timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)},f=tv?tvFrame(canvas,t):new VideoFrame(canvas,t);
-      enc.encode(f,{keyFrame:i%fps===0});f.close();
+      try{enc.encode(f,{keyFrame:i%fps===0});}finally{f.close();}
       if(progress)progress((i+1)/count);
-      do await rest();while(enc.encodeQueueSize>3&&!fail);
+      do await rest();while(enc.encodeQueueSize>3&&!fail&&!off());
     }
-    await enc.flush();if(fail)throw fail;
+    let done=false;enc.flush().then(()=>{done=true;},e=>{fail=fail||e;});
+    while(!done&&!fail){if(off())return null;await rest(20);} // a phone may hold the encoder in the background: cancelling must still work
+    if(fail)throw fail;
   }finally{if(enc.state!=='closed')enc.close();}
   if(!cfg||frames.length!==count)throw new Error(`encoder gave ${frames.length} of ${count} frames${cfg?'':', no description'}`);
   return mp4File({frames,cfg,width:canvas.width,height:canvas.height,fps});
+}
+// Plan B for browsers without H.264 in WebCodecs: records the canvas while it plays, in real time
+async function recordCanvas({canvas,fps,count,draw,progress,stop}){
+  if(typeof MediaRecorder==='undefined'||!canvas.captureStream)return null;
+  const type=['video/mp4;codecs=avc1.640028','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!type)return null;
+  draw(0);const st=canvas.captureStream(fps),r=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:8e6}),parts=[];
+  r.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
+  const end=new Promise(ok=>{r.onstop=ok;});let whole=false,hide=null;
+  try{
+    whole=await new Promise((ok,no)=>{
+      // in the background frames stop but the recording goes on: such a clip is spoiled
+      hide=()=>{if(document.hidden)ok(false);};document.addEventListener('visibilitychange',hide);
+      r.onerror=e=>no(e.error||new Error('recorder'));r.start();const t0=performance.now();
+      const f=()=>{try{const i=Math.floor((performance.now()-t0)*fps/1000);if(stop())return ok(false);if(i>=count)return ok(true);draw(i);progress((i+1)/count);requestAnimationFrame(f);}catch(e){no(e);}};f();});
+  }finally{document.removeEventListener('visibilitychange',hide);if(r.state!=='inactive')r.stop();else r.onstop();st.getTracks().forEach(t=>t.stop());}
+  await end;
+  return whole&&parts.length?new Blob(parts,{type:(r.mimeType||type).split(';')[0]}):null;
 }
