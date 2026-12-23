@@ -1,5 +1,5 @@
 /* ---------- day view ---------- */
-#dayView{position:fixed;inset:0;z-index:15;background:var(--ground);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
+#dayView{position:fixed;inset:0;z-index:15;background:var(--ground);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;transform-origin:0 0}
 #dayView.anim{transition:clip-path .34s cubic-bezier(.2,.7,.2,1)}
 .dv-top{display:flex;align-items:center;gap:4px;padding:10px 10px 8px}
 .dv-back{border:0;background:var(--card);box-shadow:var(--shadow-ui);height:40px;border-radius:12px;padding:0 12px 0 6px;display:flex;align-items:center;gap:2px;font-weight:600;flex:none}

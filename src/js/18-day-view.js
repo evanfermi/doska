@@ -119,27 +119,26 @@ function openDayView(k){
   let sv={x:V.x,y:V.y,s:V.s};
   if(sv.s>MAX_S){const cx=r?r.x+r.w/2:innerWidth/2,cy=r?r.y+r.h/2:innerHeight/2,bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;sv={s:MAX_S,x:cx-bx*MAX_S,y:cy-by*MAX_S};}
   DV.savedV=sv;DV.key=k;DV.open=true;DV.pick=null;
-  dv.hidden=false;renderDay(true);updateDvBars();maybeDayTour();
+  dv.style.visibility='';dv.hidden=false;renderDay(true);updateDvBars();maybeDayTour();
   if(reduceMotion||!r){dv.style.clipPath='';requestDraw();return;}
   DV.anim=true;
   dv.classList.remove('anim');dv.style.clipPath=clipFor(r,9*V.s);
   dv.getBoundingClientRect();
   dv.classList.add('anim');dv.style.clipPath='inset(0px 0px 0px 0px round 0px)';
   zoomRaw(r.x+r.w/2,r.y+r.h/2,V.s*2.2);fly(320);requestDraw();
-  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';DV.anim=false;requestDraw();},370); // the last draw hides the light around today
+  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';DV.anim=false;requestDraw();fingersStay();},370); // the last draw hides the light around today
 }
 function closeDayView(){
   if(!DV.open||DV.anim)return;
-  flushNotes();if(sheetKind)closeSheet();
+  pinchDrop();flushNotes();if(sheetKind)closeSheet();
   const ae=document.activeElement;if(ae&&ae.blur)ae.blur();
-  tl.style.opacity='';
   const k=DV.key,y=+k.slice(0,4);
   if(!onBoard(y))ensureYear(y);else Object.assign(V,DV.savedV);
   apply();
   let r=cellScreenRect(k);
   if(r){const A=area();
     if(r.x<A.x||r.y<A.y||r.x+r.w>A.x+A.w||r.y+r.h>A.y+A.h){V.x+=(A.x+A.w/2)-(r.x+r.w/2);V.y+=(A.y+A.h/2)-(r.y+r.h/2);apply();r=cellScreenRect(k);}}
-  const finish=()=>{dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';DV.open=false;DV.anim=false;tG=null;for(const id in tp)delete tp[id];};
+  const finish=()=>{dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';DV.open=false;DV.anim=false;fingersStay();};
   if(reduceMotion||!r){finish();return;}
   DV.anim=true;
   const T={x:V.x,y:V.y,s:V.s},rad=9*T.s;
@@ -151,8 +150,8 @@ function closeDayView(){
 }
 function hideDayInstant(){
   if(!DV.open)return;
-  flushNotes();dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';
-  DV.open=false;DV.anim=false;tG=null;for(const id in tp)delete tp[id];
+  pinchDrop();flushNotes();dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';
+  DV.open=false;DV.anim=false;
   if(DV.savedV)Object.assign(V,DV.savedV);apply();
 }
 function stepDayView(delta){

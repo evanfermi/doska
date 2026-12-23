@@ -1,12 +1,13 @@
 /* ================= gestures ================= */
 // The board and the timeline act when the finger lifts, and may open a sheet or a day right under it.
 // The browser then sends its own mouse press and click to whatever is there now: a button nobody aimed at. Drop them.
-let tapArea=null,tapEnd=0;
-document.addEventListener('pointerdown',e=>{if(e.isPrimary)tapArea=e.target.closest?e.target.closest('#vp,#tl'):null;},true);
+let tapArea=null,tapEnd=0,downAt=0;
+document.addEventListener('pointerdown',e=>{downAt=Date.now();if(e.isPrimary)tapArea=e.target.closest?e.target.closest('#vp,#tl'):null;},true);
 document.addEventListener('pointerup',e=>{if(e.isPrimary)tapEnd=Date.now();},true); // only the first finger makes clicks
 for(const type of ['mousedown','mouseup','click'])document.addEventListener(type,e=>{
   if(tapArea&&e.isTrusted&&e.detail&&Date.now()-tapEnd<600&&!tapArea.contains(e.target)){e.preventDefault();e.stopPropagation();}},true);
-const P=new Map();let gst=null,lpTimer=null,edgeRAF=null,lastPt=null;
+const P=new Map(); // fingers that are down, on the board or on the timeline
+let gst=null,lpTimer=null,edgeRAF=null,lastPt=null;
 function hitTest(x,y){
   syncDom();
   const t=document.elementFromPoint(x,y);if(!t||!board.contains(t))return null;
@@ -24,6 +25,8 @@ vp.addEventListener('pointerdown',e=>{
   if(e.button&&e.button!==0)return;
   try{vp.setPointerCapture(e.pointerId);}catch{}
   P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(BR){if(P.size>1)pinchStart();return;}
+  if(DV.anim)return; // a day is opening or closing: fingersStay() takes over when it is done
   stopFlight();
   if(P.size===1){
     const hit=hitTest(e.clientX,e.clientY);
@@ -33,41 +36,48 @@ vp.addEventListener('pointerdown',e=>{
   }else if(P.size===2){
     clearTimeout(lpTimer);
     if(gst&&gst.type==='range')endRange();
-    const [a,b]=[...P.values()];
-    gst={type:'pinch',d0:Math.max(dist(a,b),1),s0:V.s,m0:mid(a,b),x0:V.x,y0:V.y};
+    gst={type:'pinch'};pinchStart();
   }
 });
-vp.addEventListener('pointermove',e=>{
+// The element where a finger landed keeps getting its events even after a pinch has changed what is on the screen,
+// so what a finger does depends on the gesture going on: BR a pinch, tG the timeline, gst the board.
+function fingerMove(e){
   if(!P.has(e.pointerId))return;
   P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(BR){if(!BR.raf&&P.size>1)pinchMove();}else if(tG)tlMove(e);else vpMove(e);
+}
+function fingerUp(e){
+  if(!P.delete(e.pointerId))return;clearTimeout(lpTimer);
+  if(BR){if(P.size>1)pinchStart();else if(!BR.raf)pinchEnd();}else if(tG)tlEnd(e);else vpEnd(e);
+  if(!P.size)pinchTidy();
+}
+// If the browser has not told that a finger was lifted, every later touch would count as a pinch. Touch events know how many are down.
+let touches=0;
+for(const type of ['touchstart','touchend','touchcancel'])document.addEventListener(type,e=>{
+  touches=e.touches.length;if(P.size>touches||!touches)setTimeout(()=>{if(P.size>touches&&Date.now()-downAt>80)fingersLost();},100);},{capture:true,passive:true});
+function fingersLost(){
+  P.clear();clearTimeout(lpTimer);
+  if(BR){if(!BR.raf)pinchEnd();}else{cancelBlockG();if(range)endRange();gst=null;}
+  pinchTidy();
+}
+function vpMove(e){
   if(!gst)return;
   if(gst.type==='pending'){
     if(Math.hypot(e.clientX-gst.sx,e.clientY-gst.sy)>8){clearTimeout(lpTimer);gst.type='pan';}
     else return;
   }
-  if(gst.type==='pan'||gst.type==='pinch')gfxWatch(()=>!!gst&&(gst.type==='pan'||gst.type==='pinch'));
-  if(gst.type==='pan'){V.x=gst.ox+(e.clientX-gst.sx);V.y=gst.oy+(e.clientY-gst.sy);apply();}
-  else if(gst.type==='pinch'&&P.size>=2){
-    const [a,b]=[...P.values()];const m=mid(a,b);gst.lm=m;
-    const raw=gst.s0*dist(a,b)/gst.d0;
-    if(raw>MAX_S*1.16&&!selecting()){const h=hitTest(m.x,m.y);if(h&&h.kind==='day'){gst={type:'dead'};openDayView(h.key);return;}}
-    const ns=clamp(raw,MIN_S,MAX_S*1.22);
-    const bx=(gst.m0.x-gst.x0)/gst.s0,by=(gst.m0.y-gst.y0)/gst.s0;
-    V.s=ns;V.x=m.x-bx*ns;V.y=m.y-by*ns;apply();
+  if(gst.type==='pan'){gfxWatch(()=>!!gst&&(gst.type==='pan'||gst.type==='pinch'));V.x=gst.ox+(e.clientX-gst.sx);V.y=gst.oy+(e.clientY-gst.sy);apply();
   }else if(gst.type==='range'){lastPt={x:e.clientX,y:e.clientY};rangeMove();edgeCheck();}
-});
-function endPointer(e){
-  if(!P.has(e.pointerId))return;
-  P.delete(e.pointerId);clearTimeout(lpTimer);
+}
+function vpEnd(e){
   if(!gst)return;
-  if(gst.type==='pinch'&&P.size<2&&V.s>MAX_S){const m=gst.lm||{x:innerWidth/2,y:innerHeight/2};zoomAt(m.x,m.y,MAX_S,320);}
   if(gst.type==='pending'&&e.type==='pointerup'&&P.size===0){const h=gst.hit;gst=null;handleTap(h);return;}
   if(gst.type==='range'){endRange();}
-  if(gst&&gst.type==='pinch'&&P.size===1){const p=[...P.values()][0];gst={type:'pan',sx:p.x,sy:p.y,ox:V.x,oy:V.y};return;}
   if(P.size===0)gst=null;
 }
-vp.addEventListener('pointerup',endPointer);
-vp.addEventListener('pointercancel',endPointer);
+vp.addEventListener('pointermove',fingerMove);
+vp.addEventListener('pointerup',fingerUp);
+vp.addEventListener('pointercancel',fingerUp);
 vp.addEventListener('wheel',e=>{
   e.preventDefault();if(flight&&!flight.wheel)stopFlight();
   if(e.ctrlKey||e.metaKey)zoomAt(e.clientX,e.clientY,V.s*Math.exp(-e.deltaY*0.01));

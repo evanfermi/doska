@@ -1,5 +1,5 @@
 /* ----- timeline gestures ----- */
-const tp={};let tG=null,tMom=null,tEdge=null,zoomT;
+let tG=null,tMom=null,tEdge=null,zoomT;
 const stopMom=()=>{if(tMom){cancelAnimationFrame(tMom);tMom=null;}};
 const stopEdge=()=>{if(tEdge){cancelAnimationFrame(tEdge);tEdge=null;}};
 function yToMin(cy){const r=tl.getBoundingClientRect();return (cy-r.top+DV.offset)/ppm();}
@@ -12,19 +12,17 @@ function cancelBlockG(){
 }
 tl.addEventListener('pointerdown',e=>{
   if(e.button&&e.button!==0)return;
-  if(DV.anim)return;
+  if(DV.anim&&!BR)return;
   const ae=document.activeElement;if(ae&&ae.id==='dnText')ae.blur();
   try{tl.setPointerCapture(e.pointerId);}catch{}
-  tp[e.pointerId]={x:e.clientX,y:e.clientY};stopMom();
-  const ids=Object.keys(tp);
-  if(ids.length===2){
-    if(tG&&tG.type!=='pan'&&tG.type!=='pinch')cancelBlockG();
-    if(tG&&tG.type==='pan')applyOff();
-    const a=tp[ids[0]],b=tp[ids[1]];
-    tG={type:'pinch',d0:Math.max(dist(a,b),1),h0:DV.hourPx,midMin:yToMin((a.y+b.y)/2),midY:(a.y+b.y)/2};
-    return;
+  P.set(e.pointerId,{x:e.clientX,y:e.clientY});stopMom();
+  if(BR){if(P.size>1)pinchStart();return;}
+  if(P.size===2){
+    if(tG&&tG.type!=='pan')cancelBlockG();
+    if(tG)applyOff();
+    tG={type:'pinch'};pinchStart();return;
   }
-  if(ids.length!==1)return;
+  if(P.size!==1)return;
   const grip=e.target.closest('.grip'),be=e.target.closest('.blk');
   if(be&&grip){const b=findB(be.dataset.id);if(!b)return;
     tG={type:'resize',el:be,b,x0:e.clientX,y0:e.clientY,moved:false,lastY:e.clientY};
@@ -41,22 +39,7 @@ tl.addEventListener('pointerdown',e=>{
     return;}
   tG={type:'pan',x0:e.clientX,y0:e.clientY,t0:Date.now(),off0:DV.offset,moved:false,vy:0,ly:e.clientY,lt:Date.now()};
 });
-tl.addEventListener('pointermove',e=>{
-  if(!tp[e.pointerId])return;
-  tp[e.pointerId]={x:e.clientX,y:e.clientY};
-  if(!tG||tG.type==='dead')return;
-  if(tG.type==='pinch'){
-    const ids=Object.keys(tp);if(ids.length<2)return;
-    const a=tp[ids[0]],b=tp[ids[1]],raw=tG.h0*dist(a,b)/tG.d0;
-    if(raw<HOUR_MIN*0.72){tG={type:'dead'};closeDayView();return;}
-    tl.style.opacity=raw<HOUR_MIN?String(clamp(1-(HOUR_MIN-raw)/(HOUR_MIN*0.28)*0.45,0.55,1)):'';
-    const nh=clamp(raw,HOUR_MIN,HOUR_MAX);
-    if(Math.abs(nh-DV.hourPx)>0.4){
-      DV.hourPx=nh;drawGrid();renderBlocks();
-      const r=tl.getBoundingClientRect();DV.offset=clamp(tG.midMin*ppm()-(tG.midY-r.top),0,maxOff());applyOff();showZoom();
-    }
-    return;
-  }
+function tlMove(e){
   const dx=e.clientX-tG.x0,dy=e.clientY-tG.y0;
   if(tG.type==='maybe'&&Math.abs(dx)+Math.abs(dy)>8){tG.moved=true;clearTimeout(tG.timer);tG.type='pan';}
   if(tG.type==='pan'){
@@ -69,7 +52,7 @@ tl.addEventListener('pointermove',e=>{
   }
   if(tG.type==='block'){tG.lastY=e.clientY;tG.moved=true;dragUpd();return;}
   if(tG.type==='resize'){tG.lastY=e.clientY;tG.moved=true;resizeUpd();return;}
-});
+}
 function dragUpd(){
   const b=tG.b,m=clamp(snapM(yToMin(tG.lastY)-tG.grab),0,DAY-b.dur);
   b.start=m;tG.el.style.top=(m*ppm()).toFixed(1)+'px';
@@ -93,17 +76,7 @@ function edgeLoop(){
   tEdge=requestAnimationFrame(step);
 }
 function tlEnd(e){
-  if(tp[e.pointerId])delete tp[e.pointerId];
-  if(!tG)return;
-  const n=Object.keys(tp).length;
-  if(tG.type==='dead'){if(!n)tG=null;return;}
-  if(tG.type==='pinch'){
-    tl.style.opacity='';
-    if(n===0){lsSet('yearboard-hour',String(Math.round(DV.hourPx)));tG=null;}
-    else{const id=Object.keys(tp)[0];tG={type:'pan',x0:tp[id].x,y0:tp[id].y,t0:0,off0:DV.offset,moved:true,locked:true,vy:0,ly:tp[id].y,lt:Date.now()};}
-    return;
-  }
-  if(n>0)return;
+  if(P.size)return;
   const g=tG;tG=null;clearTimeout(g.timer);stopEdge();
   const up=e.type==='pointerup';
   if(g.type==='block'||g.type==='resize'){
@@ -121,8 +94,9 @@ function tlEnd(e){
       tMom=requestAnimationFrame(stepM);}
   }
 }
-tl.addEventListener('pointerup',tlEnd);
-tl.addEventListener('pointercancel',tlEnd);
+tl.addEventListener('pointermove',fingerMove);
+tl.addEventListener('pointerup',fingerUp);
+tl.addEventListener('pointercancel',fingerUp);
 tl.addEventListener('contextmenu',e=>e.preventDefault());
 tl.addEventListener('wheel',e=>{
   e.preventDefault();stopMom();

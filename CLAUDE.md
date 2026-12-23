@@ -27,6 +27,7 @@ python -m playwright install chromium
 
 python dev/test/board_check.py      # taps, selection, labels, day view, theme, rotation
 python dev/test/block_check.py      # block sheet: buttons in sight, colors, taps that must not fall through; add webkit to use WebKit
+python dev/test/pinch_check.py      # one pinch from the board to a day, back and to another day; add webkit to use WebKit
 python dev/test/undo_check.py       # undo after deleting, feedback letter, glow of the "now" line
 python dev/test/glow_check.py       # breathing light around today
 python dev/test/effects_check.py    # chalk strokes and dust in the day view; add webkit to use WebKit
@@ -67,6 +68,7 @@ For `visual_compare`, extract an old build into an existing folder with `git arc
 - The DOM board lags behind during movement. Call `syncDom()` before `getBoundingClientRect` or a hit test on it.
 - The light around today is a separate small layer, `#todayGlow`, placed by `placeGlow()` and animated only by CSS opacity. Never run an endless animation on the canvas itself: each frame redraws the whole board.
 - Fonts: the canvas does not redraw by itself when a font arrives, and Safari may not fire `loadingdone`. `readTheme()` asks for every font it measured through `awaitFonts()`; a text drawn with a font that is not in `TH` needs the same.
+- One pinch goes through the board, the opening day and the hour scale without lifting the fingers (`18f-seamless-pinch.js`): everything on the screen follows from one number, `BR.q`. While a pinch is going on `BR` is set, and `DV.anim` is true while the day is half open. The element where a finger landed keeps its events, so `fingerMove()`/`fingerUp()` in `12-gestures.js` serve both the board and the timeline and decide by the gesture, not by the element.
 - Taps on the board and the timeline act on `pointerup`. The browser's own click comes later and would press whatever has opened under the finger, so `12-gestures.js` drops it. A new area that acts on `pointerup` must be added to the selector there.
 - Chalk effects in the day view (`18e-chalk-effects.js`): call `renderBlocks(true)` when the user has just added or deleted blocks, plain `renderBlocks()` for any other redraw. Save the data first; nothing may wait for an effect. They are off in lite graphics, with reduced motion and in the Classic theme.
 - Do not use canvas `shadowBlur`: it is slow on phones. Shadows are a few flat layers.

@@ -249,7 +249,7 @@ a.opt{box-sizing:border-box;color:inherit;text-decoration:none}
 .choice .row{margin-top:10px}
 
 /* ---------- day view ---------- */
-#dayView{position:fixed;inset:0;z-index:15;background:var(--ground);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
+#dayView{position:fixed;inset:0;z-index:15;background:var(--ground);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;transform-origin:0 0}
 #dayView.anim{transition:clip-path .34s cubic-bezier(.2,.7,.2,1)}
 .dv-top{display:flex;align-items:center;gap:4px;padding:10px 10px 8px}
 .dv-back{border:0;background:var(--card);box-shadow:var(--shadow-ui);height:40px;border-radius:12px;padding:0 12px 0 6px;display:flex;align-items:center;gap:2px;font-weight:600;flex:none}
@@ -1596,12 +1596,13 @@ addEventListener('resize',requestDraw);addEventListener('pageshow',requestDraw);
 /* ================= gestures ================= */
 // The board and the timeline act when the finger lifts, and may open a sheet or a day right under it.
 // The browser then sends its own mouse press and click to whatever is there now: a button nobody aimed at. Drop them.
-let tapArea=null,tapEnd=0;
-document.addEventListener('pointerdown',e=>{if(e.isPrimary)tapArea=e.target.closest?e.target.closest('#vp,#tl'):null;},true);
+let tapArea=null,tapEnd=0,downAt=0;
+document.addEventListener('pointerdown',e=>{downAt=Date.now();if(e.isPrimary)tapArea=e.target.closest?e.target.closest('#vp,#tl'):null;},true);
 document.addEventListener('pointerup',e=>{if(e.isPrimary)tapEnd=Date.now();},true); // only the first finger makes clicks
 for(const type of ['mousedown','mouseup','click'])document.addEventListener(type,e=>{
   if(tapArea&&e.isTrusted&&e.detail&&Date.now()-tapEnd<600&&!tapArea.contains(e.target)){e.preventDefault();e.stopPropagation();}},true);
-const P=new Map();let gst=null,lpTimer=null,edgeRAF=null,lastPt=null;
+const P=new Map(); // fingers that are down, on the board or on the timeline
+let gst=null,lpTimer=null,edgeRAF=null,lastPt=null;
 function hitTest(x,y){
   syncDom();
   const t=document.elementFromPoint(x,y);if(!t||!board.contains(t))return null;
@@ -1619,6 +1620,8 @@ vp.addEventListener('pointerdown',e=>{
   if(e.button&&e.button!==0)return;
   try{vp.setPointerCapture(e.pointerId);}catch{}
   P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(BR){if(P.size>1)pinchStart();return;}
+  if(DV.anim)return; // a day is opening or closing: fingersStay() takes over when it is done
   stopFlight();
   if(P.size===1){
     const hit=hitTest(e.clientX,e.clientY);
@@ -1628,41 +1631,48 @@ vp.addEventListener('pointerdown',e=>{
   }else if(P.size===2){
     clearTimeout(lpTimer);
     if(gst&&gst.type==='range')endRange();
-    const [a,b]=[...P.values()];
-    gst={type:'pinch',d0:Math.max(dist(a,b),1),s0:V.s,m0:mid(a,b),x0:V.x,y0:V.y};
+    gst={type:'pinch'};pinchStart();
   }
 });
-vp.addEventListener('pointermove',e=>{
+// The element where a finger landed keeps getting its events even after a pinch has changed what is on the screen,
+// so what a finger does depends on the gesture going on: BR a pinch, tG the timeline, gst the board.
+function fingerMove(e){
   if(!P.has(e.pointerId))return;
   P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(BR){if(!BR.raf&&P.size>1)pinchMove();}else if(tG)tlMove(e);else vpMove(e);
+}
+function fingerUp(e){
+  if(!P.delete(e.pointerId))return;clearTimeout(lpTimer);
+  if(BR){if(P.size>1)pinchStart();else if(!BR.raf)pinchEnd();}else if(tG)tlEnd(e);else vpEnd(e);
+  if(!P.size)pinchTidy();
+}
+// If the browser has not told that a finger was lifted, every later touch would count as a pinch. Touch events know how many are down.
+let touches=0;
+for(const type of ['touchstart','touchend','touchcancel'])document.addEventListener(type,e=>{
+  touches=e.touches.length;if(P.size>touches||!touches)setTimeout(()=>{if(P.size>touches&&Date.now()-downAt>80)fingersLost();},100);},{capture:true,passive:true});
+function fingersLost(){
+  P.clear();clearTimeout(lpTimer);
+  if(BR){if(!BR.raf)pinchEnd();}else{cancelBlockG();if(range)endRange();gst=null;}
+  pinchTidy();
+}
+function vpMove(e){
   if(!gst)return;
   if(gst.type==='pending'){
     if(Math.hypot(e.clientX-gst.sx,e.clientY-gst.sy)>8){clearTimeout(lpTimer);gst.type='pan';}
     else return;
   }
-  if(gst.type==='pan'||gst.type==='pinch')gfxWatch(()=>!!gst&&(gst.type==='pan'||gst.type==='pinch'));
-  if(gst.type==='pan'){V.x=gst.ox+(e.clientX-gst.sx);V.y=gst.oy+(e.clientY-gst.sy);apply();}
-  else if(gst.type==='pinch'&&P.size>=2){
-    const [a,b]=[...P.values()];const m=mid(a,b);gst.lm=m;
-    const raw=gst.s0*dist(a,b)/gst.d0;
-    if(raw>MAX_S*1.16&&!selecting()){const h=hitTest(m.x,m.y);if(h&&h.kind==='day'){gst={type:'dead'};openDayView(h.key);return;}}
-    const ns=clamp(raw,MIN_S,MAX_S*1.22);
-    const bx=(gst.m0.x-gst.x0)/gst.s0,by=(gst.m0.y-gst.y0)/gst.s0;
-    V.s=ns;V.x=m.x-bx*ns;V.y=m.y-by*ns;apply();
+  if(gst.type==='pan'){gfxWatch(()=>!!gst&&(gst.type==='pan'||gst.type==='pinch'));V.x=gst.ox+(e.clientX-gst.sx);V.y=gst.oy+(e.clientY-gst.sy);apply();
   }else if(gst.type==='range'){lastPt={x:e.clientX,y:e.clientY};rangeMove();edgeCheck();}
-});
-function endPointer(e){
-  if(!P.has(e.pointerId))return;
-  P.delete(e.pointerId);clearTimeout(lpTimer);
+}
+function vpEnd(e){
   if(!gst)return;
-  if(gst.type==='pinch'&&P.size<2&&V.s>MAX_S){const m=gst.lm||{x:innerWidth/2,y:innerHeight/2};zoomAt(m.x,m.y,MAX_S,320);}
   if(gst.type==='pending'&&e.type==='pointerup'&&P.size===0){const h=gst.hit;gst=null;handleTap(h);return;}
   if(gst.type==='range'){endRange();}
-  if(gst&&gst.type==='pinch'&&P.size===1){const p=[...P.values()][0];gst={type:'pan',sx:p.x,sy:p.y,ox:V.x,oy:V.y};return;}
   if(P.size===0)gst=null;
 }
-vp.addEventListener('pointerup',endPointer);
-vp.addEventListener('pointercancel',endPointer);
+vp.addEventListener('pointermove',fingerMove);
+vp.addEventListener('pointerup',fingerUp);
+vp.addEventListener('pointercancel',fingerUp);
 vp.addEventListener('wheel',e=>{
   e.preventDefault();if(flight&&!flight.wheel)stopFlight();
   if(e.ctrlKey||e.metaKey)zoomAt(e.clientX,e.clientY,V.s*Math.exp(-e.deltaY*0.01));
@@ -1851,7 +1861,7 @@ function openSettings(){
 /* ================= feedback by mail ================= */
 // Settings -> Help opens a ready letter in the mail app: no server, and the user sees all of the text before sending.
 // Added on its own: app version, phone model, graphics mode. Never add notes, blocks or groups here.
-const APP_VERSION='v20'; // dev/build.mjs puts VERSION from sw.js here
+const APP_VERSION='v21'; // dev/build.mjs puts VERSION from sw.js here
 const FEEDBACK_MAIL='evanfermi.media@gmail.com';
 let DEVICE=deviceFromUA(navigator.userAgent||'');
 // Chrome on Android writes "Android 10; K" for every phone and tells the real model only when asked
@@ -2603,27 +2613,26 @@ function openDayView(k){
   let sv={x:V.x,y:V.y,s:V.s};
   if(sv.s>MAX_S){const cx=r?r.x+r.w/2:innerWidth/2,cy=r?r.y+r.h/2:innerHeight/2,bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;sv={s:MAX_S,x:cx-bx*MAX_S,y:cy-by*MAX_S};}
   DV.savedV=sv;DV.key=k;DV.open=true;DV.pick=null;
-  dv.hidden=false;renderDay(true);updateDvBars();maybeDayTour();
+  dv.style.visibility='';dv.hidden=false;renderDay(true);updateDvBars();maybeDayTour();
   if(reduceMotion||!r){dv.style.clipPath='';requestDraw();return;}
   DV.anim=true;
   dv.classList.remove('anim');dv.style.clipPath=clipFor(r,9*V.s);
   dv.getBoundingClientRect();
   dv.classList.add('anim');dv.style.clipPath='inset(0px 0px 0px 0px round 0px)';
   zoomRaw(r.x+r.w/2,r.y+r.h/2,V.s*2.2);fly(320);requestDraw();
-  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';DV.anim=false;requestDraw();},370); // the last draw hides the light around today
+  setTimeout(()=>{dv.classList.remove('anim');dv.style.clipPath='';DV.anim=false;requestDraw();fingersStay();},370); // the last draw hides the light around today
 }
 function closeDayView(){
   if(!DV.open||DV.anim)return;
-  flushNotes();if(sheetKind)closeSheet();
+  pinchDrop();flushNotes();if(sheetKind)closeSheet();
   const ae=document.activeElement;if(ae&&ae.blur)ae.blur();
-  tl.style.opacity='';
   const k=DV.key,y=+k.slice(0,4);
   if(!onBoard(y))ensureYear(y);else Object.assign(V,DV.savedV);
   apply();
   let r=cellScreenRect(k);
   if(r){const A=area();
     if(r.x<A.x||r.y<A.y||r.x+r.w>A.x+A.w||r.y+r.h>A.y+A.h){V.x+=(A.x+A.w/2)-(r.x+r.w/2);V.y+=(A.y+A.h/2)-(r.y+r.h/2);apply();r=cellScreenRect(k);}}
-  const finish=()=>{dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';DV.open=false;DV.anim=false;tG=null;for(const id in tp)delete tp[id];};
+  const finish=()=>{dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';DV.open=false;DV.anim=false;fingersStay();};
   if(reduceMotion||!r){finish();return;}
   DV.anim=true;
   const T={x:V.x,y:V.y,s:V.s},rad=9*T.s;
@@ -2635,8 +2644,8 @@ function closeDayView(){
 }
 function hideDayInstant(){
   if(!DV.open)return;
-  flushNotes();dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';
-  DV.open=false;DV.anim=false;tG=null;for(const id in tp)delete tp[id];
+  pinchDrop();flushNotes();dv.hidden=true;dv.classList.remove('anim');dv.style.clipPath='';
+  DV.open=false;DV.anim=false;
   if(DV.savedV)Object.assign(V,DV.savedV);apply();
 }
 function stepDayView(delta){
@@ -2645,7 +2654,7 @@ function stepDayView(delta){
 }
 
 /* ----- timeline gestures ----- */
-const tp={};let tG=null,tMom=null,tEdge=null,zoomT;
+let tG=null,tMom=null,tEdge=null,zoomT;
 const stopMom=()=>{if(tMom){cancelAnimationFrame(tMom);tMom=null;}};
 const stopEdge=()=>{if(tEdge){cancelAnimationFrame(tEdge);tEdge=null;}};
 function yToMin(cy){const r=tl.getBoundingClientRect();return (cy-r.top+DV.offset)/ppm();}
@@ -2658,19 +2667,17 @@ function cancelBlockG(){
 }
 tl.addEventListener('pointerdown',e=>{
   if(e.button&&e.button!==0)return;
-  if(DV.anim)return;
+  if(DV.anim&&!BR)return;
   const ae=document.activeElement;if(ae&&ae.id==='dnText')ae.blur();
   try{tl.setPointerCapture(e.pointerId);}catch{}
-  tp[e.pointerId]={x:e.clientX,y:e.clientY};stopMom();
-  const ids=Object.keys(tp);
-  if(ids.length===2){
-    if(tG&&tG.type!=='pan'&&tG.type!=='pinch')cancelBlockG();
-    if(tG&&tG.type==='pan')applyOff();
-    const a=tp[ids[0]],b=tp[ids[1]];
-    tG={type:'pinch',d0:Math.max(dist(a,b),1),h0:DV.hourPx,midMin:yToMin((a.y+b.y)/2),midY:(a.y+b.y)/2};
-    return;
+  P.set(e.pointerId,{x:e.clientX,y:e.clientY});stopMom();
+  if(BR){if(P.size>1)pinchStart();return;}
+  if(P.size===2){
+    if(tG&&tG.type!=='pan')cancelBlockG();
+    if(tG)applyOff();
+    tG={type:'pinch'};pinchStart();return;
   }
-  if(ids.length!==1)return;
+  if(P.size!==1)return;
   const grip=e.target.closest('.grip'),be=e.target.closest('.blk');
   if(be&&grip){const b=findB(be.dataset.id);if(!b)return;
     tG={type:'resize',el:be,b,x0:e.clientX,y0:e.clientY,moved:false,lastY:e.clientY};
@@ -2687,22 +2694,7 @@ tl.addEventListener('pointerdown',e=>{
     return;}
   tG={type:'pan',x0:e.clientX,y0:e.clientY,t0:Date.now(),off0:DV.offset,moved:false,vy:0,ly:e.clientY,lt:Date.now()};
 });
-tl.addEventListener('pointermove',e=>{
-  if(!tp[e.pointerId])return;
-  tp[e.pointerId]={x:e.clientX,y:e.clientY};
-  if(!tG||tG.type==='dead')return;
-  if(tG.type==='pinch'){
-    const ids=Object.keys(tp);if(ids.length<2)return;
-    const a=tp[ids[0]],b=tp[ids[1]],raw=tG.h0*dist(a,b)/tG.d0;
-    if(raw<HOUR_MIN*0.72){tG={type:'dead'};closeDayView();return;}
-    tl.style.opacity=raw<HOUR_MIN?String(clamp(1-(HOUR_MIN-raw)/(HOUR_MIN*0.28)*0.45,0.55,1)):'';
-    const nh=clamp(raw,HOUR_MIN,HOUR_MAX);
-    if(Math.abs(nh-DV.hourPx)>0.4){
-      DV.hourPx=nh;drawGrid();renderBlocks();
-      const r=tl.getBoundingClientRect();DV.offset=clamp(tG.midMin*ppm()-(tG.midY-r.top),0,maxOff());applyOff();showZoom();
-    }
-    return;
-  }
+function tlMove(e){
   const dx=e.clientX-tG.x0,dy=e.clientY-tG.y0;
   if(tG.type==='maybe'&&Math.abs(dx)+Math.abs(dy)>8){tG.moved=true;clearTimeout(tG.timer);tG.type='pan';}
   if(tG.type==='pan'){
@@ -2715,7 +2707,7 @@ tl.addEventListener('pointermove',e=>{
   }
   if(tG.type==='block'){tG.lastY=e.clientY;tG.moved=true;dragUpd();return;}
   if(tG.type==='resize'){tG.lastY=e.clientY;tG.moved=true;resizeUpd();return;}
-});
+}
 function dragUpd(){
   const b=tG.b,m=clamp(snapM(yToMin(tG.lastY)-tG.grab),0,DAY-b.dur);
   b.start=m;tG.el.style.top=(m*ppm()).toFixed(1)+'px';
@@ -2739,17 +2731,7 @@ function edgeLoop(){
   tEdge=requestAnimationFrame(step);
 }
 function tlEnd(e){
-  if(tp[e.pointerId])delete tp[e.pointerId];
-  if(!tG)return;
-  const n=Object.keys(tp).length;
-  if(tG.type==='dead'){if(!n)tG=null;return;}
-  if(tG.type==='pinch'){
-    tl.style.opacity='';
-    if(n===0){lsSet('yearboard-hour',String(Math.round(DV.hourPx)));tG=null;}
-    else{const id=Object.keys(tp)[0];tG={type:'pan',x0:tp[id].x,y0:tp[id].y,t0:0,off0:DV.offset,moved:true,locked:true,vy:0,ly:tp[id].y,lt:Date.now()};}
-    return;
-  }
-  if(n>0)return;
+  if(P.size)return;
   const g=tG;tG=null;clearTimeout(g.timer);stopEdge();
   const up=e.type==='pointerup';
   if(g.type==='block'||g.type==='resize'){
@@ -2767,8 +2749,9 @@ function tlEnd(e){
       tMom=requestAnimationFrame(stepM);}
   }
 }
-tl.addEventListener('pointerup',tlEnd);
-tl.addEventListener('pointercancel',tlEnd);
+tl.addEventListener('pointermove',fingerMove);
+tl.addEventListener('pointerup',fingerUp);
+tl.addEventListener('pointercancel',fingerUp);
 tl.addEventListener('contextmenu',e=>e.preventDefault());
 tl.addEventListener('wheel',e=>{
   e.preventDefault();stopMom();
@@ -3071,6 +3054,114 @@ function fxChange(was,again){
   const g=gone.filter(seen),n=fresh.filter(seen);
   if(g.length)fxDust(g);if(n.length)fxDraw(n);
 }
+/* ================= one pinch for the board, the day and its hours ================= */
+// Two fingers move along one line, and everything on the screen follows from the place q on it (a logarithm of their distance):
+//   q<0 board scale | 0..PQ_DAY the day unfolds from its cell | from PQ_HOUR on, the hour scale.
+// So a day can be opened, folded back and another one opened without lifting the fingers. BR is the pinch going on (or settling after it).
+const PQ_A=MAX_S*1.06,PQ_DAY=Math.log(1.5),PQ_HOUR=PQ_DAY+.05,PQ_OFF=-Math.log(1.06),PQ_FAST=1.6;
+let BR=null;
+function pinchStart(){ // also when a finger lands while the day settles, and when one of three fingers lifts
+  const [a,b]=[...P.values()],m=mid(a,b),day=DV.open;
+  const g=BR||{day,full:day,ticked:day,board:!day,aim:false,h0:DV.hourPx,hRef:day?HOUR_MIN:DV.hourPx,q:day?PQ_HOUR+Math.log(DV.hourPx/HOUR_MIN):Math.log(V.s/PQ_A)};
+  cancelAnimationFrame(g.raf);
+  Object.assign(g,{raf:0,d0:Math.max(dist(a,b),1),q0:g.q,m,v:0,t:0,min:null});
+  if(g.board&&!g.full){g.bx=(m.x-V.x)/V.s;g.by=(m.y-V.y)/V.s;}
+  BR=g;
+}
+function pinchMove(){
+  const g=BR,[a,b]=[...P.values()],q=g.q0+Math.log(Math.max(dist(a,b),1)/g.d0);
+  if(gst)gfxWatch(()=>!!gst&&(gst.type==='pan'||gst.type==='pinch'));
+  g.v=g.v*.6+(q-g.q)*.4;g.t=Date.now();g.q=q;g.m=mid(a,b);pinchShow();
+}
+function pinchShow(){
+  const g=BR,q=g.q,m=g.m,on=reduceMotion?PQ_DAY*.65:0,off=reduceMotion?PQ_DAY*.35:PQ_OFF;
+  if(g.day&&q<off)pinchFold();
+  if(g.day&&q<0)g.aim=true;
+  if(!g.day||(!reduceMotion&&q<PQ_DAY)){
+    if(!g.board||(g.day&&!PC.has(DV.key)))pinchBoard();
+    // Once a day was folded back the board stays where it is while the fingers move, so they can go to another day; it also zooms faster then,
+    // because the fingers have little room left. Otherwise the point between the fingers stays between them.
+    const free=g.aim&&q<0,s=clamp(PQ_A*Math.exp(free?q*PQ_FAST:q),MIN_S,g.day?PQ_A*1.5:MAX_S*1.22);
+    if(free){g.bx=(m.x-V.x)/V.s;g.by=(m.y-V.y)/V.s;}
+    V.s=s;V.x=m.x-g.bx*s;V.y=m.y-g.by*s;apply();
+    if(!g.day&&q>on&&!selecting()){const k=dayNear(m.x,m.y);if(k)pinchUnfold(k);}
+  }
+  if(!g.day)return;
+  const p=reduceMotion?1:clamp(q/PQ_DAY,0,1);
+  if(p<1){g.full=false;g.min=null;DV.anim=true;if(p<.5)g.ticked=false;foldShow(p);return;}
+  if(!g.full){g.full=true;DV.anim=false;foldBare();requestDraw();if(!g.ticked){g.ticked=true;buzz(8);}}
+  if(g.min===null){g.top=tl.getBoundingClientRect().top;g.min=yToMin(m.y);}
+  const h=clamp(g.hRef*Math.exp(Math.max(0,q-PQ_HOUR)),HOUR_MIN,HOUR_MAX);
+  if(Math.abs(h-DV.hourPx)>.4){DV.hourPx=h;drawGrid();renderBlocks();showZoom();}
+  setOff(g.min*ppm()-(m.y-g.top));
+}
+// the day at the start of the pinch was open: put its cell between the fingers
+function pinchBoard(){
+  const g=BR,y=+DV.key.slice(0,4);flushNotes();if(!onBoard(y)){ensureYear(y);DV.savedV={...V};}
+  const c=PC.get(DV.key);g.bx=c.x+CELL/2;g.by=c.y+CELL/2;g.board=true;V.x=g.m.x-g.bx*V.s;V.y=g.m.y-g.by*V.s;
+}
+// the day between the fingers, or the nearest one if there is a gap
+function dayNear(x,y){
+  const bx=(x-V.x)/V.s-CELL/2,by=(y-V.y)/V.s-CELL/2;let best=null,near=CELL*1.25;
+  for(const [k,c] of PC){const d=Math.hypot(c.x-bx,c.y-by);if(d<near){near=d;best=k;}}
+  return best;
+}
+function pinchUnfold(k){
+  flushNotes();
+  const c=PC.get(k),x=c.x+CELL/2,y=c.y+CELL/2;
+  DV.savedV={s:MAX_S,x:V.x+x*(V.s-MAX_S),y:V.y+y*(V.s-MAX_S)}; // the “Board” button leads here
+  DV.key=k;DV.open=DV.anim=true;DV.pick=null;BR.day=true;BR.full=false;
+  dv.style.visibility='';dv.hidden=false;renderDay(true);updateDvBars();
+}
+function pinchFold(){
+  const g=BR;if(!g.board)pinchBoard();
+  DV.open=DV.anim=g.day=g.full=g.ticked=false;g.aim=true;DV.hourPx=g.hRef=g.h0; // the hours were squeezed only on the way out
+  foldBare();dv.style.visibility='hidden'; // not "hidden" yet: the fingers may have started on it, see pinchTidy()
+}
+// the open day drawn in a frame between its cell (p=0) and the whole screen (p=1); only transform, clip and opacity change
+function foldShow(p){
+  const c=PC.get(DV.key),st=dv.style,s=V.s,w=CELL*s,W=innerWidth,H=innerHeight,fw=w+(W-w)*p,fh=w+(H-w)*p,k=Math.max(fw/W,fh/H);
+  st.willChange='transform,opacity';
+  st.transform=`translate(${((V.x+c.x*s)*(1-p)).toFixed(1)}px,${((V.y+c.y*s)*(1-p)).toFixed(1)}px) scale(${k.toFixed(4)})`;
+  st.clipPath=`inset(0px ${(W-fw/k).toFixed(1)}px ${(H-fh/k).toFixed(1)}px 0px round ${(9*s*(1-p)/k).toFixed(1)}px)`;
+  st.opacity=clamp(p/.2,0,1).toFixed(3);vp.style.opacity=(1-.65*p).toFixed(3); // the board steps back, so the edges of the day are clear
+}
+function foldBare(){const st=dv.style;st.transform=st.clipPath=st.opacity=st.willChange=vp.style.opacity='';}
+// fewer than two fingers are left: a half-open day goes on the way it was moving, or to the nearer end if the fingers stood still
+function pinchEnd(){
+  const g=BR,q=g.q;
+  if(!g.day||g.full){pinchDone();return;}
+  const v=Date.now()-g.t<120?g.v:0,to=q/PQ_DAY>(v>.002?.2:v<-.002?.8:.5)?PQ_DAY:PQ_OFF-.001;let t0=0;
+  const step=t=>{
+    if(!t0)t0=t;const e=clamp((t-t0)/240,0,1);g.q=e<1?q+(to-q)*EASE_OUT(e):to;pinchShow();
+    if(e<1)g.raf=requestAnimationFrame(step);else{g.raf=0;pinchDone();}
+  };
+  g.raf=requestAnimationFrame(step);
+}
+function pinchDone(){
+  const g=BR;BR=null;gst=null;tG=null;
+  if(DV.open){
+    if(g.board&&DV.savedV){Object.assign(V,DV.savedV);apply();}
+    if(DV.hourPx!==g.h0)lsSet('yearboard-hour',String(Math.round(DV.hourPx)));
+    maybeDayTour();
+  }else if(V.s>MAX_S)zoomAt(g.m.x,g.m.y,MAX_S,320);
+  fingersStay();
+}
+// fingers that are still down go on with what is on the screen now: one scrolls the day or moves the board, two pinch
+function fingersStay(){
+  const f=[...P.values()][0],type=P.size>1?'pinch':'pan';
+  if(!f){pinchTidy();return;}
+  if(DV.open)tG={type,x0:f.x,y0:f.y,t0:0,off0:DV.offset,moved:true,locked:true,vy:0,ly:f.y,lt:Date.now()};
+  else gst={type,sx:f.x,sy:f.y,ox:V.x,oy:V.y};
+  if(P.size>1)pinchStart();
+}
+function pinchTidy(){if(!DV.open&&dv.style.visibility){dv.hidden=true;dv.style.visibility='';}}
+// the day is closed or left in another way: as if there had been no gesture
+function pinchDrop(){
+  if(BR){cancelAnimationFrame(BR.raf);DV.hourPx=BR.h0;BR=null;foldBare();}
+  P.clear();clearTimeout(lpTimer);cancelBlockG();if(range)endRange();gst=null;
+}
+addEventListener('resize',()=>{if(BR){BR.min=null;pinchShow();}}); // the phone was turned
 /* ================= top/bottom controls ================= */
 $('prevYear').onclick=()=>shiftRange(-1);
 $('nextYear').onclick=()=>shiftRange(1);
@@ -3308,7 +3399,7 @@ const GI={
 const GUIDE={
   ru:{intro:'Коротко о том, как всё устроено. Нажми на раздел, чтобы раскрыть его.',secs:[
     ['board','Доска года',['<b>Двигай</b> доску одним пальцем, <b>приближай и отдаляй</b> двумя. На компьютере: колёсико мыши, тачпад или Ctrl + колёсико.','«<b>Год</b>» показывает год целиком, «<b>Сегодня</b>» возвращает к текущему дню. Стрелки сверху листают годы.','Нажми на <b>название месяца</b>, чтобы приблизить его, на <b>номер года</b> — чтобы увидеть весь год.','Точка на дне — у него есть заметка, полоска — есть блоки.']],
-    ['day','День',['<b>Нажми на день</b> или приблизь его до упора: откроются блоки времени и заметка.','<b>Свайп</b> влево или вправо — соседние дни. Стрелки сверху делают то же самое.','<b>Заметка</b> — жёлтая полоса сверху. Нажми на неё, чтобы написать.','Вернуться к доске: «<b>Доска</b>» слева вверху или щипок двумя пальцами на шкале.']],
+    ['day','День',['<b>Нажми на день</b> или приблизь его до упора: откроются блоки времени и заметка.','<b>Свайп</b> влево или вправо — соседние дни. Стрелки сверху делают то же самое.','<b>Заметка</b> — жёлтая полоса сверху. Нажми на неё, чтобы написать.','Вернуться к доске: «<b>Доска</b>» слева вверху или щипок двумя пальцами на шкале.','<b>Не отпуская пальцев:</b> сведи их, переведи на другой день и снова разведи — откроется он.']],
     ['block','Блоки времени',['<b>Нажми на свободное место</b> — появится блок на час.','<b>Нажми на блок</b>, чтобы поменять название, начало и конец, цвет или отметить «Выполнено».','<b>Зажми блок и веди</b>, чтобы перенести. <b>Тяни за полоски</b> в правом нижнем углу, чтобы поменять длину.','<b>Двумя пальцами</b> на шкале меняется масштаб часов. Линия поперёк шкалы — текущее время, прошедшее заштриховывается.','Удалил случайно? Несколько секунд внизу видна кнопка «<b>Отменить</b>».']],
     ['copy','Копирование и шаблоны',['<b>Один блок:</b> карточка блока → «Копировать». <b>Несколько:</b> «Выбрать несколько». <b>Весь день:</b> «⋯» → «Копировать все блоки дня».','Потом открой другой день и нажми «<b>Вставить</b>» внизу. Или выдели дни на доске и нажми «Вставить блоки» — сразу во все.','<b>Шаблон</b> — сохранённый день: «⋯» → «Сохранить день как шаблон». Вставить его можно кнопкой «Шаблоны» внизу дня или в выделенные дни на доске.','Если в дне уже есть блоки, приложение спросит: добавить к ним, пропустить или заменить.']],
     ['group','Группы дней',['<b>Зажми день и проведи</b> по доске — выделятся несколько дней. Или нажми «<b>Выделить</b>» и отмечай дни, номера недель и названия месяцев.','«<b>Новая группа</b>» — дай название и цвет: сессия, каникулы, проект. На доске группа видна цветной полосой.','В группе можно писать <b>комментарии</b>, менять её дни, вставлять в них шаблон или блоки.','Все группы открываются кнопкой «<b>Группы</b>» сверху.']],
@@ -3318,7 +3409,7 @@ const GUIDE={
   ]},
   en:{intro:'A quick look at how everything works. Tap a section to open it.',secs:[
     ['board','The year board',['<b>Drag</b> the board with one finger, <b>zoom in and out</b> with two. On a computer: mouse wheel, trackpad or Ctrl + wheel.','“<b>Year</b>” shows the whole year, “<b>Today</b>” brings you back to the current day. The arrows at the top switch years.','Tap a <b>month name</b> to zoom into it, or the <b>year number</b> to see the whole year.','A dot on a day means it has a note, a bar means it has blocks.']],
-    ['day','A day',['<b>Tap a day</b> or zoom all the way into it to open its time blocks and note.','<b>Swipe</b> left or right for neighboring days. The arrows at the top do the same.','The <b>note</b> is the yellow strip at the top. Tap it to write.','Back to the board: “<b>Board</b>” in the top left, or pinch in on the timeline.']],
+    ['day','A day',['<b>Tap a day</b> or zoom all the way into it to open its time blocks and note.','<b>Swipe</b> left or right for neighboring days. The arrows at the top do the same.','The <b>note</b> is the yellow strip at the top. Tap it to write.','Back to the board: “<b>Board</b>” in the top left, or pinch in on the timeline.','<b>Without lifting your fingers:</b> pinch in, move them to another day and spread them again to open it.']],
     ['block','Time blocks',['<b>Tap an empty spot</b> to add a one-hour block.','<b>Tap a block</b> to change its name, start and end, color, or mark it “Completed”.','<b>Press and hold a block, then drag</b> to move it. <b>Pull the lines</b> in its bottom-right corner to change its length.','<b>Pinch with two fingers</b> on the timeline to change the hour scale. The line across the timeline is the current time; elapsed time gets striped.','Deleted something by mistake? “<b>Undo</b>” stays at the bottom for a few seconds.']],
     ['copy','Copying and templates',['<b>One block:</b> its card → “Copy”. <b>Several:</b> “Select several”. <b>The whole day:</b> “⋯” → “Copy all blocks of the day”.','Then open another day and tap “<b>Paste</b>” at the bottom. Or select days on the board and tap “Paste blocks” to fill them all at once.','A <b>template</b> is a saved day: “⋯” → “Save day as a template”. Apply it with “Templates” at the bottom of a day, or to selected days on the board.','If a day already has blocks, the app asks whether to add to them, skip it or replace them.']],
     ['group','Groups of days',['<b>Press and hold a day, then drag</b> across the board to select several days. Or tap “<b>Select</b>” and mark days, week numbers and month names.','“<b>New group</b>” — give it a name and a color: exams, holidays, a project. The group shows up on the board as a colored bar.','A group can hold <b>comments</b>; you can change its days and apply a template or blocks to them.','All groups open with the “<b>Groups</b>” button at the top.']],
