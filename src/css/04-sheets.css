@@ -82,6 +82,17 @@ a.opt{box-sizing:border-box;color:inherit;text-decoration:none}
 .pal p{margin:0 0 7px;font-size:12px;color:var(--muted)}
 .bsw{width:36px;height:36px;border-radius:10px;border:1px solid rgba(24,26,48,.12);padding:0}
 .bsw.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
+.swatches.main{flex-wrap:nowrap;justify-content:space-between;gap:7px;max-width:358px}
+.swatches.main .bsw{flex:0 1 36px;min-width:0}
+#moreColors{margin-top:16px;scroll-margin-top:60px}
+/* block sheet: the name, Save and Delete stay in sight, whatever is opened below; -8px is the padding of the sheet, which a pinned element would leave open */
+.bk-top{position:sticky;top:-8px;z-index:2;margin:-8px -20px 0;padding:8px 20px 4px;background:inherit}
+#sheet:has(.bk-top){scroll-padding-top:128px} /* what is scrolled to or gets the focus stops below it */
+.bk-top .sh-head{align-items:center}
+.sq.danger{color:var(--danger)}
+.bk-name{display:flex;gap:10px;align-items:stretch;margin-top:12px}
+.bk-name .nameInput{flex:1;min-width:0}
+.bk-name .btn{height:auto;flex:none}
 .timerow{display:flex;gap:10px}
 .timebox{flex:1;min-width:0;background:#FAFAF7;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .timebox label{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}

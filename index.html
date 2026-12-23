@@ -221,6 +221,17 @@ a.opt{box-sizing:border-box;color:inherit;text-decoration:none}
 .pal p{margin:0 0 7px;font-size:12px;color:var(--muted)}
 .bsw{width:36px;height:36px;border-radius:10px;border:1px solid rgba(24,26,48,.12);padding:0}
 .bsw.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
+.swatches.main{flex-wrap:nowrap;justify-content:space-between;gap:7px;max-width:358px}
+.swatches.main .bsw{flex:0 1 36px;min-width:0}
+#moreColors{margin-top:16px;scroll-margin-top:60px}
+/* block sheet: the name, Save and Delete stay in sight, whatever is opened below; -8px is the padding of the sheet, which a pinned element would leave open */
+.bk-top{position:sticky;top:-8px;z-index:2;margin:-8px -20px 0;padding:8px 20px 4px;background:inherit}
+#sheet:has(.bk-top){scroll-padding-top:128px} /* what is scrolled to or gets the focus stops below it */
+.bk-top .sh-head{align-items:center}
+.sq.danger{color:var(--danger)}
+.bk-name{display:flex;gap:10px;align-items:stretch;margin-top:12px}
+.bk-name .nameInput{flex:1;min-width:0}
+.bk-name .btn{height:auto;flex:none}
 .timerow{display:flex;gap:10px}
 .timebox{flex:1;min-width:0;background:#FAFAF7;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .timebox label{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
@@ -414,6 +425,11 @@ a.opt{box-sizing:border-box;color:inherit;text-decoration:none}
 .isteps li b{color:var(--ink)}
 .inote{color:var(--muted);font-size:14px;line-height:1.5;margin:4px 0 0}
 /* ---- custom block color ---- */
+.more{position:relative;background:conic-gradient(from 90deg,#FF5C5C,#FFD23F,#4FD06B,#3DA5F5,#6C63FF,#C46BFF,#FF5C5C)}
+.more::after{content:"+";position:absolute;inset:6px;border-radius:6px;background:var(--card);color:var(--ink);font-weight:700;font-size:17px;line-height:1;display:grid;place-items:center}
+.more[aria-expanded="true"]::after{content:"\2212"}
+.more.has{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+.more.has::after{content:"";background:var(--cur)}
 .cpb{position:relative;background:conic-gradient(from 90deg,#FF5C5C,#FFD23F,#4FD06B,#3DA5F5,#6C63FF,#C46BFF,#FF5C5C)}
 .cpb::after{content:"+";position:absolute;inset:6px;border-radius:6px;background:var(--card);color:var(--ink);font-weight:700;font-size:17px;line-height:1;display:grid;place-items:center}
 .cpb[aria-expanded="true"]::after{content:"\2212"}
@@ -497,6 +513,7 @@ html[data-theme="chalk"] #sheet{background:var(--card);color:var(--ink)}
 html[data-theme="chalk"] .sh-title{font-family:var(--f-display);font-weight:400;font-size:30px}
 html[data-theme="chalk"] .grab{background:rgba(233,231,222,.2)}
 html[data-theme="chalk"] .sq,html[data-theme="chalk"] .btn,html[data-theme="chalk"] .opt,html[data-theme="chalk"] .gitem,html[data-theme="chalk"] .tplrow,html[data-theme="chalk"] .toggle,html[data-theme="chalk"] .stepper,html[data-theme="chalk"] .gd{background:rgba(233,231,222,.04);border-color:rgba(233,231,222,.15);color:var(--ink)}
+html[data-theme="chalk"] .sq.danger{color:var(--danger)}
 html[data-theme="chalk"] .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 html[data-theme="chalk"] .btn.danger{color:var(--danger)}
 html[data-theme="chalk"] .btn.danger.armed{background:var(--danger);border-color:var(--danger);color:var(--on-accent)}
@@ -867,6 +884,8 @@ const EN={
 "Классика":"Classic",
 "Оформление":"Appearance",
 "Свой цвет":"Custom color",
+"Ещё цвета":"More colors",
+"Удалить блок":"Delete block",
 "Выбрать свой цвет":"Pick a custom color",
 "Установить на телефон":"Install on your phone",
 "Инструкция для iPhone и Android":"Steps for iPhone and Android",
@@ -1575,6 +1594,13 @@ cv.addEventListener('contextrestored',themeChanged);
 document.addEventListener('visibilitychange',()=>{document.documentElement.classList.toggle('asleep',document.hidden);if(!document.hidden)requestDraw();});
 addEventListener('resize',requestDraw);addEventListener('pageshow',requestDraw);
 /* ================= gestures ================= */
+// The board and the timeline act when the finger lifts, and may open a sheet or a day right under it.
+// The browser then sends its own mouse press and click to whatever is there now: a button nobody aimed at. Drop them.
+let tapArea=null,tapEnd=0;
+document.addEventListener('pointerdown',e=>{if(e.isPrimary)tapArea=e.target.closest?e.target.closest('#vp,#tl'):null;},true);
+document.addEventListener('pointerup',e=>{if(e.isPrimary)tapEnd=Date.now();},true); // only the first finger makes clicks
+for(const type of ['mousedown','mouseup','click'])document.addEventListener(type,e=>{
+  if(tapArea&&e.isTrusted&&e.detail&&Date.now()-tapEnd<600&&!tapArea.contains(e.target)){e.preventDefault();e.stopPropagation();}},true);
 const P=new Map();let gst=null,lpTimer=null,edgeRAF=null,lastPt=null;
 function hitTest(x,y){
   syncDom();
@@ -1747,6 +1773,7 @@ function closeSheet(){
 $('scrim').onclick=()=>{if(Date.now()-sheetOpenAt<450)return;closeSheet();};
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sheetKind)closeSheet();else if(DV.open)closeDayView();});
 const ICON_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const ICON_BIN='<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l.9 12.5h8.2L17 7M10.4 11v5M13.6 11v5"/></svg>';
 const ICON_L='<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>';
 const ICON_R='<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
 function gStyle(id){const c=colorOf(S.groups[id].color);return `--gf:${c.f};--gi:${c.i}`;}
@@ -1824,7 +1851,7 @@ function openSettings(){
 /* ================= feedback by mail ================= */
 // Settings -> Help opens a ready letter in the mail app: no server, and the user sees all of the text before sending.
 // Added on its own: app version, phone model, graphics mode. Never add notes, blocks or groups here.
-const APP_VERSION='v19'; // dev/build.mjs puts VERSION from sw.js here
+const APP_VERSION='v20'; // dev/build.mjs puts VERSION from sw.js here
 const FEEDBACK_MAIL='evanfermi.media@gmail.com';
 let DEVICE=deviceFromUA(navigator.userAgent||'');
 // Chrome on Android writes "Android 10; K" for every phone and tells the real model only when asked
@@ -2434,7 +2461,8 @@ $('sheet').addEventListener('click',e=>{
   if(gchip){openGroup(gchip.dataset.g);return;}
 });
 $('sheet').addEventListener('change',e=>{if(e.target.id==='vidHide'&&VID){VID.hide=e.target.checked;lsSet(VID_KEY,VID.hide?'1':'');videoPreview();return;}if(e.target.id==='autoStripe'){S.cfg.autoStripe=e.target.checked;saveCfg();if(DV.open)renderBlocks();return;}if(e.target.id==='pastOn'){S.cfg.pastOn=e.target.checked;saveCfg();applyPast();const sg=$('pastSeg');if(sg)sg.hidden=!S.cfg.pastOn;}});
-$('sheet').addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='ngName'){e.preventDefault();$('sheet').querySelector('[data-a="createGroup"]').click();}else if(e.target.id==='bName'){e.preventDefault();e.target.blur();}else if(e.target.id==='tplName'){e.preventDefault();const b=$('sheet').querySelector('[data-a="tplSave"]');b&&b.click();}});
+// 229: this Enter only ends a word of an input method. Not isComposing: Android may set it for "Done" as well
+$('sheet').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.keyCode===229)return;if(e.target.id==='ngName'){e.preventDefault();$('sheet').querySelector('[data-a="createGroup"]').click();}else if(e.target.id==='bName'){e.preventDefault();$('sheet').querySelector('[data-a="blkSave"]').click();}else if(e.target.id==='tplName'){e.preventDefault();const b=$('sheet').querySelector('[data-a="tplSave"]');b&&b.click();}});
 
 function vvFix(){
   const vv=window.visualViewport;const w=$('sheetWrap');if(!vv){return;}
@@ -2761,18 +2789,30 @@ function createAt(cy){
 function dayLabel(k){const d=parseKey(k);return fDM(d.getDate(),d.getMonth());}
 function openBlock(id,isNew){
   const b=findB(id);if(!b)return;
+  const main=THEME==='classic'?PALETTES[3]:PALETTES[0],cur=b.color.toUpperCase(); // the theme's own palette is always in sight, the rest is one tap away
+  const sw=p=>p.colors.map(c=>`<button class="bsw${c.toUpperCase()===cur?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name} ${c}"></button>`).join('');
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">${isNew?tr('Новый блок'):tr('Блок')} · ${dayLabel(DV.key)}</div></div>
-    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
-  <div class="sec"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}"></div>
+  <div class="bk-top"><div class="sh-head"><div class="t"><div class="eyebrow">${isNew?tr('Новый блок'):tr('Блок')} · ${dayLabel(DV.key)}</div></div>
+    <button class="sq danger" data-a="blkDel" aria-label="${tr('Удалить блок')}">${ICON_BIN}</button><button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="bk-name"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}"><button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button></div></div>
   <div class="sec timerow"><div class="timebox"><label for="bStart">${tr('Начало')}</label><input id="bStart" type="time" step="60"></div><div class="timebox"><label for="bEnd">${tr('Конец')}</label><input id="bEnd" type="time" step="60"></div></div>
-  <div class="sec">${PALETTES.map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${p.colors.map(c=>`<button class="bsw${c===b.color?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name}"></button>`).join('')}</div></div>`).join('')}${customRowHTML(b.color)}</div>
+  <div class="sec"><div class="swatches main">${sw(main)}<button class="bsw more" type="button" data-more="1" aria-expanded="false" aria-controls="moreColors" aria-label="${tr('Ещё цвета')}"></button></div>
+    <div id="moreColors" hidden>${PALETTES.filter(p=>p!==main).map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${sw(p)}</div></div>`).join('')}${customRowHTML(b.color)}</div></div>
   <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label></div>
-  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>
-  <div class="sec row" style="justify-content:space-between"><button class="btn danger" data-a="blkDel">${tr('Удалить')}</button><button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button></div>`;
+  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
   openSheet('block',id,html);
-  $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);
+  $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);syncMore();
   if(isNew)setTimeout(()=>{try{$('bName').focus();}catch{}},300);
+}
+// a color from the hidden palettes shows inside the button that opens them; screen readers hear which color is chosen
+function syncMore(){
+  const m=$('sheet').querySelector('.bsw.more'),on=$('sheet').querySelector('#moreColors .bsw.on');if(!m)return;
+  m.classList.toggle('has',!!on);m.style.setProperty('--cur',on?on.dataset.bc:'transparent');m.setAttribute('aria-label',tr('Ещё цвета')+(on?': '+on.getAttribute('aria-label'):''));
+  $('sheet').querySelectorAll('[data-bc]').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('on'))));
+}
+function toggleMore(m){
+  const box=$('moreColors'),open=box.hidden;box.hidden=!open;m.setAttribute('aria-expanded',String(open));
+  if(open)requestAnimationFrame(()=>{try{box.scrollIntoView({block:'nearest',behavior:reduceMotion?'auto':'smooth'});}catch{}});
 }
 function openDayMenu(){
   const n=dayBlocks(DV.key).length;
@@ -2837,6 +2877,7 @@ function handleDayAction(act,a){
     persistDay(DV.key);renderBlocks();closeSheet();return true;
   }
   if(act==='blkDel'){
+    if(Date.now()-sheetOpenAt<350)return true; // the second tap of a double tap on a block
     const k=DV.key,gone=dayBlocks(k).filter(b=>b.id===sheetArg);S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks(true);closeSheet();toast(tr('Блок удалён'),()=>restoreBlocks(k,gone));return true;
   }
   if(act==='clearDay'){
@@ -2859,8 +2900,9 @@ function handleDayAction(act,a){
 }
 function handleDaySheetClick(t){
   if(t.closest('[data-cp]')){togglePicker();return true;}
+  const more=t.closest('[data-more]');if(more){toggleMore(more);return true;}
   const bsw=t.closest('[data-bc]');
-  if(bsw){$('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===bsw));return true;}
+  if(bsw){$('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===bsw));syncMore();return true;}
   const tu=t.closest('[data-tuse]');
   if(tu){
     const tid=tu.dataset.tuse,arg=sheetArg,busy=arg.keys.filter(k=>dayBlocks(k).length);
@@ -2988,12 +3030,20 @@ function fxDraw(list){
     }
   });
 }
+// a chip of chalk: a small broken shape with three to five uneven corners
+function fxShard(){
+  const n=3+Math.floor(Math.random()*3),flat=fxRnd(.45,1),out=[];
+  for(let i=0;i<n;i++){const a=(i+fxRnd(-.3,.3))/n*6.283,r=fxRnd(.55,1.15);out.push([Math.cos(a)*r,Math.sin(a)*r*flat]);}
+  return out;
+}
 function fxDust(list){
   const f=fxCanvas(list,4,26,110);if(!f)return;
   const c=f.c,want=list.map(r=>clamp(r.w*r.h/45,60,480)),k=Math.min(1,FX_MAX_DUST/want.reduce((a,b)=>a+b,0)),chalk=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
   const jobs=list.map((r,i)=>{
     const edge=[];for(let j=0,n=clamp(Math.round(r.h/30),1,12);j<=n;j++)edge.push(fxRnd(-8,8)); // the edge of the wiping hand is not straight
-    const bits=[];for(let j=Math.round(want[i]*k);j--;){const x=Math.random();bits.push({x:r.x+x*r.w,y:r.y+Math.random()*r.h,at:x*FX_WIPE+fxRnd(-10,30),life:fxRnd(300,580),vx:fxRnd(-16,60),vy:fxRnd(-46,14),s:Math.random()<.2?fxRnd(2.4,3.8):fxRnd(1,2.3),light:Math.random()<.25});}
+    const bits=[];for(let j=Math.round(want[i]*k);j--;){const x=Math.random(),shard=Math.random()<.42;
+      bits.push({x:r.x+x*r.w,y:r.y+Math.random()*r.h,at:x*FX_WIPE+fxRnd(-10,30),life:fxRnd(300,580),vx:fxRnd(-16,60),vy:fxRnd(-46,14),light:Math.random()<.25,
+        s:shard?fxRnd(1.7,4.2):fxRnd(.8,1.9),p:shard?fxShard():null,q:fxRnd(0,6.3),turn:fxRnd(-11,11)});}
     return {r,edge,bits};});
   fxRun(f,FX_DUST,t=>{
     f.wipe();
@@ -3004,8 +3054,9 @@ function fxDust(list){
       if(t<FX_WIPE){c.globalAlpha=.9;c.beginPath();c.moveTo(right,r.y);edge.forEach((e,j)=>c.lineTo(x+e,r.y+r.h*j/(edge.length-1)));c.lineTo(right,r.y+r.h);c.fill();}
       c.restore();
       for(const b of bits){const a=(t-b.at)/1000,u=(t-b.at)/b.life;if(a<0||u>=1)continue;
-        c.globalAlpha=.95*(1-u*u);c.fillStyle=b.light?chalk:r.color;const s=b.s*(1-u*.35);
-        const x=b.x+b.vx*a,y=b.y+b.vy*a+230*a*a;if(s<2)c.fillRect(x,y,s,s);else{c.beginPath();c.arc(x,y,s/2,0,7);c.fill();}}
+        c.globalAlpha=.95*(1-u*u);c.fillStyle=b.light?chalk:r.color;const s=b.s*(1-u*.35),x=b.x+b.vx*a,y=b.y+b.vy*a+230*a*a;
+        if(!b.p){c.fillRect(x,y,s,s);continue;}
+        const q=b.q+b.turn*a,co=Math.cos(q)*s,si=Math.sin(q)*s;c.beginPath();for(const [px,py] of b.p)c.lineTo(x+px*co-py*si,y+px*si+py*co);c.fill();}
       c.globalAlpha=1;
     }
   });
@@ -3062,7 +3113,7 @@ function selectCustom(hex){
   const row=$('cpRow');let sw=row.querySelector('.bsw.live');
   if(!sw){sw=document.createElement('button');sw.type='button';sw.className='bsw live';row.querySelector('.cpb').after(sw);}
   sw.style.background=hex;sw.dataset.bc=hex;sw.setAttribute('aria-label',hex);
-  $('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===sw));
+  $('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===sw));syncMore();
 }
 function togglePicker(){
   const p=$('cp');if(!p)return;const open=p.hidden;p.hidden=!open;

@@ -69,6 +69,7 @@ html[data-theme="chalk"] #sheet{background:var(--card);color:var(--ink)}
 html[data-theme="chalk"] .sh-title{font-family:var(--f-display);font-weight:400;font-size:30px}
 html[data-theme="chalk"] .grab{background:rgba(233,231,222,.2)}
 html[data-theme="chalk"] .sq,html[data-theme="chalk"] .btn,html[data-theme="chalk"] .opt,html[data-theme="chalk"] .gitem,html[data-theme="chalk"] .tplrow,html[data-theme="chalk"] .toggle,html[data-theme="chalk"] .stepper,html[data-theme="chalk"] .gd{background:rgba(233,231,222,.04);border-color:rgba(233,231,222,.15);color:var(--ink)}
+html[data-theme="chalk"] .sq.danger{color:var(--danger)}
 html[data-theme="chalk"] .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 html[data-theme="chalk"] .btn.danger{color:var(--danger)}
 html[data-theme="chalk"] .btn.danger.armed{background:var(--danger);border-color:var(--danger);color:var(--on-accent)}

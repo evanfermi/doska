@@ -38,7 +38,7 @@ with sync_playwright() as p:
         click(pg, '#todayBtn'); W(pg, 800)
         b = pg.evaluate("k=>{const r=document.querySelector(`.day[data-k='${k}']`).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height*.75]}", DAY)
         pg.touchscreen.tap(*b); W(pg, 800); pg.wait_for_selector('#nowl')
-    def tap_block(pg, i): pg.locator(f'.blk[data-id={i}] .t').click(); W(pg, 60)
+    def tap_block(pg, i): pg.locator(f'.blk[data-id={i}] .t').click(); W(pg, 400)   # the bin ignores the second tap of a double tap
     undo = '#toast .undo'
     pg = page(); open_day(pg)
 

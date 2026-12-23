@@ -26,7 +26,7 @@ function selectCustom(hex){
   const row=$('cpRow');let sw=row.querySelector('.bsw.live');
   if(!sw){sw=document.createElement('button');sw.type='button';sw.className='bsw live';row.querySelector('.cpb').after(sw);}
   sw.style.background=hex;sw.dataset.bc=hex;sw.setAttribute('aria-label',hex);
-  $('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===sw));
+  $('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===sw));syncMore();
 }
 function togglePicker(){
   const p=$('cp');if(!p)return;const open=p.hidden;p.hidden=!open;

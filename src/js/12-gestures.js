@@ -1,4 +1,11 @@
 /* ================= gestures ================= */
+// The board and the timeline act when the finger lifts, and may open a sheet or a day right under it.
+// The browser then sends its own mouse press and click to whatever is there now: a button nobody aimed at. Drop them.
+let tapArea=null,tapEnd=0;
+document.addEventListener('pointerdown',e=>{if(e.isPrimary)tapArea=e.target.closest?e.target.closest('#vp,#tl'):null;},true);
+document.addEventListener('pointerup',e=>{if(e.isPrimary)tapEnd=Date.now();},true); // only the first finger makes clicks
+for(const type of ['mousedown','mouseup','click'])document.addEventListener(type,e=>{
+  if(tapArea&&e.isTrusted&&e.detail&&Date.now()-tapEnd<600&&!tapArea.contains(e.target)){e.preventDefault();e.stopPropagation();}},true);
 const P=new Map();let gst=null,lpTimer=null,edgeRAF=null,lastPt=null;
 function hitTest(x,y){
   syncDom();

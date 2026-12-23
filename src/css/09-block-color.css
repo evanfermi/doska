@@ -1,4 +1,9 @@
 /* ---- custom block color ---- */
+.more{position:relative;background:conic-gradient(from 90deg,#FF5C5C,#FFD23F,#4FD06B,#3DA5F5,#6C63FF,#C46BFF,#FF5C5C)}
+.more::after{content:"+";position:absolute;inset:6px;border-radius:6px;background:var(--card);color:var(--ink);font-weight:700;font-size:17px;line-height:1;display:grid;place-items:center}
+.more[aria-expanded="true"]::after{content:"\2212"}
+.more.has{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+.more.has::after{content:"";background:var(--cur)}
 .cpb{position:relative;background:conic-gradient(from 90deg,#FF5C5C,#FFD23F,#4FD06B,#3DA5F5,#6C63FF,#C46BFF,#FF5C5C)}
 .cpb::after{content:"+";position:absolute;inset:6px;border-radius:6px;background:var(--card);color:var(--ink);font-weight:700;font-size:17px;line-height:1;display:grid;place-items:center}
 .cpb[aria-expanded="true"]::after{content:"\2212"}

@@ -82,12 +82,20 @@ function fxDraw(list){
     }
   });
 }
+// a chip of chalk: a small broken shape with three to five uneven corners
+function fxShard(){
+  const n=3+Math.floor(Math.random()*3),flat=fxRnd(.45,1),out=[];
+  for(let i=0;i<n;i++){const a=(i+fxRnd(-.3,.3))/n*6.283,r=fxRnd(.55,1.15);out.push([Math.cos(a)*r,Math.sin(a)*r*flat]);}
+  return out;
+}
 function fxDust(list){
   const f=fxCanvas(list,4,26,110);if(!f)return;
   const c=f.c,want=list.map(r=>clamp(r.w*r.h/45,60,480)),k=Math.min(1,FX_MAX_DUST/want.reduce((a,b)=>a+b,0)),chalk=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
   const jobs=list.map((r,i)=>{
     const edge=[];for(let j=0,n=clamp(Math.round(r.h/30),1,12);j<=n;j++)edge.push(fxRnd(-8,8)); // the edge of the wiping hand is not straight
-    const bits=[];for(let j=Math.round(want[i]*k);j--;){const x=Math.random();bits.push({x:r.x+x*r.w,y:r.y+Math.random()*r.h,at:x*FX_WIPE+fxRnd(-10,30),life:fxRnd(300,580),vx:fxRnd(-16,60),vy:fxRnd(-46,14),s:Math.random()<.2?fxRnd(2.4,3.8):fxRnd(1,2.3),light:Math.random()<.25});}
+    const bits=[];for(let j=Math.round(want[i]*k);j--;){const x=Math.random(),shard=Math.random()<.42;
+      bits.push({x:r.x+x*r.w,y:r.y+Math.random()*r.h,at:x*FX_WIPE+fxRnd(-10,30),life:fxRnd(300,580),vx:fxRnd(-16,60),vy:fxRnd(-46,14),light:Math.random()<.25,
+        s:shard?fxRnd(1.7,4.2):fxRnd(.8,1.9),p:shard?fxShard():null,q:fxRnd(0,6.3),turn:fxRnd(-11,11)});}
     return {r,edge,bits};});
   fxRun(f,FX_DUST,t=>{
     f.wipe();
@@ -98,8 +106,9 @@ function fxDust(list){
       if(t<FX_WIPE){c.globalAlpha=.9;c.beginPath();c.moveTo(right,r.y);edge.forEach((e,j)=>c.lineTo(x+e,r.y+r.h*j/(edge.length-1)));c.lineTo(right,r.y+r.h);c.fill();}
       c.restore();
       for(const b of bits){const a=(t-b.at)/1000,u=(t-b.at)/b.life;if(a<0||u>=1)continue;
-        c.globalAlpha=.95*(1-u*u);c.fillStyle=b.light?chalk:r.color;const s=b.s*(1-u*.35);
-        const x=b.x+b.vx*a,y=b.y+b.vy*a+230*a*a;if(s<2)c.fillRect(x,y,s,s);else{c.beginPath();c.arc(x,y,s/2,0,7);c.fill();}}
+        c.globalAlpha=.95*(1-u*u);c.fillStyle=b.light?chalk:r.color;const s=b.s*(1-u*.35),x=b.x+b.vx*a,y=b.y+b.vy*a+230*a*a;
+        if(!b.p){c.fillRect(x,y,s,s);continue;}
+        const q=b.q+b.turn*a,co=Math.cos(q)*s,si=Math.sin(q)*s;c.beginPath();for(const [px,py] of b.p)c.lineTo(x+px*co-py*si,y+px*si+py*co);c.fill();}
       c.globalAlpha=1;
     }
   });

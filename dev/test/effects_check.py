@@ -49,7 +49,7 @@ with sync_playwright() as p:
     place = lambda pg, i: pg.evaluate("i=>{const s=document.querySelector(`.blk[data-id='${i}']`).style;return [s.left,s.top,s.width,s.height].map(parseFloat)}", i)
     fx = lambda pg, *places: pg.evaluate(FX, list(places))
     drawn = lambda pg: sorted(pg.evaluate("[...document.querySelectorAll('#tlc .blk.drawn')].map(b=>b.dataset.id)"))
-    def open_block(pg, i): pg.touchscreen.tap(*pg.evaluate("i=>{const r=document.querySelector(`.blk[data-id='${i}']`).getBoundingClientRect();return [r.left+40,r.top+12]}", i)); run(pg, 60)
+    def open_block(pg, i): pg.touchscreen.tap(*pg.evaluate("i=>{const r=document.querySelector(`.blk[data-id='${i}']`).getBoundingClientRect();return [r.left+40,r.top+12]}", i)); run(pg, 360)   # the bin ignores the second tap of a double tap
     def delete(pg, i): open_block(pg, i); js(pg, '[data-a=blkDel]')
     def clear(pg): js(pg, '#dvMore'); js(pg, '[data-a=clearDay]'); js(pg, '[data-a=clearDay]')
     def free_spot(pg, minute):   # screen point at this minute of the day, near the left edge of the blocks
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     check('saving a block again draws nothing', count(pg) == 0 and not drawn(pg)); delete(pg, closed[0]); run(pg, 900)
 
     # strokes go away together with the block they belong to
-    at = place(pg, 'b3'); delete(pg, 'b3'); run(pg, 900); js(pg, '#toast .undo'); run(pg, 200); delete(pg, 'b3'); run(pg, 40)
+    at = place(pg, 'b3'); delete(pg, 'b3'); run(pg, 900); js(pg, '#toast .undo'); run(pg, 100); delete(pg, 'b3'); run(pg, 40)
     f = [q['at'][0][0] for q in fx(pg, at) if q['z'] == 1]; check('deleting a block that is being drawn takes its strokes away', max(f, default=0) == 0, str(f))
     run(pg, 900); js(pg, '#toast .undo'); run(pg, 200); g = pg.evaluate("(()=>{const r=document.querySelector(\".blk[data-id='b3'] .grip\").getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
     pg.mouse.move(*g); pg.mouse.down(); pg.mouse.move(g[0], g[1] - 30); run(pg, 40); f = [q['at'][0][0] for q in fx(pg, at)]; pg.mouse.move(*g); pg.mouse.up(); run(pg, 900)

@@ -2,18 +2,30 @@
 function dayLabel(k){const d=parseKey(k);return fDM(d.getDate(),d.getMonth());}
 function openBlock(id,isNew){
   const b=findB(id);if(!b)return;
+  const main=THEME==='classic'?PALETTES[3]:PALETTES[0],cur=b.color.toUpperCase(); // the theme's own palette is always in sight, the rest is one tap away
+  const sw=p=>p.colors.map(c=>`<button class="bsw${c.toUpperCase()===cur?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name} ${c}"></button>`).join('');
   const html=`
-  <div class="sh-head"><div class="t"><div class="eyebrow">${isNew?tr('Новый блок'):tr('Блок')} · ${dayLabel(DV.key)}</div></div>
-    <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
-  <div class="sec"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}"></div>
+  <div class="bk-top"><div class="sh-head"><div class="t"><div class="eyebrow">${isNew?tr('Новый блок'):tr('Блок')} · ${dayLabel(DV.key)}</div></div>
+    <button class="sq danger" data-a="blkDel" aria-label="${tr('Удалить блок')}">${ICON_BIN}</button><button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="bk-name"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}"><button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button></div></div>
   <div class="sec timerow"><div class="timebox"><label for="bStart">${tr('Начало')}</label><input id="bStart" type="time" step="60"></div><div class="timebox"><label for="bEnd">${tr('Конец')}</label><input id="bEnd" type="time" step="60"></div></div>
-  <div class="sec">${PALETTES.map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${p.colors.map(c=>`<button class="bsw${c===b.color?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name}"></button>`).join('')}</div></div>`).join('')}${customRowHTML(b.color)}</div>
+  <div class="sec"><div class="swatches main">${sw(main)}<button class="bsw more" type="button" data-more="1" aria-expanded="false" aria-controls="moreColors" aria-label="${tr('Ещё цвета')}"></button></div>
+    <div id="moreColors" hidden>${PALETTES.filter(p=>p!==main).map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${sw(p)}</div></div>`).join('')}${customRowHTML(b.color)}</div></div>
   <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label></div>
-  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>
-  <div class="sec row" style="justify-content:space-between"><button class="btn danger" data-a="blkDel">${tr('Удалить')}</button><button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button></div>`;
+  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
   openSheet('block',id,html);
-  $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);
+  $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);syncMore();
   if(isNew)setTimeout(()=>{try{$('bName').focus();}catch{}},300);
+}
+// a color from the hidden palettes shows inside the button that opens them; screen readers hear which color is chosen
+function syncMore(){
+  const m=$('sheet').querySelector('.bsw.more'),on=$('sheet').querySelector('#moreColors .bsw.on');if(!m)return;
+  m.classList.toggle('has',!!on);m.style.setProperty('--cur',on?on.dataset.bc:'transparent');m.setAttribute('aria-label',tr('Ещё цвета')+(on?': '+on.getAttribute('aria-label'):''));
+  $('sheet').querySelectorAll('[data-bc]').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('on'))));
+}
+function toggleMore(m){
+  const box=$('moreColors'),open=box.hidden;box.hidden=!open;m.setAttribute('aria-expanded',String(open));
+  if(open)requestAnimationFrame(()=>{try{box.scrollIntoView({block:'nearest',behavior:reduceMotion?'auto':'smooth'});}catch{}});
 }
 function openDayMenu(){
   const n=dayBlocks(DV.key).length;
@@ -78,6 +90,7 @@ function handleDayAction(act,a){
     persistDay(DV.key);renderBlocks();closeSheet();return true;
   }
   if(act==='blkDel'){
+    if(Date.now()-sheetOpenAt<350)return true; // the second tap of a double tap on a block
     const k=DV.key,gone=dayBlocks(k).filter(b=>b.id===sheetArg);S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks(true);closeSheet();toast(tr('Блок удалён'),()=>restoreBlocks(k,gone));return true;
   }
   if(act==='clearDay'){
@@ -100,8 +113,9 @@ function handleDayAction(act,a){
 }
 function handleDaySheetClick(t){
   if(t.closest('[data-cp]')){togglePicker();return true;}
+  const more=t.closest('[data-more]');if(more){toggleMore(more);return true;}
   const bsw=t.closest('[data-bc]');
-  if(bsw){$('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===bsw));return true;}
+  if(bsw){$('sheet').querySelectorAll('.bsw').forEach(x=>x.classList.toggle('on',x===bsw));syncMore();return true;}
   const tu=t.closest('[data-tuse]');
   if(tu){
     const tid=tu.dataset.tuse,arg=sheetArg,busy=arg.keys.filter(k=>dayBlocks(k).length);

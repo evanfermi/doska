@@ -245,6 +245,8 @@ const EN={
 "Классика":"Classic",
 "Оформление":"Appearance",
 "Свой цвет":"Custom color",
+"Ещё цвета":"More colors",
+"Удалить блок":"Delete block",
 "Выбрать свой цвет":"Pick a custom color",
 "Установить на телефон":"Install on your phone",
 "Инструкция для iPhone и Android":"Steps for iPhone and Android",
