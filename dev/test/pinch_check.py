@@ -5,7 +5,7 @@ import sys, json, math, pathlib, functools, threading, http.server, socketserver
 from playwright.sync_api import sync_playwright
 socketserver.ThreadingTCPServer.request_queue_size = 128   # with the usual 5 a busy computer refuses some files, fonts for example
 HERE = pathlib.Path(__file__).parent; OUT = HERE / 'out'; OUT.mkdir(exist_ok=True)
-WK = 'webkit' in sys.argv[1:]; part = [a for a in sys.argv[1:] if a in ('1', '2')]; args = [a for a in sys.argv[1:] if a not in ('webkit', '1', '2')]
+WK = 'webkit' in sys.argv[1:]; part = [a for a in sys.argv[1:] if a in ('1', '2', '3')] or ['1', '2', '3']; args = [a for a in sys.argv[1:] if a not in ('webkit', '1', '2', '3')]
 d = args[0] if args else str(HERE.parents[1])
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -25,12 +25,10 @@ class Hand:
     def send(self, new, cancel=False):
         old, self.pts = self.pts, dict(new)
         if WK:
-            js = "([t,i,x,y,first])=>{const T=window.__tg||(window.__tg={});if(t==='pointerdown')T[i]=document.elementFromPoint(x,y);T[i].dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:100+i,pointerType:'touch',isPrimary:first,clientX:x,clientY:y}));if(t==='pointerdown')T[i]=T[i].closest('#vp,#tl')||T[i]}"   # both capture the pointer
-            for i, (x, y) in new.items():
-                if i not in old: self.pg.evaluate(js, ['pointerdown', i, x, y, i == 1])
-                elif old[i] != (x, y): self.pg.evaluate(js, ['pointermove', i, x, y, i == 1])
-            for i, (x, y) in old.items():
-                if i not in new: self.pg.evaluate(js, ['pointercancel' if cancel else 'pointerup', i, x, y, i == 1])
+            js = """l=>{const T=window.__tg||(window.__tg={});for(const [t,i,x,y,first] of l){if(t==='pointerdown')T[i]=document.elementFromPoint(x,y);
+              T[i].dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:100+i,pointerType:'touch',isPrimary:first,clientX:x,clientY:y}));if(t==='pointerdown')T[i]=T[i].closest('#vp,#tl')||T[i]}}"""   # both capture the pointer
+            self.pg.evaluate(js, [['pointerdown' if i not in old else 'pointermove', i, x, y, i == 1] for i, (x, y) in new.items() if old.get(i) != (x, y)]
+                             + [['pointercancel' if cancel else 'pointerup', i, x, y, i == 1] for i, (x, y) in old.items() if i not in new])
         else:
             gone = {i: q for i, q in old.items() if i not in new}   # to lift one of two fingers, "touchEnd" must name it
             kind, pts = ('touchCancel', {}) if cancel else ('touchEnd', gone if new else {}) if gone else ('touchStart' if set(new) - set(old) else 'touchMove', new)
@@ -41,6 +39,16 @@ class Hand:
         d0, m0 = self.d, self.m; d = d or d0; m = m or m0
         for i in range(1, n + 1): k = i / n; self.send(self.pair((m0[0] + (m[0] - m0[0]) * k, m0[1] + (m[1] - m0[1]) * k), d0 * (d / d0) ** k)); self.pg.wait_for_timeout(ms)
         self.pg.wait_for_timeout(50)   # the last move has been drawn
+    def drag(self, m, n=26, ms=12, wob=.12, drift=.1, phase=0):
+        # a real hand: while two fingers move the board, their distance sways (about twice a second) and slowly changes, and each of them trembles
+        d0, m0 = self.d, self.m
+        for i in range(1, n + 1):
+            k = i / n; q = self.pair((m0[0] + (m[0] - m0[0]) * k, m0[1] + (m[1] - m0[1]) * k), d0 * (1 + wob * (math.sin(phase + i * .25) - math.sin(phase)) + drift * k))
+            self.send({j: (x + 3 * math.sin(i * 2.1 + j), y + 2 * math.cos(i * 1.7 + j)) for j, (x, y) in q.items()}); self.pg.wait_for_timeout(ms)
+        self.m = m; self.pg.wait_for_timeout(50)
+    def rest(self, n=20):   # fingers that have stopped still tremble
+        q = dict(self.pts)
+        for i in range(1, n + 1): self.send({j: (x + i % 2, y) for j, (x, y) in q.items()}); self.pg.wait_for_timeout(16)
     def up(self, cancel=False): self.send({}, cancel)
 with sync_playwright() as p:
     br = (p.webkit if WK else p.chromium).launch()
@@ -61,7 +69,7 @@ with sync_playwright() as p:
     # from the board scale s: the finger distances where a day starts to unfold (3 * 1.06) and where it is open (1.5 times more)
     def marks(pg, d0): u = d0 * 3.18 / unit(pg); return u, u * 1.5
 
-    if '2' not in part:
+    if '1' in part:
         # one touch, never lifted: board -> A -> board -> B
         pg, hand = page(); c = at(pg, A); u, full = marks(pg, 60); hand.down(c, 60); hand.to(u * 1.25); half = look(pg); W(pg, 350); still = look(pg)
         check('the day unfolds with the fingers and waits when they wait', half['day'] and .4 < half['k'] < .95 and {**still, 's': 0} == {**half, 's': 0} and half['date'].startswith('16'), f'{half}'); pg.screenshot(path=str(OUT / 'pinch-half.png'))
@@ -70,11 +78,24 @@ with sync_playwright() as p:
         hand.to(full * 1.05 * 1.5); big = look(pg); check('further apart: the hours grow', big['hour'] > opened['hour'] * 1.3, f"{opened['hour']} -> {big['hour']}")
         hand.to(u * 1.2, n=20); fold = look(pg); check('together: hours back, then the day folds at once', fold['day'] and fold['k'] < 1 and fold['hour'] == opened['hour'], f'{fold}')
         hand.to(110, n=14); W(pg, 170); far = look(pg); check('the board is there again, still the same touch', not far['day'] and not far['dim'] and .3 < far['s'] < 2 and len(hand.pts) == 2, f'{far}'); pg.screenshot(path=str(OUT / 'pinch-board.png'))
-        b0 = at(pg, B); hand.to(m=(c[0] + 40, c[1] - 30), n=8); b1 = at(pg, B); check('the board stays while the fingers go to another day', math.dist(b0, b1) < 3, f'{b0} {b1}')
-        hand.to(m=at(pg, B), n=10); hand.to(800, n=24); other = look(pg); check('and another day opens', other['k'] == 1 and other['date'].startswith('18') and other['blocks'] == 0, f'{other}'); hand.up(); end = settled(pg)
+        ring = lambda: pg.evaluate("(()=>{const e=document.getElementById('aimCell');if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+        near = lambda p, q, r: bool(p and q) and math.dist(p, q) < r
+        r0, a0 = ring(), at(pg, A); check('a frame shows the day that would open', near(r0, a0, 3), f'{r0} {a0}'); b0 = at(pg, B); s0 = unit(pg)
+        aim = (hand.m[0] + a0[0] - b0[0], hand.m[1] + a0[1] - b0[1]); hand.drag(aim); b1 = at(pg, B); s1 = unit(pg); r1 = ring(); pg.screenshot(path=str(OUT / 'pinch-aim.png'))
+        check('two fingers of a real hand move the board and do not zoom it', abs(s1 / s0 - 1) < .06 and near(b1, a0, 16), f'{s0} {s1} {b1} {a0}'); check('and bring another day into the frame', near(r1, b1, 3), f'{r1} {b1}')
+        hand.to(hand.d * 7, n=24); other = look(pg); check('it opens and the frame is gone', ring() is None and other['k'] == 1 and other['date'].startswith('18') and other['blocks'] == 0, f'{other}'); hand.up(); end = settled(pg)
         check('it stays after the fingers lift', end['day'] and end['k'] == 1 and end['date'].startswith('18')); pg.locator('#dvBack').click(); W(pg, 600); s = look(pg); x, y = at(pg, B)
         check('“Board” leads back to that day', s['html'] and s['s'] == 3 and 0 < x < 412 and 60 < y < 810, f'{s} {x:.0f} {y:.0f}'); check('nothing in the data has changed', saved(pg)['days'].get(A) == BLOCKS and B not in saved(pg)['days'])
         pg.touchscreen.tap(x, y); W(pg, 600); s = look(pg); check('a tap opens a day as before', s['day'] and s['k'] == 1 and s['date'].startswith('18')); pg.locator('#dvBack').click(); W(pg, 500)
+
+        # two fingers of a real hand from the start: on the board, in a day; a pinch with one finger at rest is still a pinch
+        pg.locator('#todayBtn').click(); W(pg, 700); a0 = at(pg, A); s0 = unit(pg); hand.down((206, 435), 120); hand.drag((110, 500), phase=2); a1 = at(pg, A); s1 = unit(pg); hand.to(hand.d * 2, n=12); s2 = unit(pg); hand.up(); W(pg, 300)
+        check('two fingers move the board as one does', abs(s1 / s0 - 1) < .06 and near(a1, (a0[0] - 96, a0[1] + 65), 18), f'{s0} {s1} {a0} {a1}'); check('then spread it without being lifted', 1.5 < s2 / s1 < 2.3, f'{s1} {s2}')
+        pg.locator('#todayBtn').click(); W(pg, 700); s0 = unit(pg); hand.down((206, 435), 80)
+        for i in range(1, 21): hand.send({1: hand.pts[1], 2: (206, 475 + i * 6)}); W(pg, 14)
+        W(pg, 60); s1 = unit(pg); hand.up(); W(pg, 300); check('a pinch with one finger at rest', abs(s1 / s0 - 2.5) < .2, f'{s0} {s1}')
+        pg.locator('#todayBtn').click(); W(pg, 700); pg.touchscreen.tap(*at(pg, A)); W(pg, 600); h0 = look(pg)['hour']; hours = lambda y: pg.evaluate("y=>(y-document.getElementById('tlc').getBoundingClientRect().top)/document.getElementById('tlc').offsetHeight*24", y); y0 = hours(600); hand.down((206, 600), 160); hand.drag((206, 440), phase=4); h1 = look(pg)['hour']; y1 = hours(440); hand.up(); W(pg, 200)
+        check('two fingers scroll a day without changing its hours', abs(h1 / h0 - 1) < .06 and abs(y1 - y0) < .15, f'{h0} {h1} {y0:.2f} {y1:.2f}'); pg.locator('#dvBack').click(); W(pg, 500)   # the same hour stays between the fingers
 
         # letting go half way
         def half_way(turn, share, wait=0):
@@ -88,8 +109,8 @@ with sync_playwright() as p:
         check('let go half way: moving apart opens, moving together closes, at rest the nearer end', got == [(True,) * 4, (False, True, True, True), (True,) * 4, (False, True, True, True)], f'{got}')
 
         # caught while it settles; the system takes the touch away
-        pg.locator('#todayBtn').click(); W(pg, 700); u, full = marks(pg, 60); hand.down(at(pg, A), 60); hand.to(u * 1.2); hand.up(); W(pg, 60); hand.down((206, 520), 200); a = look(pg); W(pg, 400); b = look(pg); hand.to(60); hand.up(); e = settled(pg)
-        check('a day that settles can be caught and folded back', a['day'] and abs(a['k'] - b['k']) < .02 and b['k'] < 1 and not e['day'], f"{a['k']} {b['k']} {e}")
+        pg.locator('#todayBtn').click(); W(pg, 700); u, full = marks(pg, 60); hand.down(at(pg, A), 60); hand.to(u * 1.2); hand.up(); W(pg, 60); hand.down((206, 520), 200); a = look(pg); W(pg, 400); b = look(pg); hand.to(60); f = ring(); hand.up(); e = settled(pg)
+        check('a day that settles can be caught and folded back', a['day'] and abs(a['k'] - b['k']) < .02 and b['k'] < 1 and not e['day'], f"{a['k']} {b['k']} {e}"); check('the frame is there only while two fingers are down', f and ring() is None, f'{f}')
         pg.locator('#todayBtn').click(); W(pg, 700); hand.down(at(pg, A), 60); hand.to(u * 1.3); hand.up(cancel=True); a = settled(pg); check('a touch taken away by the system leaves nothing half open', a['k'] == 1 and a['html'] != a['day'], f'{a}')
         if a['day']: pg.locator('#dvBack').click(); W(pg, 500)
 
@@ -117,7 +138,7 @@ with sync_playwright() as p:
         hand.send({1: hand.pts[1], 2: (r[0] + 40, r[1] + 260)}); W(pg, 30); hand.up(); W(pg, 100); b = saved(pg)['days'][A]
         check('a block being dragged when the second finger lands is saved', len(b) == 1 and b[0]['start'] > 600 and pg.locator('.blk.lift,.ghost').count() == 0, f'{b}'); check('no page errors', not pg.errs, str(pg.errs or '')); pg.context.close()
 
-    if '1' not in part:
+    if '2' in part:
         # the browser never tells that a finger was lifted (once on the board, once in the middle of a pinch): the next touch works again
         pg, hand = page(); lose = lambda pts: pg.evaluate("l=>{for(const [i,x,y] of l)document.elementFromPoint(x,y).dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:i,pointerType:'touch',isPrimary:i===50,clientX:x,clientY:y}))}", pts)
         def tap(k):   # the first touch after the loss may be spent on noticing it
@@ -160,6 +181,46 @@ with sync_playwright() as p:
         for i in range(24): hand.to(60 * (full * 1.02 / 60) ** ((i + 1) / 24), n=1); s = look(pg); seen.append((s['day'], s['k']))
         hand.to(90, n=20); a = look(pg); hand.up(); W(pg, 200); check('reduced motion: the day is there or not, nothing between', seen[-1] == (True, 1) and all(k == 1 for _, k in seen) and not a['day'] and look(pg)['html'], f'{seen[-3:]} {a}'); check('no page errors in reduced motion', not pg.errs, str(pg.errs or '')); pg.context.close()
         pg, hand = page(w=870, h=412); c = at(pg, A); s = unit(pg); hand.down((c[0], 206), 40); hand.to(40 * 3.18 / s * 1.25 if 40 * 3.18 / s < 300 else 300); a = look(pg); pg.screenshot(path=str(OUT / 'pinch-side.png')); hand.up(); b = settled(pg); check('works on a phone on its side', a['day'] and .2 < a['k'] < 1 and b['day'] and b['k'] == 1 and not pg.errs, f'{a} {b} {pg.errs}')
+    if '3' in part:
+        ring = lambda: pg.evaluate("(()=>{const e=document.getElementById('aimCell');if(e.hidden)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+        near = lambda p, q, r: bool(p and q) and math.dist(p, q) < r
+        # after a movement a slow pinch answers too: both fingers, and one of them
+        pg, hand = page()
+        for name, one in (('both fingers', False), ('one finger', True)):
+            pg.locator('#todayBtn').click(); W(pg, 700); hand.down((206, 435), 150); hand.drag((120, 480)); s0 = unit(pg); a, b = hand.pts[1], hand.pts[2]; d0 = math.dist(a, b)
+            for i in range(1, 71): e = i * 1.5; hand.send({1: a if one else (a[0], a[1] - e / 2), 2: (b[0], b[1] + (e if one else e / 2))}); W(pg, 16)
+            d1 = math.dist(hand.pts[1], hand.pts[2]); s1 = unit(pg); hand.up(); W(pg, 300); share = math.log(s1 / s0) / math.log(d1 / d0); check(f'a slow pinch after a movement: {name}', share > .5, f'{s0} {s1} {share:.2f}')
+        # the fingers stop for a moment and then spread slowly: the zoom answers at once
+        pg.locator('#todayBtn').click(); W(pg, 700); hand.down((206, 435), 150); hand.to(m=(100, 480), n=12); hand.rest()
+        s0 = unit(pg); hand.to(150 * 1.3, n=36, ms=16); s1 = unit(pg); hand.up(); W(pg, 300); check('a slow pinch after a movement and a short stop', 1.22 < s1 / s0 < 1.36, f'{s0} {s1}')
+        # a day opened half way on purpose does not close when the fingers move on
+        pg.locator('#todayBtn').click(); W(pg, 700); u, full = marks(pg, 60); hand.down(at(pg, A), 60); hand.to(u * .97); hand.to(u * 1.22, m=(hand.m[0] + 10, hand.m[1]), n=8); a = look(pg); hand.to(m=(hand.m[0] + 90, hand.m[1]), n=16); b = look(pg); hand.up(); W(pg, 500); check('a half-open day stays half open when the fingers move', a['day'] and b['day'] and abs(a['k'] - b['k']) < .05, f"{a['k']} {b['day']} {b['k']}")
+        if look(pg)['day']: pg.locator('#dvBack').click(); W(pg, 500)
+        # move, zoom a little, move back: the little zoom stays
+        pg.locator('#todayBtn').click(); W(pg, 700); hand.down((206, 435), 150); hand.to(m=(290, 435), n=14); hand.to(150 * 1.24, n=10); s0 = unit(pg); hand.to(m=(150, 435), n=16); s1 = unit(pg); hand.up(); W(pg, 300); check('a small zoom between two movements stays', abs(s1 / s0 - 1) < .05, f'{s0} {s1}')
+        # a third finger that trembles does not turn a movement into a zoom
+        pg.locator('#todayBtn').click(); W(pg, 700); s0 = unit(pg); hand.down((206, 435), 200); q = dict(hand.pts); hand.send({**q, 3: (60, 700)})
+        for i in range(1, 25): hand.send({1: (q[1][0] - i * 5, q[1][1]), 2: (q[2][0] - i * 5, q[2][1]), 3: (60 + i % 3, 700 + i % 2)}); W(pg, 14)
+        s1 = unit(pg); hand.up(); W(pg, 300); check('a third finger does not disturb a movement', abs(s1 / s0 - 1) < .05, f'{s0} {s1}')
+        # close to the largest scale a movement with swaying fingers may open a day a little: it closes again, no frame, no jump
+        pg.locator('#todayBtn').click(); W(pg, 700); u, full = marks(pg, 60); hand.down(at(pg, A), 60); hand.to(u * .96); s0 = unit(pg); m = hand.m; hand.drag((m[0] - 90, m[1] + 40), wob=.09, drift=0, phase=0); s = look(pg); r = ring(); hand.up(); e = settled(pg)
+        check('moving a large board does not open days', not s['day'] and r is None and abs(s['s'] / s0 - 1) < .08 and e['html'], f'{s0} {s} {r}')
+        # a half-open day lets go and is caught with the fingers on the next day; the settling itself shows no frame
+        pg.locator('#todayBtn').click(); W(pg, 700); u, full = marks(pg, 60); hand.down(at(pg, A), 60); hand.to(u * 1.25); pg.evaluate("()=>{window.__fr=0;const e=document.getElementById('aimCell');new MutationObserver(()=>{if(!e.hidden)window.__fr++}).observe(e,{attributes:true,attributeFilter:['hidden']})}"); hand.to(u * 1.12, n=5); hand.up(); W(pg, 500)
+        check('a day that folds after the fingers have gone shows no frame', pg.evaluate('window.__fr') == 0 and look(pg)['html'], f"{pg.evaluate('window.__fr')}")
+        # turning the phone while the board is under the frame: the frame stays on the screen, the board does not jump
+        pg.locator('#todayBtn').click(); W(pg, 700); u, full = marks(pg, 60); c = at(pg, A); hand.down(c, 60); hand.to(full * 1.02); hand.to(m=(c[0], 640), n=10); hand.to(110, n=16); W(pg, 200); s0 = unit(pg); pg.set_viewport_size({'width': 870, 'height': 412}); W(pg, 60)
+        for y in (300, 240, 206): hand.send(hand.pair((435, y), 110)); W(pg, 16)
+        W(pg, 200); r = ring(); s1 = unit(pg); d = at(pg, A); hand.to(110 * 6, n=20) if WK else hand.to(400, n=20); e = look(pg); hand.up(); W(pg, 400)
+        check('the phone is turned under the frame', bool(r) and 0 < r[0] < 870 and 0 < r[1] < 412 and near(r, d, 4) and abs(s1 / s0 - 1) < .05 and (not e['day'] or e['date'].startswith('16')), f'{r} {d} {s0} {s1} {e}'); check('no page errors with two fingers', not pg.errs, str(pg.errs or '')); pg.context.close()
+        # reduced motion: a day just folded stays folded when the fingers move on, the frame is there and the day under it opens
+        pg, hand = page(reduced_motion='reduce'); u, full = marks(pg, 60); hand.down(at(pg, A), 60); hand.to(full * 1.02); hand.to(u * 1.5 ** .3, n=10); a = look(pg); r = ring(); hand.to(m=(hand.m[0] - 3 * 64 * a['s'] / 2, hand.m[1]), n=18); b = look(pg); r2 = ring(); hand.to(full * 1.1, n=12); c = look(pg); hand.up(); W(pg, 200)
+        check('reduced motion: folded, moved, another day opened', not a['day'] and not b['day'] and near(r, r2, 40 * a['s']) and c['day'] and not c['date'].startswith('16') and not pg.errs, f"{a} {b['day']} {r} {r2} {c['date']} {pg.errs}")
+        if look(pg)['day']: pg.locator('#dvBack').click(); W(pg, 500)
+        hour = lambda: pg.evaluate("(435-document.getElementById('tlc').getBoundingClientRect().top)/document.getElementById('tlc').offsetHeight*24")
+        pg.locator('#todayBtn').click(); W(pg, 700); pg.touchscreen.tap(*at(pg, A)); W(pg, 600); h0 = hour(); pg.locator('#dvBack').click(); W(pg, 500); pg.locator('#todayBtn').click(); W(pg, 700)
+        u, full = marks(pg, 60); c = at(pg, A); hand.down(c, 60); hand.to(u * 1.36); hand.to(m=(c[0], c[1] - 200), n=12); h1 = hour(); hand.to(m=c, n=12); hand.to(m=(c[0], c[1] - 200), n=12); hand.rest(); hand.to(u * 1.5 ** .25, n=10); W(pg, 100); a = look(pg); hand.to(u * 1.36, m=(hand.m[0] + 8, hand.m[1]), n=8); h2 = hour(); hand.to(m=(hand.m[0] + 60, hand.m[1]), n=14); b = look(pg); hand.up(); W(pg, 200)
+        check('reduced motion: a day opened again starts at its own hour and stays open', h1 > h0 + 1 and not a['day'] and abs(h2 - h0) < .5 and b['day'] and not pg.errs, f"{h0:.2f} {h1:.2f} {a['day']} {h2:.2f} {b['day']}"); pg.context.close()
     br.close()
 srv.shutdown()
 print('FAILED: ' + ', '.join(fails) if fails else 'all ok'); sys.exit(1 if fails else 0)

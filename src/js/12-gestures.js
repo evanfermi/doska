@@ -44,7 +44,7 @@ vp.addEventListener('pointerdown',e=>{
 function fingerMove(e){
   if(!P.has(e.pointerId))return;
   P.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(BR){if(!BR.raf&&P.size>1)pinchMove();}else if(tG)tlMove(e);else vpMove(e);
+  if(BR){if(!BR.raf&&P.size>1)pinchMove(e.pointerId);}else if(tG)tlMove(e);else vpMove(e);
 }
 function fingerUp(e){
   if(!P.delete(e.pointerId))return;clearTimeout(lpTimer);

@@ -15,6 +15,8 @@ html[data-theme="chalk"] #dots,html[data-gfx="lite"] #dots{display:none}
 @keyframes todayBreath{from{opacity:.08}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#todayGlow::after{animation:none}}
 html.asleep #todayGlow::after,html.asleep #nowl::after{animation-play-state:paused} /* the tab is hidden */
+/* Frame around the day that opens when two fingers move apart (aimShow() in 18f-seamless-pinch.js) */
+#aimCell{position:absolute;left:0;top:0;box-sizing:border-box;pointer-events:none;will-change:transform;border:3px solid var(--accent);box-shadow:0 0 0 1.5px var(--ground),inset 0 0 0 1.5px var(--ground)}
 /* The DOM board lies on top, transparent: it takes taps and is where the painter reads fonts, colors and sizes from.
    Rules below are therefore still the theme; only effects drawn by the painter itself are variables: */
 #board{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0}
