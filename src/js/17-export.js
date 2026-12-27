@@ -150,7 +150,7 @@ $('sheet').addEventListener('click',e=>{
   const gchip=t.closest('[data-g]');
   if(a){
     const act=a.dataset.a;
-    if(act==='close'){closeSheet();return;}
+    if(act==='close'){leaveSheet();return;}
     if(act==='openGuide'){openGuide(sheetKind==='settings'?'settings':null);return;}
     if(act==='openGuideDay'){openGuide(null);return;}
     if(act==='replayTips'){replayTips();return;}
@@ -232,9 +232,9 @@ $('sheet').addEventListener('click',e=>{
     toast(added?tr('Добавлено {0} в «{1}»',daysWord(added),g.name):tr('Эти дни уже были в группе'));return;}
   if(gchip){openGroup(gchip.dataset.g);return;}
 });
-$('sheet').addEventListener('change',e=>{if(e.target.id==='vidHide'&&VID){VID.hide=e.target.checked;lsSet(VID_KEY,VID.hide?'1':'');videoPreview();return;}if(e.target.id==='autoStripe'){S.cfg.autoStripe=e.target.checked;saveCfg();if(DV.open)renderBlocks();return;}if(e.target.id==='pastOn'){S.cfg.pastOn=e.target.checked;saveCfg();applyPast();const sg=$('pastSeg');if(sg)sg.hidden=!S.cfg.pastOn;}});
+$('sheet').addEventListener('change',e=>{if(e.target.id==='gearOn'){setGear(e.target.checked);return;}if(e.target.id==='vidHide'&&VID){VID.hide=e.target.checked;lsSet(VID_KEY,VID.hide?'1':'');videoPreview();return;}if(e.target.id==='autoStripe'){S.cfg.autoStripe=e.target.checked;saveCfg();if(DV.open)renderBlocks();return;}if(e.target.id==='pastOn'){S.cfg.pastOn=e.target.checked;saveCfg();applyPast();const sg=$('pastSeg');if(sg)sg.hidden=!S.cfg.pastOn;}});
 // 229: this Enter only ends a word of an input method. Not isComposing: Android may set it for "Done" as well
-$('sheet').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.keyCode===229)return;if(e.target.id==='ngName'){e.preventDefault();$('sheet').querySelector('[data-a="createGroup"]').click();}else if(e.target.id==='bName'){e.preventDefault();$('sheet').querySelector('[data-a="blkSave"]').click();}else if(e.target.id==='tplName'){e.preventDefault();const b=$('sheet').querySelector('[data-a="tplSave"]');b&&b.click();}});
+$('sheet').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.keyCode===229)return;if(e.target.id==='ngName'){e.preventDefault();$('sheet').querySelector('[data-a="createGroup"]').click();}else if(e.target.id==='bName'){e.preventDefault();const s=$('sheet').querySelector('[data-a="blkSave"]');if(s)s.click();else leaveSheet();}else if(e.target.id==='tplName'){e.preventDefault();const b=$('sheet').querySelector('[data-a="tplSave"]');b&&b.click();}});
 
 function vvFix(){
   const vv=window.visualViewport;const w=$('sheetWrap');if(!vv){return;}

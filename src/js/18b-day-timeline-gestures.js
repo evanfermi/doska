@@ -9,7 +9,9 @@ function cancelBlockG(){
   if(g.team||g.type==='resize')renderBlocks();
 }
 // another finger presses a button while a block is held, the arrow to the next day for example: the block is laid down first
-document.addEventListener('pointerdown',e=>{if(tG&&tG.type!=='pan'&&tG.type!=='pinch'&&!tl.contains(e.target))cancelBlockG();},true);
+document.addEventListener('pointerdown',e=>{
+  if(!tG||tG.type==='pinch'||tl.contains(e.target))return;
+  if(tG.type==='pan')clearTimeout(tG.timer);else cancelBlockG();},true);
 // Held for HOLD_LIFT a block can be dragged, and in pick mode all the picked ones go with it (g.team).
 // Held on without moving, it shows a tick: let go now, and picking starts with this block.
 const HOLD_LIFT=220,HOLD_PICK=420;
@@ -23,10 +25,12 @@ function liftBlock(){
     ghost.style.cssText=`top:${el.style.top};height:${el.style.height};left:${el.style.left};width:${el.style.width}`;
     tlc.appendChild(ghost);el.classList.add('lift');return {b,el,ghost,s0:b.start};});
   g.s0=g.b.start;g.lo=-Math.min(...list.map(b=>b.start));g.hi=DAY-Math.max(...list.map(b=>b.start+b.dur)); // no block leaves the day
-  buzz(16);edgeLoop();
+  buzz(16);edgeLoop();if(GEAR)sideShow(g);
   if(!DV.pick)g.timer=setTimeout(()=>{if(tG===g&&!g.moved){g.long=true;g.el.classList.add('picked');buzz(8);}},HOLD_PICK-HOLD_LIFT);
 }
 function layDown(g){
+  if(g.type==='gear'){gearEnd(g,false);return;}
+  gearHide();
   if(g.el)g.el.classList.remove('lift');if(g.long)g.el.classList.remove('picked');
   for(const x of g.team||[]){x.ghost.remove();x.el.classList.remove('lift');}
   if(!g.moved||(g.type!=='block'&&g.type!=='resize'))return;
@@ -54,8 +58,10 @@ tl.addEventListener('pointerdown',e=>{
     tG.timer=setTimeout(liftBlock,HOLD_LIFT);
     return;}
   tG={type:'pan',x0:e.clientX,y0:e.clientY,t0:Date.now(),off0:DV.offset,moved:false,vy:0,ly:e.clientY,lt:Date.now()};
+  if(GEAR){const p=tG;p.timer=setTimeout(()=>gearStart(p),GEAR_HOLD);}
 });
 function tlMove(e){
+  if(tG.type==='gear'){gearMove(e);return;}
   const dx=e.clientX-tG.x0,dy=e.clientY-tG.y0;
   if(tG.type==='maybe'&&Math.abs(dx)+Math.abs(dy)>8){tG.moved=true;clearTimeout(tG.timer);tG.type='pan';}
   if(tG.type==='pan'){
@@ -68,8 +74,11 @@ function tlMove(e){
   }
   if(tG.type==='block'){
     if(!tG.moved){ // a finger that only holds still trembles a little
-      if(Math.hypot(e.clientX-tG.hx,e.clientY-tG.hy)<6)return;
-      tG.moved=true;clearTimeout(tG.timer);if(tG.long){tG.long=false;tG.el.classList.remove('picked');}
+      const ax=Math.abs(e.clientX-tG.hx),ay=Math.abs(e.clientY-tG.hy);
+      if(!tG.side&&Math.hypot(ax,ay)<(GEAR?10:6))return;
+      clearTimeout(tG.timer);if(tG.long){tG.long=false;tG.el.classList.remove('picked');}
+      if(GEAR&&(tG.side||ax>ay*1.2)){tG.side=true;sideMove(tG,e.clientX);return;} // aside: copy or delete
+      tG.moved=true;gearHide();
     }
     tG.lastY=e.clientY;dragUpd();return;}
   if(tG.type==='resize'){tG.lastY=e.clientY;tG.moved=true;resizeUpd();return;}
@@ -90,10 +99,11 @@ function resizeUpd(){
 function edgeLoop(){
   stopEdge();
   const step=()=>{
-    if(!tG||(tG.type!=='block'&&tG.type!=='resize')){tEdge=null;return;}
+    if(!tG||(tG.type!=='block'&&tG.type!=='resize'&&tG.mode!=='len')){tEdge=null;return;}
     if(tG.moved&&tG.lastY!=null){const r=tl.getBoundingClientRect(),Z=64;let sp=0;
       if(tG.lastY<r.top+Z)sp=-(Z-(tG.lastY-r.top))/Z*9;else if(tG.lastY>r.bottom-Z)sp=(Z-(r.bottom-tG.lastY))/Z*9;
-      if(sp){const o=DV.offset;setOff(DV.offset+sp);if(DV.offset!==o)(tG.type==='block'?dragUpd:resizeUpd)();}}
+      if(tG.type==='gear'&&Math.abs(tG.lastY-tG.ey)<12)sp=0; // the lever went in close to the edge
+      if(sp){const o=DV.offset;setOff(DV.offset+sp);if(DV.offset!==o)(tG.type==='block'?dragUpd:tG.type==='gear'?gearLen:resizeUpd)();}}
     tEdge=requestAnimationFrame(step);
   };
   tEdge=requestAnimationFrame(step);
@@ -102,8 +112,10 @@ function tlEnd(e){
   if(P.size)return;
   const g=tG;tG=null;clearTimeout(g.timer);stopEdge();
   const up=e.type==='pointerup';
+  if(g.type==='gear'){gearEnd(g,up);return;}
   if(g.type==='block'||g.type==='resize'){
     layDown(g);
+    if(g.side){sideEnd(g,up);return;}
     if(g.moved)renderBlocks();else if(up){if(g.long)startPick(g.b.id);else tapBlock(g.b.id);}
     return;
   }
@@ -122,17 +134,17 @@ tl.addEventListener('pointerup',fingerUp);
 tl.addEventListener('pointercancel',fingerUp);
 tl.addEventListener('contextmenu',e=>e.preventDefault());
 tl.addEventListener('wheel',e=>{
-  e.preventDefault();stopMom();
+  e.preventDefault();stopMom();if(tG&&tG.type==='pan')clearTimeout(tG.timer);
   if(e.ctrlKey||e.metaKey){const mm=yToMin(e.clientY),r=tl.getBoundingClientRect();
     DV.hourPx=clamp(DV.hourPx*Math.exp(-e.deltaY*0.01),HOUR_MIN,HOUR_MAX);drawGrid();renderBlocks();
     setOff(mm*ppm()-(e.clientY-r.top));showZoom();lsSet('yearboard-hour',String(Math.round(DV.hourPx)));}
   else setOff(DV.offset+e.deltaY);
 },{passive:false});
 let freshBlock=null; // just made by a tap, its sheet is still open
-function createAt(cy){
+function newBlock(cy){
   const k=DV.key,m=clamp(snapM(yToMin(cy)),0,DAY-30);
   const nb={id:uid(),title:'',start:m,dur:Math.min(60,DAY-m),color:lastColor(),done:false};
-  (S.days[k]||(S.days[k]=[])).push(nb);persistDay(k);renderBlocks();buzz(10);
-  freshBlock=nb.id;openBlock(nb.id,true);
+  (S.days[k]||(S.days[k]=[])).push(nb);persistDay(k);return nb;
 }
+function createAt(cy){const nb=newBlock(cy);renderBlocks();buzz(10);freshBlock=nb.id;openBlock(nb.id,true);}
 

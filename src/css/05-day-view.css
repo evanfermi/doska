@@ -84,3 +84,19 @@
 #nag .card p,#inst .card p{margin:0 0 10px}
 #nag .nag-b,#inst .nag-b{display:flex;gap:8px;justify-content:flex-end}
 #nag .nag-b button,#inst .nag-b button{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+/* gestures instead of buttons (18g-gear.js): the lever with its slots around the finger; takes no taps */
+#gear{position:absolute;left:0;top:0;width:0;height:0;z-index:40;pointer-events:none;user-select:none;-webkit-user-select:none}
+#gear svg{position:absolute;left:-60px;top:-50px;width:120px;height:100px;overflow:visible;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;opacity:.55}
+#gear i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--card)}
+#gear b,.gr-say{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 13px;font-size:14px;font-weight:600;line-height:1.2;box-shadow:var(--shadow-ui)}
+#gear b.on{background:var(--ink);border-color:var(--ink);color:var(--card);transform:translate(-50%,-50%) scale(1.1)}
+#gear b[data-s="drop"]:not(.on),#gear b.bad:not(.on){color:var(--danger)}
+.gr-say{top:-112px;left:0;max-width:calc(100vw - 16px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.gr-list{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-ui);overflow:hidden;box-sizing:border-box}
+.gr-list p{display:flex;align-items:center;gap:10px;height:40px;margin:0;padding:0 14px;font-size:15px;font-weight:600;color:var(--ink)}
+.gr-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr-list u{flex:none;width:14px;height:14px;border-radius:4px;background:var(--c)}
+.gr-list .own{color:var(--muted);font-weight:500}
+.gr-list p.on{background:var(--ink);color:var(--card)}
+.bk-top.pull,#sheet:has(.bk-top.pull) .grab{touch-action:none}
+.bk-top.pull .sh-head,.bk-top.pull .sec-note{user-select:none;-webkit-user-select:none}

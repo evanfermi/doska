@@ -63,8 +63,8 @@ function remNote(){
   const t=$('bRem').checked?remSays(b):'';if(n.textContent!==t)n.textContent=t; // read out by screen readers, so only when it changes
 }
 function remSays(b){
-  const st=parseHM($('bStart').value),en=parseHM($('bEnd').value);if(st===null||en===null)return '';
-  const k=DV.key,x=blockTimes(st,en),same=calSent(k,{cal:b.cal,...x,title:$('bName').value.trim()});
+  const x=cardTimes(b);if(!x)return '';
+  const k=DV.key,same=calSent(k,{cal:b.cal,...x,title:$('bName').value.trim()});
   return b.rem&&calAhead(b)?(same?tr('Отправлено в календарь. За сколько минут напомнить, меняется в настройках календаря'):tr('В календаре осталось прежнее. Сохрани блок и нажми внизу «Добавить в календарь», событие обновится'))
     :$('bDone').checked?tr('Блок уже выполнен, напоминания не будет')
     :calTime(k,x.start)<=Date.now()?tr('Это время уже прошло, напоминания не будет')

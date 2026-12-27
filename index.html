@@ -339,6 +339,22 @@ a.opt{box-sizing:border-box;color:inherit;text-decoration:none}
 #nag .card p,#inst .card p{margin:0 0 10px}
 #nag .nag-b,#inst .nag-b{display:flex;gap:8px;justify-content:flex-end}
 #nag .nag-b button,#inst .nag-b button{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+/* gestures instead of buttons (18g-gear.js): the lever with its slots around the finger; takes no taps */
+#gear{position:absolute;left:0;top:0;width:0;height:0;z-index:40;pointer-events:none;user-select:none;-webkit-user-select:none}
+#gear svg{position:absolute;left:-60px;top:-50px;width:120px;height:100px;overflow:visible;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;opacity:.55}
+#gear i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--card)}
+#gear b,.gr-say{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 13px;font-size:14px;font-weight:600;line-height:1.2;box-shadow:var(--shadow-ui)}
+#gear b.on{background:var(--ink);border-color:var(--ink);color:var(--card);transform:translate(-50%,-50%) scale(1.1)}
+#gear b[data-s="drop"]:not(.on),#gear b.bad:not(.on){color:var(--danger)}
+.gr-say{top:-112px;left:0;max-width:calc(100vw - 16px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.gr-list{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-ui);overflow:hidden;box-sizing:border-box}
+.gr-list p{display:flex;align-items:center;gap:10px;height:40px;margin:0;padding:0 14px;font-size:15px;font-weight:600;color:var(--ink)}
+.gr-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr-list u{flex:none;width:14px;height:14px;border-radius:4px;background:var(--c)}
+.gr-list .own{color:var(--muted);font-weight:500}
+.gr-list p.on{background:var(--ink);color:var(--card)}
+.bk-top.pull,#sheet:has(.bk-top.pull) .grab{touch-action:none}
+.bk-top.pull .sh-head,.bk-top.pull .sec-note{user-select:none;-webkit-user-select:none}
 /* ---- onboarding tour ---- */
 #tour{position:fixed;inset:0;z-index:25}
 #tour .tscrim{position:absolute;inset:0;background:rgba(22,24,40,.42)}
@@ -626,6 +642,7 @@ html[data-gfx="lite"] #todayGlow::after{animation:none}
   <div class="dv-chips" id="dvChips"></div>
   <div class="dnote" id="dnote"><button class="dnote-h" id="dnToggle" type="button"><span class="lbl">Заметка</span><span class="pv" id="dnPrev"></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="dnText" placeholder="Что важно в этот день…" hidden></textarea></div>
   <div id="tl"><div id="tlc"></div><div id="zoomTag"></div><div id="tlHint" hidden>Нажми на свободное место, и появится блок на час</div></div>
+  <div id="gear" aria-hidden="true" hidden></div>
   <div class="dv-bot" id="dvCal" hidden><button class="pri" id="dvCalBtn" type="button"></button><button class="x" id="dvCalX" type="button" aria-label="Не сейчас">✕</button></div>
   <div class="dv-bot" id="dvBot"><button id="dvTpl" type="button">Шаблоны</button><button id="dvToday" type="button">Сегодня</button></div>
   <div class="dv-bot" id="dvPaste" hidden><button class="pri" id="dvPasteBtn" type="button"></button><button class="x" id="dvPasteX" type="button" aria-label="Очистить буфер">✕</button></div>
@@ -683,6 +700,16 @@ const EN={
 "Заметка":"Note",
 "Что важно в этот день…":"What matters on this day…",
 "Нажми на свободное место, и появится блок на час":"Tap an empty spot to add a one-hour block",
+"Зажми свободное место и веди палец к действию":"Hold an empty spot and lead your finger to an action",
+"Эксперименты":"Experiments",
+"Управление жестами":"Gesture controls",
+"В дне зажми свободное место или блок и веди палец к действию, не отрывая его. Кнопки «Сохранить», «Удалить» и «Копировать» в карточке блока исчезнут, их заменят жесты.":"In a day, hold an empty spot or a block and lead your finger to an action without lifting it. “Save”, “Delete” and “Copy” disappear from a block’s card: gestures replace them.",
+"Длина":"Length",
+"Убрать":"Discard",
+"Своё название":"My own name",
+"Сохранено":"Saved",
+"Сохранить и закрыть":"Save and close",
+"Закрой карточку или потяни её вниз, всё сохранится":"Close the card or pull it down, everything is saved",
 "Шаблоны":"Templates",
 "Очистить буфер":"Clear clipboard",
 "Отмена":"Cancel",
@@ -1842,6 +1869,7 @@ let sheetKind=null,sheetArg=null;
 let sheetOpenAt=0;
 function openSheet(kind,arg,html){
   if(VID)videoClosed();
+  if(GEAR&&sheetKind==='block')keepCard(); // another sheet comes over the card
   sheetKind=kind;sheetArg=arg;sheetOpenAt=Date.now();
   $('sheet').innerHTML='<div class="grab"></div>'+html;
   $('scrim').hidden=false;$('sheetWrap').hidden=false;vvFix();
@@ -1849,11 +1877,11 @@ function openSheet(kind,arg,html){
 }
 function closeSheet(){
   if(VID)videoClosed();
-  sheetKind=null;sheetArg=null;$('scrim').hidden=true;$('sheetWrap').hidden=true;$('sheet').innerHTML='';
+  pullDrop();sheetKind=null;sheetArg=null;$('scrim').hidden=true;$('sheetWrap').hidden=true;$('sheet').innerHTML='';
   if(freshBlock){const id=freshBlock;freshBlock=null;if(DV.open)renderBlocks(id);} // now it can be seen: draw it
 }
-$('scrim').onclick=()=>{if(Date.now()-sheetOpenAt<450)return;closeSheet();};
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sheetKind)closeSheet();else if(DV.open&&DV.pick)endPick();else if(DV.open)closeDayView();});
+$('scrim').onclick=()=>{if(Date.now()-sheetOpenAt<450)return;leaveSheet();};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sheetKind)leaveSheet();else if(DV.open&&DV.pick)endPick();else if(DV.open)closeDayView();});
 const ICON_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const ICON_BIN='<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l.9 12.5h8.2L17 7M10.4 11v5M13.6 11v5"/></svg>';
 const ICON_L='<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>';
@@ -1923,6 +1951,8 @@ function openSettings(){
     <div class="sh-meta" style="margin-top:8px">${tr('На доске: {0}. Можно до {1} лет. Заметки и группы убранных лет сохраняются.',c.count===1?c.start:`${c.start}–${last}`,MAX_YEARS)}</div></div>
   <div class="sec"><h3>${tr('Как расположить годы')}</h3><div class="seg"><button data-lay="col" class="${c.layout==='col'?'on':''}">${tr('Столбиком')}</button><button data-lay="row" class="${c.layout==='row'?'on':''}">${tr('В ряд')}</button></div></div>
   <div class="sec"><h3>${tr('Блоки')}</h3><label class="toggle" for="autoStripe"><span>${tr('Отмечать прошедшее полосками')}</span><input type="checkbox" id="autoStripe"${c.autoStripe?' checked':''}></label></div>
+  <div class="sec"><h3>${tr('Эксперименты')}</h3><label class="toggle" for="gearOn"><span>${tr('Управление жестами')}</span><input type="checkbox" id="gearOn" aria-describedby="gearNote"${GEAR?' checked':''}></label>
+    <p class="sec-note" id="gearNote">${tr('В дне зажми свободное место или блок и веди палец к действию, не отрывая его. Кнопки «Сохранить», «Удалить» и «Копировать» в карточке блока исчезнут, их заменят жесты.')}</p></div>
   <div class="sec"><h3>${tr('Данные')}</h3>
     <div class="sh-meta" style="margin-bottom:10px">${tr('Всё хранится только на этом устройстве, в браузере. Сохраняй копию, чтобы не потерять данные и чтобы перенести их на другое устройство.')}</div>
     <div class="olist"><button class="opt" data-a="backupSave"><b>${tr('Сохранить резервную копию')}</b><span>${tr('Последняя копия: {0}',agoText(+lsGet('doska-last-backup')||0))}</span></button>
@@ -1933,7 +1963,7 @@ function openSettings(){
 /* ================= feedback by mail ================= */
 // Settings -> Help opens a ready letter in the mail app: no server, and the user sees all of the text before sending.
 // Added on its own: app version, phone model, graphics mode. Never add notes, blocks or groups here.
-const APP_VERSION='v24'; // dev/build.mjs puts VERSION from sw.js here
+const APP_VERSION='v25'; // dev/build.mjs puts VERSION from sw.js here
 const FEEDBACK_MAIL='evanfermi.media@gmail.com';
 let DEVICE=deviceFromUA(navigator.userAgent||'');
 // Chrome on Android writes "Android 10; K" for every phone and tells the real model only when asked
@@ -2033,8 +2063,8 @@ function tapBlock(id){
   if(!DV.pick){openBlock(id);return;}
   if(!DV.pick.delete(id))DV.pick.add(id);markPicked();
 }
-function deletePicked(){
-  const k=DV.key,gone=pickList(),ids=new Set(gone.map(b=>b.id));if(!gone.length)return;
+function removeBlocks(gone){
+  const k=DV.key,ids=new Set(gone.map(b=>b.id));if(!gone.length)return;
   DV.pick=null;S.days[k]=dayBlocks(k).filter(b=>!ids.has(b.id));persistDay(k);updateDvBars();renderBlocks(true);buzz(12);
   toast(calNote(tr('Удалено: {0}',blocksWord(gone.length)),gone),()=>restoreBlocks(k,gone));
 }
@@ -2074,7 +2104,7 @@ $('dvPickCancel').onclick=endPick;
 $('dvPickAll').onclick=()=>{DV.pick=new Set(dayBlocks(DV.key).map(b=>b.id));markPicked();};
 $('dvPickCopy').onclick=()=>{const list=pickList();if(!list.length)return;endPick();copyBlocks(list);};
 $('dvPickMove').onclick=()=>startMove(pickList());
-$('dvPickDel').onclick=deletePicked;
+$('dvPickDel').onclick=()=>removeBlocks(pickList());
 $('dvMoveBtn').onclick=moveHere;
 $('dvMoveX').onclick=endMove;
 /* ================= backup ================= */
@@ -2526,7 +2556,7 @@ $('sheet').addEventListener('click',e=>{
   const gchip=t.closest('[data-g]');
   if(a){
     const act=a.dataset.a;
-    if(act==='close'){closeSheet();return;}
+    if(act==='close'){leaveSheet();return;}
     if(act==='openGuide'){openGuide(sheetKind==='settings'?'settings':null);return;}
     if(act==='openGuideDay'){openGuide(null);return;}
     if(act==='replayTips'){replayTips();return;}
@@ -2608,9 +2638,9 @@ $('sheet').addEventListener('click',e=>{
     toast(added?tr('Добавлено {0} в «{1}»',daysWord(added),g.name):tr('Эти дни уже были в группе'));return;}
   if(gchip){openGroup(gchip.dataset.g);return;}
 });
-$('sheet').addEventListener('change',e=>{if(e.target.id==='vidHide'&&VID){VID.hide=e.target.checked;lsSet(VID_KEY,VID.hide?'1':'');videoPreview();return;}if(e.target.id==='autoStripe'){S.cfg.autoStripe=e.target.checked;saveCfg();if(DV.open)renderBlocks();return;}if(e.target.id==='pastOn'){S.cfg.pastOn=e.target.checked;saveCfg();applyPast();const sg=$('pastSeg');if(sg)sg.hidden=!S.cfg.pastOn;}});
+$('sheet').addEventListener('change',e=>{if(e.target.id==='gearOn'){setGear(e.target.checked);return;}if(e.target.id==='vidHide'&&VID){VID.hide=e.target.checked;lsSet(VID_KEY,VID.hide?'1':'');videoPreview();return;}if(e.target.id==='autoStripe'){S.cfg.autoStripe=e.target.checked;saveCfg();if(DV.open)renderBlocks();return;}if(e.target.id==='pastOn'){S.cfg.pastOn=e.target.checked;saveCfg();applyPast();const sg=$('pastSeg');if(sg)sg.hidden=!S.cfg.pastOn;}});
 // 229: this Enter only ends a word of an input method. Not isComposing: Android may set it for "Done" as well
-$('sheet').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.keyCode===229)return;if(e.target.id==='ngName'){e.preventDefault();$('sheet').querySelector('[data-a="createGroup"]').click();}else if(e.target.id==='bName'){e.preventDefault();$('sheet').querySelector('[data-a="blkSave"]').click();}else if(e.target.id==='tplName'){e.preventDefault();const b=$('sheet').querySelector('[data-a="tplSave"]');b&&b.click();}});
+$('sheet').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.keyCode===229)return;if(e.target.id==='ngName'){e.preventDefault();$('sheet').querySelector('[data-a="createGroup"]').click();}else if(e.target.id==='bName'){e.preventDefault();const s=$('sheet').querySelector('[data-a="blkSave"]');if(s)s.click();else leaveSheet();}else if(e.target.id==='tplName'){e.preventDefault();const b=$('sheet').querySelector('[data-a="tplSave"]');b&&b.click();}});
 
 function vvFix(){
   const vv=window.visualViewport;const w=$('sheetWrap');if(!vv){return;}
@@ -2695,8 +2725,8 @@ function remNote(){
   const t=$('bRem').checked?remSays(b):'';if(n.textContent!==t)n.textContent=t; // read out by screen readers, so only when it changes
 }
 function remSays(b){
-  const st=parseHM($('bStart').value),en=parseHM($('bEnd').value);if(st===null||en===null)return '';
-  const k=DV.key,x=blockTimes(st,en),same=calSent(k,{cal:b.cal,...x,title:$('bName').value.trim()});
+  const x=cardTimes(b);if(!x)return '';
+  const k=DV.key,same=calSent(k,{cal:b.cal,...x,title:$('bName').value.trim()});
   return b.rem&&calAhead(b)?(same?tr('Отправлено в календарь. За сколько минут напомнить, меняется в настройках календаря'):tr('В календаре осталось прежнее. Сохрани блок и нажми внизу «Добавить в календарь», событие обновится'))
     :$('bDone').checked?tr('Блок уже выполнен, напоминания не будет')
     :calTime(k,x.start)<=Date.now()?tr('Это время уже прошло, напоминания не будет')
@@ -2824,7 +2854,7 @@ function renderBlocks(fx){
     node.querySelector('.r').textContent=fmtRange(b.start,b.start+b.dur);
     tlc.appendChild(node);
   }
-  $('tlHint').hidden=list.length>0;
+  $('tlHint').hidden=list.length>0;$('tlHint').textContent=GEAR?tr('Зажми свободное место и веди палец к действию'):tr('Нажми на свободное место, и появится блок на час');
   updateNow();
   if(was)try{fxChange(was,fx);}catch{}
 }
@@ -2887,7 +2917,7 @@ function openDayView(k){
 }
 function closeDayView(){
   if(!DV.open||DV.anim)return;
-  pinchDrop();flushNotes();if(sheetKind)closeSheet();
+  pinchDrop();flushNotes();if(sheetKind)leaveSheet();
   const ae=document.activeElement;if(ae&&ae.blur)ae.blur();
   const k=DV.key,y=+k.slice(0,4);
   if(!onBoard(y))ensureYear(y);else Object.assign(V,DV.savedV);
@@ -2927,7 +2957,9 @@ function cancelBlockG(){
   if(g.team||g.type==='resize')renderBlocks();
 }
 // another finger presses a button while a block is held, the arrow to the next day for example: the block is laid down first
-document.addEventListener('pointerdown',e=>{if(tG&&tG.type!=='pan'&&tG.type!=='pinch'&&!tl.contains(e.target))cancelBlockG();},true);
+document.addEventListener('pointerdown',e=>{
+  if(!tG||tG.type==='pinch'||tl.contains(e.target))return;
+  if(tG.type==='pan')clearTimeout(tG.timer);else cancelBlockG();},true);
 // Held for HOLD_LIFT a block can be dragged, and in pick mode all the picked ones go with it (g.team).
 // Held on without moving, it shows a tick: let go now, and picking starts with this block.
 const HOLD_LIFT=220,HOLD_PICK=420;
@@ -2941,10 +2973,12 @@ function liftBlock(){
     ghost.style.cssText=`top:${el.style.top};height:${el.style.height};left:${el.style.left};width:${el.style.width}`;
     tlc.appendChild(ghost);el.classList.add('lift');return {b,el,ghost,s0:b.start};});
   g.s0=g.b.start;g.lo=-Math.min(...list.map(b=>b.start));g.hi=DAY-Math.max(...list.map(b=>b.start+b.dur)); // no block leaves the day
-  buzz(16);edgeLoop();
+  buzz(16);edgeLoop();if(GEAR)sideShow(g);
   if(!DV.pick)g.timer=setTimeout(()=>{if(tG===g&&!g.moved){g.long=true;g.el.classList.add('picked');buzz(8);}},HOLD_PICK-HOLD_LIFT);
 }
 function layDown(g){
+  if(g.type==='gear'){gearEnd(g,false);return;}
+  gearHide();
   if(g.el)g.el.classList.remove('lift');if(g.long)g.el.classList.remove('picked');
   for(const x of g.team||[]){x.ghost.remove();x.el.classList.remove('lift');}
   if(!g.moved||(g.type!=='block'&&g.type!=='resize'))return;
@@ -2972,8 +3006,10 @@ tl.addEventListener('pointerdown',e=>{
     tG.timer=setTimeout(liftBlock,HOLD_LIFT);
     return;}
   tG={type:'pan',x0:e.clientX,y0:e.clientY,t0:Date.now(),off0:DV.offset,moved:false,vy:0,ly:e.clientY,lt:Date.now()};
+  if(GEAR){const p=tG;p.timer=setTimeout(()=>gearStart(p),GEAR_HOLD);}
 });
 function tlMove(e){
+  if(tG.type==='gear'){gearMove(e);return;}
   const dx=e.clientX-tG.x0,dy=e.clientY-tG.y0;
   if(tG.type==='maybe'&&Math.abs(dx)+Math.abs(dy)>8){tG.moved=true;clearTimeout(tG.timer);tG.type='pan';}
   if(tG.type==='pan'){
@@ -2986,8 +3022,11 @@ function tlMove(e){
   }
   if(tG.type==='block'){
     if(!tG.moved){ // a finger that only holds still trembles a little
-      if(Math.hypot(e.clientX-tG.hx,e.clientY-tG.hy)<6)return;
-      tG.moved=true;clearTimeout(tG.timer);if(tG.long){tG.long=false;tG.el.classList.remove('picked');}
+      const ax=Math.abs(e.clientX-tG.hx),ay=Math.abs(e.clientY-tG.hy);
+      if(!tG.side&&Math.hypot(ax,ay)<(GEAR?10:6))return;
+      clearTimeout(tG.timer);if(tG.long){tG.long=false;tG.el.classList.remove('picked');}
+      if(GEAR&&(tG.side||ax>ay*1.2)){tG.side=true;sideMove(tG,e.clientX);return;} // aside: copy or delete
+      tG.moved=true;gearHide();
     }
     tG.lastY=e.clientY;dragUpd();return;}
   if(tG.type==='resize'){tG.lastY=e.clientY;tG.moved=true;resizeUpd();return;}
@@ -3008,10 +3047,11 @@ function resizeUpd(){
 function edgeLoop(){
   stopEdge();
   const step=()=>{
-    if(!tG||(tG.type!=='block'&&tG.type!=='resize')){tEdge=null;return;}
+    if(!tG||(tG.type!=='block'&&tG.type!=='resize'&&tG.mode!=='len')){tEdge=null;return;}
     if(tG.moved&&tG.lastY!=null){const r=tl.getBoundingClientRect(),Z=64;let sp=0;
       if(tG.lastY<r.top+Z)sp=-(Z-(tG.lastY-r.top))/Z*9;else if(tG.lastY>r.bottom-Z)sp=(Z-(r.bottom-tG.lastY))/Z*9;
-      if(sp){const o=DV.offset;setOff(DV.offset+sp);if(DV.offset!==o)(tG.type==='block'?dragUpd:resizeUpd)();}}
+      if(tG.type==='gear'&&Math.abs(tG.lastY-tG.ey)<12)sp=0; // the lever went in close to the edge
+      if(sp){const o=DV.offset;setOff(DV.offset+sp);if(DV.offset!==o)(tG.type==='block'?dragUpd:tG.type==='gear'?gearLen:resizeUpd)();}}
     tEdge=requestAnimationFrame(step);
   };
   tEdge=requestAnimationFrame(step);
@@ -3020,8 +3060,10 @@ function tlEnd(e){
   if(P.size)return;
   const g=tG;tG=null;clearTimeout(g.timer);stopEdge();
   const up=e.type==='pointerup';
+  if(g.type==='gear'){gearEnd(g,up);return;}
   if(g.type==='block'||g.type==='resize'){
     layDown(g);
+    if(g.side){sideEnd(g,up);return;}
     if(g.moved)renderBlocks();else if(up){if(g.long)startPick(g.b.id);else tapBlock(g.b.id);}
     return;
   }
@@ -3040,19 +3082,19 @@ tl.addEventListener('pointerup',fingerUp);
 tl.addEventListener('pointercancel',fingerUp);
 tl.addEventListener('contextmenu',e=>e.preventDefault());
 tl.addEventListener('wheel',e=>{
-  e.preventDefault();stopMom();
+  e.preventDefault();stopMom();if(tG&&tG.type==='pan')clearTimeout(tG.timer);
   if(e.ctrlKey||e.metaKey){const mm=yToMin(e.clientY),r=tl.getBoundingClientRect();
     DV.hourPx=clamp(DV.hourPx*Math.exp(-e.deltaY*0.01),HOUR_MIN,HOUR_MAX);drawGrid();renderBlocks();
     setOff(mm*ppm()-(e.clientY-r.top));showZoom();lsSet('yearboard-hour',String(Math.round(DV.hourPx)));}
   else setOff(DV.offset+e.deltaY);
 },{passive:false});
 let freshBlock=null; // just made by a tap, its sheet is still open
-function createAt(cy){
+function newBlock(cy){
   const k=DV.key,m=clamp(snapM(yToMin(cy)),0,DAY-30);
   const nb={id:uid(),title:'',start:m,dur:Math.min(60,DAY-m),color:lastColor(),done:false};
-  (S.days[k]||(S.days[k]=[])).push(nb);persistDay(k);renderBlocks();buzz(10);
-  freshBlock=nb.id;openBlock(nb.id,true);
+  (S.days[k]||(S.days[k]=[])).push(nb);persistDay(k);return nb;
 }
+function createAt(cy){const nb=newBlock(cy);renderBlocks();buzz(10);freshBlock=nb.id;openBlock(nb.id,true);}
 
 /* ----- day sheets ----- */
 function dayLabel(k){const d=parseKey(k);return fDM(d.getDate(),d.getMonth());}
@@ -3061,15 +3103,15 @@ function openBlock(id,isNew){
   const main=THEME==='classic'?PALETTES[3]:PALETTES[0],cur=b.color.toUpperCase(); // the theme's own palette is always in sight, the rest is one tap away
   const sw=p=>p.colors.map(c=>`<button class="bsw${c.toUpperCase()===cur?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name} ${c}"></button>`).join('');
   const html=`
-  <div class="bk-top"><div class="sh-head"><div class="t"><div class="eyebrow">${isNew?tr('Новый блок'):tr('Блок')} · ${dayLabel(DV.key)}</div></div>
-    <button class="sq danger" data-a="blkDel" aria-label="${tr('Удалить блок')}">${ICON_BIN}</button><button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
-  <div class="bk-name"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}"><button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button></div></div>
+  <div class="bk-top${GEAR?' pull':''}"><div class="sh-head"><div class="t"><div class="eyebrow">${isNew?tr('Новый блок'):tr('Блок')} · ${dayLabel(DV.key)}</div></div>
+    ${GEAR?'':`<button class="sq danger" data-a="blkDel" aria-label="${tr('Удалить блок')}">${ICON_BIN}</button>`}<button class="sq" data-a="close" aria-label="${GEAR?tr('Сохранить и закрыть'):tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="bk-name"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}">${GEAR?'':`<button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button>`}</div>${GEAR?`<p class="sec-note">${tr('Закрой карточку или потяни её вниз, всё сохранится')}</p>`:''}</div>
   <div class="sec timerow"><div class="timebox"><label for="bStart">${tr('Начало')}</label><input id="bStart" type="time" step="60"></div><div class="timebox"><label for="bEnd">${tr('Конец')}</label><input id="bEnd" type="time" step="60"></div></div>
   <div class="sec"><div class="swatches main">${sw(main)}<button class="bsw more" type="button" data-more="1" aria-expanded="false" aria-controls="moreColors" aria-label="${tr('Ещё цвета')}"></button></div>
     <div id="moreColors" hidden>${PALETTES.filter(p=>p!==main).map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${sw(p)}</div></div>`).join('')}${customRowHTML(b.color)}</div></div>
   <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label>
     <label class="toggle" for="bRem" style="margin-top:8px"><span>${tr('Напомнить')}</span><input type="checkbox" id="bRem" aria-describedby="remNote"${b.rem?' checked':''}></label><p class="sec-note" id="remNote" role="status"></p></div>
-  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkMove">${tr('В другой день')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
+  <div class="sec row">${GEAR?'':`<button class="btn" data-a="blkCopy">${tr('Копировать')}</button>`}<button class="btn" data-a="blkMove">${tr('В другой день')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
   openSheet('block',id,html);
   $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);syncMore();remNote();
   if(isNew)setTimeout(()=>{try{$('bName').focus();}catch{}},300);
@@ -3137,13 +3179,23 @@ function restoreBlocks(k,list){
 }
 // what the two times in the sheet mean: an end of 00:00 is midnight
 function blockTimes(st,en){if(en===0&&st>0)en=DAY;if(en<=st)en=st+MINDUR;const start=clamp(st,0,DAY-MINDUR);return {start,dur:clamp(en-start,MINDUR,DAY-start)};}
+// times that were not touched stay as they are: a whole day reads 00:00–00:00
+function cardTimes(b){
+  const a=$('bStart').value,z=$('bEnd').value,st=parseHM(a),en=parseHM(z);
+  return a===hhmm(b.start)&&z===hhmm(b.start+b.dur)?{start:b.start,dur:b.dur}:st===null||en===null?null:blockTimes(st,en);
+}
+// lenient: times that make no sense are left out
+function readCard(b,lenient){
+  const x=cardTimes(b)||(lenient?{start:b.start,dur:b.dur}:null),on=$('sheet').querySelector('.bsw.on');
+  return x&&{title:$('bName').value.trim(),...x,color:on?on.dataset.bc:b.color,done:$('bDone').checked,rem:$('bRem').checked};
+}
 // what is typed in the sheet of a block goes into the block; null: the times make no sense; told: something important is in the toast
-function saveBlock(){
-  const b=findB(sheetArg),st=parseHM($('bStart').value),en=parseHM($('bEnd').value);
-  if(st===null||en===null){toast(tr('Проверь время начала и конца'));return null;}
-  b.title=$('bName').value.trim();Object.assign(b,blockTimes(st,en));
-  const on=$('sheet').querySelector('.bsw.on');if(on){b.color=on.dataset.bc;lsSet('yearboard-color',b.color);pushRecent(b.color);}
-  b.done=$('bDone').checked;const told=setRem(b,$('bRem').checked);
+function saveBlock(v){
+  const b=findB(sheetArg);v=v||readCard(b);
+  if(!v){toast(tr('Проверь время начала и конца'));return null;}
+  const {title,start,dur,color,done}=v;Object.assign(b,{title,start,dur,color,done});
+  if($('sheet').querySelector('.bsw.on')){lsSet('yearboard-color',color);pushRecent(color);}
+  const told=setRem(b,v.rem);
   persistDay(DV.key);renderBlocks();return {told};
 }
 function handleDayAction(act,a){
@@ -3501,6 +3553,142 @@ addEventListener('resize',()=>{ // the phone was turned
   if(aiming(g)){g.ax=clamp(g.ax,40,innerWidth-40);g.ay=clamp(g.ay,90,innerHeight-90);} // the frame stays on the screen
   pinchShow();
 });
+/* ================= gestures instead of buttons, like a gear lever (experiment) =================
+   Off by default, switched on in the settings of this device. A finger held on an empty place makes a block and holds a “lever”:
+   four slots around it, name | length | save | discard. The way of the finger counts, not its place, so the gesture is the same everywhere.
+   Name and length open as soon as the lever is in; back towards the middle, the lever is free again. Save and discard happen when the finger lifts.
+   Lifted without a name, the block opens its card, so nothing is ever lost. On a block that is there: held and led aside, right copies, left deletes.
+   The card then has no buttons for these, and closing it saves (keepCard). */
+const GEAR_KEY='doska-gear',GEAR_HOLD=300,GEAR_IN=38,GEAR_OUT=26,GEAR_BACK=34,SIDE_IN=64,ROW=40;
+let GEAR=lsGet(GEAR_KEY)==='1';
+const gearBox=$('gear');
+const SLOTS={name:[-1,-1,'Название'],len:[1,-1,'Длина'],save:[-1,1,'Сохранить'],drop:[1,1,'Убрать']};
+function setGear(on){GEAR=on;lsSet(GEAR_KEY,on?'1':'');if(DV.open)renderBlocks();}
+const gearHide=()=>{gearBox.hidden=true;gearBox.innerHTML='';};
+
+/* ----- a new block ----- */
+function gearStart(p){
+  const f=[...P.values()][0];if(tG!==p||p.moved||P.size!==1||DV.pick||BR||sheetKind)return;
+  const b=newBlock(f.y);applyOff();
+  tG={type:'gear',b,x:f.x,y:f.y,names:gearNames(),color:b.color};gearHub(tG);buzz(16);
+}
+// the lever is free, its middle is where the finger is now
+function gearHub(g){
+  stopEdge();g.mode='hub';g.slot=null;g.cx=g.x;g.cy=g.y;gearBlock(g);
+  gearBox.innerHTML=`<div class="gr-say"></div><svg viewBox="-60 -50 120 100"><path d="M-54 -44V44M54 -44V44M-54 0H54"/></svg>${Object.entries(SLOTS).map(([s,[x,y,t]])=>`<b data-s="${s}" style="left:${x*86}px;top:${y*62}px">${tr(t)}</b>`).join('')}<i></i>`;
+  gearBox.hidden=false;gearSay(g);
+  const half=Math.max(...[...gearBox.querySelectorAll('b')].map(n=>n.offsetWidth/2+94),gearBox.querySelector('.gr-say').offsetWidth/2+8);
+  gearAt(clamp(g.cx,half,innerWidth-half),clamp(g.cy,142,innerHeight-96));gearKnob(0,0);
+}
+const gearAt=(x,y)=>{gearBox.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;};
+const gearKnob=(x,y)=>{gearBox.querySelector('i').style.transform=`translate(${clamp(x,-54,54).toFixed(1)}px,${clamp(y,-44,44).toFixed(1)}px)`;};
+function gearSay(g){const n=gearBox.querySelector('.gr-say');if(n)n.textContent=fmtRange(g.b.start,g.b.start+g.b.dur)+' · '+(g.b.title||tr('Без названия'));}
+function gearBlock(g){renderBlocks();const n=[...tlc.querySelectorAll('.blk')].find(x=>x.dataset.id===g.b.id);if(n)n.classList.add('lift');}
+function gearSlot(dx,dy,was){
+  const d=Math.hypot(dx,dy),a=Math.atan2(Math.abs(dy),Math.abs(dx))*180/Math.PI;
+  const s=Object.keys(SLOTS).find(q=>SLOTS[q][0]===(dx<0?-1:1)&&SLOTS[q][1]===(dy<0?-1:1));
+  return d<GEAR_OUT?null:s===was?was:d<GEAR_IN||a<12||a>78?null:s;
+}
+function gearMove(e){
+  const g=tG;g.x=e.clientX;g.y=e.clientY;
+  if(g.mode==='name'){g.ex=Math.min(g.ex,g.x);if(g.x>g.ex+GEAR_BACK)gearHub(g);else gearPick(g);return;}
+  if(g.mode==='len'){g.ex=Math.max(g.ex,g.x);if(g.x<g.ex-GEAR_BACK)gearHub(g);else{g.lastY=g.y;gearLen();}return;}
+  const dx=g.x-g.cx,dy=g.y-g.cy,s=gearSlot(dx,dy,g.slot);
+  if(s)gearKnob(SLOTS[s][0]*54,SLOTS[s][1]*44);else gearKnob(dx,dy);
+  if(s===g.slot)return;
+  g.slot=s;buzz(s?12:4);gearBox.querySelectorAll('b').forEach(n=>n.classList.toggle('on',n.dataset.s===s));
+  g.ex=g.x;g.ey=g.y;
+  if(s==='name'&&g.names.length)gearList(g);
+  if(s==='len'){
+    g.mode='len';g.d0=g.b.dur;g.m0=yToMin(g.y);g.lastY=g.y;g.moved=true;
+    gearBox.innerHTML=`<div class="gr-say"></div><b class="on" style="left:0;top:-62px">↕ ${tr('Длина')}</b>`;gearLen();edgeLoop();
+  }
+}
+function gearLen(){
+  const g=tG,b=g.b,d=clamp(snapM(g.d0+yToMin(g.y)-g.m0),MINDUR,DAY-b.start);
+  if(d!==b.dur){b.dur=d;gearBlock(g);}
+  gearSay(g);const half=gearBox.querySelector('.gr-say').offsetWidth/2+8;gearAt(clamp(g.x,half,innerWidth-half),clamp(g.y,142,innerHeight-20));
+}
+// the names used most often, the best one right under the finger
+function gearNames(){
+  const d=new Date();d.setDate(d.getDate()-90);const from=keyOfDate(d),m=new Map();
+  for(const k in S.days)for(const b of S.days[k]){
+    const t=b.title.trim();if(!t)continue;
+    const q=m.get(t)||{t,n:0,k:'',color:b.color};q.n+=k>=from?1:.01;if(k>=q.k){q.k=k;q.color=b.color;}m.set(t,q);
+  }
+  return [...m.values()].sort((a,b)=>b.n-a.n||(a.k<b.k?1:-1)).slice(0,5);
+}
+function gearList(g){
+  const n=g.names.length+1,w=Math.min(210,innerWidth-16),x=clamp(g.x-w+26,8,innerWidth-w-8);
+  g.mode='name';g.top=clamp(g.y-ROW*(Math.floor((n-1)/2)+.5),8,innerHeight-n*ROW-8);g.row=-1;
+  const near=[...Array(n-1).keys()].sort((a,b)=>Math.abs(g.top+(a+.5)*ROW-g.y)-Math.abs(g.top+(b+.5)*ROW-g.y));
+  g.rows=Array(n).fill(null);near.forEach((r,i)=>g.rows[r]=g.names[i]); // the last row, null: a name of one's own
+  gearBox.innerHTML=`<div class="gr-list" style="width:${w}px">${g.rows.map(q=>q?`<p style="--c:${q.color}"><u></u><span>${esc(q.t)}</span></p>`:`<p class="own"><span>${tr('Своё название')}</span></p>`).join('')}</div>`;
+  gearAt(x,g.top);gearPick(g);
+}
+function gearPick(g){
+  const r=clamp(Math.floor((g.y-g.top)/ROW),0,g.rows.length-1);if(r===g.row)return;
+  g.row=r;const q=g.rows[r];g.b.title=q?q.t:'';g.b.color=q?q.color:g.color;buzz(6);
+  gearBox.querySelectorAll('p').forEach((n,i)=>n.classList.toggle('on',i===r));gearBlock(g);
+}
+function gearEnd(g,up){
+  gearHide();const k=DV.key,b=g.b,s=g.mode==='hub'?g.slot:null;
+  if(s==='drop'||(!up&&!b.title)){S.days[k]=dayBlocks(k).filter(x=>x.id!==b.id);persistDay(k);renderBlocks(true);if(up)buzz(12);return;}
+  persistDay(k);
+  if(b.title||s==='save'||!up){renderBlocks(b.id);buzz(12);return;}
+  renderBlocks();freshBlock=b.id;openBlock(b.id,true); // no name yet: type it
+}
+
+/* ----- a block that is there ----- */
+function sideShow(g){
+  gearBox.innerHTML=`<b data-s="del" class="bad" style="left:-72px;top:-60px">← ${tr('Удалить')}</b><b data-s="copy" style="left:72px;top:-60px">${tr('Копировать')} →</b>`;
+  gearBox.hidden=false;const half=Math.max(...[...gearBox.querySelectorAll('b')].map(n=>n.offsetWidth))/2+80;
+  gearAt(clamp(g.hx,half,innerWidth-half),Math.max(g.hy,84));
+}
+function sideMove(g,x){
+  const dx=x-g.hx,far=Math.abs(dx)>=(g.act?SIDE_IN-12:SIDE_IN),act=far?(dx<0?'del':'copy'):null;
+  for(const t of g.team)t.el.style.transform=`translateX(${clamp(dx,-120,120).toFixed(1)}px) scale(1.03)`;
+  if(act===g.act)return;
+  g.act=act;buzz(act?12:4);gearBox.querySelectorAll('b').forEach(n=>n.classList.toggle('on',n.dataset.s===act));
+}
+function sideEnd(g,up){
+  const list=g.team.map(t=>t.b),act=up&&g.act;
+  if(act==='del'){removeBlocks(list);return;}
+  if(act&&DV.pick)endPick();else renderBlocks();
+  if(act){copyBlocks(list);buzz(12);}
+}
+
+/* ----- the card without buttons ----- */
+// closing the card saves what was changed in it; “Undo” puts back only that
+function keepCard(quiet){
+  const b=findB(sheetArg),v=b&&readCard(b,true);if(!v)return;
+  const keys=Object.keys(v).filter(f=>f==='color'?v.color.toUpperCase()!==b.color.toUpperCase():f==='rem'||f==='done'?!!v[f]!==!!b[f]:v[f]!==b[f]);
+  if(!keys.length)return;
+  const k=DV.key,id=b.id,isNew=freshBlock===id,old={...b},cal=b.cal&&{...b.cal},{told}=saveBlock(v);
+  if(isNew||told||quiet)return;
+  toast(tr('Сохранено'),()=>{
+    const x=dayBlocks(k).find(q=>q.id===id);if(!x)return;
+    for(const f of keys)if(f==='rem'){if(old.rem)x.rem=true;else delete x.rem;if(cal)x.cal=cal;}else if(x[f]===v[f])x[f]=old[f];
+    x.dur=Math.min(x.dur,DAY-x.start);persistDay(k);closeCard(new Set([id]));refreshDay();refreshSheet();});
+}
+function leaveSheet(){if(GEAR&&sheetKind==='block')keepCard();closeSheet();}
+// the app goes to the background and may not come back: there is no button that could have saved the card
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&GEAR&&sheetKind==='block'){keepCard(true);writeNow();}});
+// the card can be pulled down by its top, which saves it too
+let pull=null;
+function pullDrop(){pull=null;$('sheet').style.transform='';}
+$('sheet').addEventListener('pointerdown',e=>{
+  if(!GEAR||sheetKind!=='block'||!e.isPrimary||e.target.closest('input,button')||!e.target.closest('.grab,.bk-top'))return;
+  pull={id:e.pointerId,y:e.clientY,d:0};try{$('sheet').setPointerCapture(e.pointerId);}catch{}
+});
+$('sheet').addEventListener('pointermove',e=>{
+  if(!pull||e.pointerId!==pull.id)return;
+  pull.d=Math.max(0,e.clientY-pull.y);$('sheet').style.transform=pull.d?`translateY(${pull.d.toFixed(1)}px)`:'';
+});
+for(const type of ['pointerup','pointercancel'])$('sheet').addEventListener(type,e=>{
+  if(!pull||e.pointerId!==pull.id)return;
+  const far=type==='pointerup'&&pull.d>70;pullDrop();if(far&&sheetKind==='block'){buzz(8);leaveSheet();}
+});
 /* ================= top/bottom controls ================= */
 $('prevYear').onclick=()=>shiftRange(-1);
 $('nextYear').onclick=()=>shiftRange(1);
@@ -3731,6 +3919,7 @@ const GI={
   block:'<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="10" height="6" rx="2"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   many:'<rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M9 6.6l1.8 1.6L15 5M9 17.6l1.8 1.6L15 16"/>',
+  gear:'<circle cx="12" cy="12" r="2.6"/><path d="M5 5v14M19 5v14M5 12h4.4M14.6 12H19"/>',
   rem:BELL,
   group:'<path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/>',
   data:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
@@ -3743,6 +3932,7 @@ const GUIDE={
     ['day','День',['<b>Нажми на день</b> или приблизь его до упора: откроются блоки времени и заметка.','<b>Свайп</b> влево или вправо — соседние дни. Стрелки сверху делают то же самое.','<b>Заметка</b> — жёлтая полоса сверху. Нажми на неё, чтобы написать.','Вернуться к доске: «<b>Доска</b>» слева вверху или щипок двумя пальцами на шкале.','<b>Не отпуская пальцев:</b> сведи их, сдвинь доску, чтобы рамка встала на другой день, и снова разведи — откроется он.']],
     ['block','Блоки времени',['<b>Нажми на свободное место</b> — появится блок на час.','<b>Нажми на блок</b>, чтобы поменять название, начало и конец, цвет или отметить «Выполнено».','<b>Зажми блок и веди</b>, чтобы перенести. <b>Тяни за полоски</b> в правом нижнем углу, чтобы поменять длину.','<b>Двумя пальцами</b> на шкале меняется масштаб часов. Линия поперёк шкалы — текущее время, прошедшее заштриховывается.','Удалил случайно? Несколько секунд внизу видна кнопка «<b>Отменить</b>».']],
     ['many','Несколько блоков сразу',['<b>Зажми блок и отпусти</b>, не двигая: на нём появится галочка. Потом нажимай на другие блоки или на «<b>Все</b>».','<b>Сдвинуть по времени:</b> зажми любой выбранный блок и веди, остальные поедут вместе с ним.','<b>В другой день:</b> «Перенести» → открой нужный день → «<b>Перенести сюда</b>». До этого блоки остаются на месте. Для одного блока: карточка блока → «В другой день».','<b>Скопировать</b> или <b>удалить</b> выбранные можно кнопками внизу.']],
+    ['gear','Управление жестами (эксперимент)',['<b>Включается</b> в настройках → «Эксперименты». Пока выключено, всё работает как обычно.','<b>Новый блок:</b> зажми свободное место и, не отрывая палец, веди. Влево-вверх — <b>название</b> из тех, что пишешь чаще всего, вправо-вверх — <b>длина</b>, влево-вниз — <b>сохранить</b>, вправо-вниз — <b>убрать</b>.','Выбрал название или длину — верни палец к середине и веди дальше. Отпустил без названия — откроется карточка, чтобы его написать.','<b>Готовый блок:</b> зажми и веди вправо, чтобы скопировать, влево — удалить. Вверх и вниз он, как и раньше, переносится по времени.','В карточке блока нет кнопки «Сохранить»: закрой её или <b>потяни вниз</b>, и всё сохранится.']],
     ['copy','Копирование и шаблоны',['<b>Один блок:</b> карточка блока → «Копировать». <b>Несколько:</b> «Выбрать несколько». <b>Весь день:</b> «⋯» → «Копировать все блоки дня».','Потом открой другой день и нажми «<b>Вставить</b>» внизу. Или выдели дни на доске и нажми «Вставить блоки» — сразу во все.','<b>Шаблон</b> — сохранённый день: «⋯» → «Сохранить день как шаблон». Вставить его можно кнопкой «Шаблоны» внизу дня или в выделенные дни на доске.','Если в дне уже есть блоки, приложение спросит: добавить к ним, пропустить или заменить.']],
     ['rem','Напоминания',['<b>Выключены</b>, пока не включишь сам: карточка блока → «Напомнить». Напоминает <b>календарь телефона</b>, даже когда приложение закрыто.','Сохрани блок и нажми внизу «<b>Добавить в календарь</b>». Можно отметить несколько блоков в разные дни и отправить все сразу. В календарь уходят только их названия и время.','<b>Колокольчик</b> на блоке: закрашенный — отправлено, пустой — ещё нет или блок изменился. Отправишь ещё раз, и событие сдвинется.','За сколько минут напомнить, выбирается <b>в настройках календаря</b>. Удалять события тоже нужно там.','Весь список: «⋯» → «Напоминания».']],
     ['group','Группы дней',['<b>Зажми день и проведи</b> по доске — выделятся несколько дней. Или нажми «<b>Выделить</b>» и отмечай дни, номера недель и названия месяцев.','«<b>Новая группа</b>» — дай название и цвет: сессия, каникулы, проект. На доске группа видна цветной полосой.','В группе можно писать <b>комментарии</b>, менять её дни, вставлять в них шаблон или блоки.','Все группы открываются кнопкой «<b>Группы</b>» сверху.']],
@@ -3755,6 +3945,7 @@ const GUIDE={
     ['day','A day',['<b>Tap a day</b> or zoom all the way into it to open its time blocks and note.','<b>Swipe</b> left or right for neighboring days. The arrows at the top do the same.','The <b>note</b> is the yellow strip at the top. Tap it to write.','Back to the board: “<b>Board</b>” in the top left, or pinch in on the timeline.','<b>Without lifting your fingers:</b> pinch in, drag the board until the frame is on another day and spread them again to open it.']],
     ['block','Time blocks',['<b>Tap an empty spot</b> to add a one-hour block.','<b>Tap a block</b> to change its name, start and end, color, or mark it “Completed”.','<b>Press and hold a block, then drag</b> to move it. <b>Pull the lines</b> in its bottom-right corner to change its length.','<b>Pinch with two fingers</b> on the timeline to change the hour scale. The line across the timeline is the current time; elapsed time gets striped.','Deleted something by mistake? “<b>Undo</b>” stays at the bottom for a few seconds.']],
     ['many','Several blocks at once',['<b>Press and hold a block, then let go</b> without moving it: it gets a tick. Then tap other blocks or “<b>All</b>”.','<b>To shift them in time:</b> hold any selected block and drag, the others go with it.','<b>To another day:</b> “Move” → open that day → “<b>Move … here</b>”. Until then the blocks stay where they are. For one block: its card → “To another day”.','<b>Copy</b> or <b>delete</b> the selected blocks with the buttons at the bottom.']],
+    ['gear','Gesture controls (experiment)',['<b>Switched on</b> in Settings → “Experiments”. While it’s off, everything works as usual.','<b>A new block:</b> hold an empty spot and lead your finger without lifting it. Up and left: a <b>name</b> from the ones you use most; up and right: its <b>length</b>; down and left: <b>save</b>; down and right: <b>discard</b>.','Once you’ve chosen a name or a length, lead back to the middle and go on. Lift without a name and the card opens so you can type it.','<b>A block that’s already there:</b> hold it and lead right to copy, left to delete. Up and down still move it in time.','A block’s card has no “Save”: close it or <b>pull it down</b>, and everything is saved.']],
     ['copy','Copying and templates',['<b>One block:</b> its card → “Copy”. <b>Several:</b> “Select several”. <b>The whole day:</b> “⋯” → “Copy all blocks of the day”.','Then open another day and tap “<b>Paste</b>” at the bottom. Or select days on the board and tap “Paste blocks” to fill them all at once.','A <b>template</b> is a saved day: “⋯” → “Save day as a template”. Apply it with “Templates” at the bottom of a day, or to selected days on the board.','If a day already has blocks, the app asks whether to add to them, skip it or replace them.']],
     ['rem','Reminders',['<b>Off</b> until you turn them on: a block’s card → “Remind me”. <b>Your phone’s calendar</b> reminds you, even when the app is closed.','Save the block and tap “<b>Add to calendar</b>” below. You can mark blocks on different days and send them all at once. Only their names and times go to the calendar.','The <b>bell</b> on a block: filled means sent, empty means not sent yet or changed since. Send it again and the event moves too.','How early you’re reminded is set <b>in the calendar’s settings</b>. Events are deleted there as well.','The whole list: “⋯” → “Reminders”.']],
     ['group','Groups of days',['<b>Press and hold a day, then drag</b> across the board to select several days. Or tap “<b>Select</b>” and mark days, week numbers and month names.','“<b>New group</b>” — give it a name and a color: exams, holidays, a project. The group shows up on the board as a colored bar.','A group can hold <b>comments</b>; you can change its days and apply a template or blocks to them.','All groups open with the “<b>Groups</b>” button at the top.']],

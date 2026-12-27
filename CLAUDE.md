@@ -29,6 +29,7 @@ python dev/test/board_check.py      # taps, selection, labels, day view, theme, 
 python dev/test/block_check.py      # block sheet: buttons in sight, colors, taps that must not fall through; add webkit to use WebKit
 python dev/test/pinch_check.py      # one pinch from the board to a day, back and to another day; add webkit to use WebKit
 python dev/test/reminder_check.py   # reminders: the .ics file, sending again, copies without them; add webkit to use WebKit
+python dev/test/gear_check.py       # gestures instead of buttons (experiment): the lever, sideways on a block, the card that saves by itself; add webkit to use WebKit
 python dev/test/several_check.py    # several blocks at once: pick, shift, move to another day, copy, delete; add webkit to use WebKit
 python dev/test/undo_check.py       # undo after deleting, feedback letter, glow of the "now" line
 python dev/test/glow_check.py       # breathing light around today
@@ -75,6 +76,7 @@ For `visual_compare`, extract an old build into an existing folder with `git arc
 - Taps on the board and the timeline act on `pointerup`. The browser's own click comes later and would press whatever has opened under the finger, so `12-gestures.js` drops it. A new area that acts on `pointerup` must be added to the selector there.
 - Chalk effects in the day view (`18e-chalk-effects.js`): call `renderBlocks(true)` when the user has just added or deleted blocks, plain `renderBlocks()` for any other redraw. Save the data first; nothing may wait for an effect. They are off in lite graphics, with reduced motion and in the Classic theme.
 - Several blocks (`15b-several-blocks.js`): `DV.pick` holds the picked ids of the open day, `CUT` the blocks on their way to another day (in memory only; they stay in their day until “Move here”). Read them through `pickList()` and `cutList()`, because blocks may be gone meanwhile. A move keeps the id, so the reminder goes along. The bars under the day all come from `updateDvBars()`.
+- Gestures instead of buttons (`18g-gear.js`): an experiment of this device (`doska-gear`), off by default; `GEAR` says whether it is on, and with it off nothing may change. `tG.type==='gear'` is the lever for a new block. The card of a block then has no Save, Delete and Copy: every way the user can close a sheet must go through `leaveSheet()`, which saves the card; `closeSheet()` alone does not.
 - Reminders (`17b-calendar.js`) go to the phone's own calendar as an `.ics` file. `b.rem` is the user's wish, `b.cal` is what was sent last; the app never learns what the calendar did with it and cannot delete events, so a message about deleted blocks goes through `calNote()`. Copies and templates carry neither field.
 - Do not use canvas `shadowBlur`: it is slow on phones. Shadows are a few flat layers.
 

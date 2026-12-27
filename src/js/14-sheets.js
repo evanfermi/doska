@@ -3,6 +3,7 @@ let sheetKind=null,sheetArg=null;
 let sheetOpenAt=0;
 function openSheet(kind,arg,html){
   if(VID)videoClosed();
+  if(GEAR&&sheetKind==='block')keepCard(); // another sheet comes over the card
   sheetKind=kind;sheetArg=arg;sheetOpenAt=Date.now();
   $('sheet').innerHTML='<div class="grab"></div>'+html;
   $('scrim').hidden=false;$('sheetWrap').hidden=false;vvFix();
@@ -10,11 +11,11 @@ function openSheet(kind,arg,html){
 }
 function closeSheet(){
   if(VID)videoClosed();
-  sheetKind=null;sheetArg=null;$('scrim').hidden=true;$('sheetWrap').hidden=true;$('sheet').innerHTML='';
+  pullDrop();sheetKind=null;sheetArg=null;$('scrim').hidden=true;$('sheetWrap').hidden=true;$('sheet').innerHTML='';
   if(freshBlock){const id=freshBlock;freshBlock=null;if(DV.open)renderBlocks(id);} // now it can be seen: draw it
 }
-$('scrim').onclick=()=>{if(Date.now()-sheetOpenAt<450)return;closeSheet();};
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sheetKind)closeSheet();else if(DV.open&&DV.pick)endPick();else if(DV.open)closeDayView();});
+$('scrim').onclick=()=>{if(Date.now()-sheetOpenAt<450)return;leaveSheet();};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sheetKind)leaveSheet();else if(DV.open&&DV.pick)endPick();else if(DV.open)closeDayView();});
 const ICON_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const ICON_BIN='<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l.9 12.5h8.2L17 7M10.4 11v5M13.6 11v5"/></svg>';
 const ICON_L='<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>';
@@ -84,6 +85,8 @@ function openSettings(){
     <div class="sh-meta" style="margin-top:8px">${tr('На доске: {0}. Можно до {1} лет. Заметки и группы убранных лет сохраняются.',c.count===1?c.start:`${c.start}–${last}`,MAX_YEARS)}</div></div>
   <div class="sec"><h3>${tr('Как расположить годы')}</h3><div class="seg"><button data-lay="col" class="${c.layout==='col'?'on':''}">${tr('Столбиком')}</button><button data-lay="row" class="${c.layout==='row'?'on':''}">${tr('В ряд')}</button></div></div>
   <div class="sec"><h3>${tr('Блоки')}</h3><label class="toggle" for="autoStripe"><span>${tr('Отмечать прошедшее полосками')}</span><input type="checkbox" id="autoStripe"${c.autoStripe?' checked':''}></label></div>
+  <div class="sec"><h3>${tr('Эксперименты')}</h3><label class="toggle" for="gearOn"><span>${tr('Управление жестами')}</span><input type="checkbox" id="gearOn" aria-describedby="gearNote"${GEAR?' checked':''}></label>
+    <p class="sec-note" id="gearNote">${tr('В дне зажми свободное место или блок и веди палец к действию, не отрывая его. Кнопки «Сохранить», «Удалить» и «Копировать» в карточке блока исчезнут, их заменят жесты.')}</p></div>
   <div class="sec"><h3>${tr('Данные')}</h3>
     <div class="sh-meta" style="margin-bottom:10px">${tr('Всё хранится только на этом устройстве, в браузере. Сохраняй копию, чтобы не потерять данные и чтобы перенести их на другое устройство.')}</div>
     <div class="olist"><button class="opt" data-a="backupSave"><b>${tr('Сохранить резервную копию')}</b><span>${tr('Последняя копия: {0}',agoText(+lsGet('doska-last-backup')||0))}</span></button>

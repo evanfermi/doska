@@ -67,7 +67,7 @@ function renderBlocks(fx){
     node.querySelector('.r').textContent=fmtRange(b.start,b.start+b.dur);
     tlc.appendChild(node);
   }
-  $('tlHint').hidden=list.length>0;
+  $('tlHint').hidden=list.length>0;$('tlHint').textContent=GEAR?tr('Зажми свободное место и веди палец к действию'):tr('Нажми на свободное место, и появится блок на час');
   updateNow();
   if(was)try{fxChange(was,fx);}catch{}
 }
@@ -130,7 +130,7 @@ function openDayView(k){
 }
 function closeDayView(){
   if(!DV.open||DV.anim)return;
-  pinchDrop();flushNotes();if(sheetKind)closeSheet();
+  pinchDrop();flushNotes();if(sheetKind)leaveSheet();
   const ae=document.activeElement;if(ae&&ae.blur)ae.blur();
   const k=DV.key,y=+k.slice(0,4);
   if(!onBoard(y))ensureYear(y);else Object.assign(V,DV.savedV);

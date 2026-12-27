@@ -5,15 +5,15 @@ function openBlock(id,isNew){
   const main=THEME==='classic'?PALETTES[3]:PALETTES[0],cur=b.color.toUpperCase(); // the theme's own palette is always in sight, the rest is one tap away
   const sw=p=>p.colors.map(c=>`<button class="bsw${c.toUpperCase()===cur?' on':''}" type="button" style="background:${c}" data-bc="${c}" aria-label="${p.name} ${c}"></button>`).join('');
   const html=`
-  <div class="bk-top"><div class="sh-head"><div class="t"><div class="eyebrow">${isNew?tr('Новый блок'):tr('Блок')} · ${dayLabel(DV.key)}</div></div>
-    <button class="sq danger" data-a="blkDel" aria-label="${tr('Удалить блок')}">${ICON_BIN}</button><button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
-  <div class="bk-name"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}"><button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button></div></div>
+  <div class="bk-top${GEAR?' pull':''}"><div class="sh-head"><div class="t"><div class="eyebrow">${isNew?tr('Новый блок'):tr('Блок')} · ${dayLabel(DV.key)}</div></div>
+    ${GEAR?'':`<button class="sq danger" data-a="blkDel" aria-label="${tr('Удалить блок')}">${ICON_BIN}</button>`}<button class="sq" data-a="close" aria-label="${GEAR?tr('Сохранить и закрыть'):tr('Закрыть')}">${ICON_X}</button></div>
+  <div class="bk-name"><input type="text" id="bName" class="nameInput" maxlength="120" placeholder="${tr('Название блока')}" autocomplete="off" enterkeyhint="done" aria-label="${tr('Название блока')}">${GEAR?'':`<button class="btn pri" data-a="blkSave">${tr('Сохранить')}</button>`}</div>${GEAR?`<p class="sec-note">${tr('Закрой карточку или потяни её вниз, всё сохранится')}</p>`:''}</div>
   <div class="sec timerow"><div class="timebox"><label for="bStart">${tr('Начало')}</label><input id="bStart" type="time" step="60"></div><div class="timebox"><label for="bEnd">${tr('Конец')}</label><input id="bEnd" type="time" step="60"></div></div>
   <div class="sec"><div class="swatches main">${sw(main)}<button class="bsw more" type="button" data-more="1" aria-expanded="false" aria-controls="moreColors" aria-label="${tr('Ещё цвета')}"></button></div>
     <div id="moreColors" hidden>${PALETTES.filter(p=>p!==main).map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${sw(p)}</div></div>`).join('')}${customRowHTML(b.color)}</div></div>
   <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label>
     <label class="toggle" for="bRem" style="margin-top:8px"><span>${tr('Напомнить')}</span><input type="checkbox" id="bRem" aria-describedby="remNote"${b.rem?' checked':''}></label><p class="sec-note" id="remNote" role="status"></p></div>
-  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkMove">${tr('В другой день')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
+  <div class="sec row">${GEAR?'':`<button class="btn" data-a="blkCopy">${tr('Копировать')}</button>`}<button class="btn" data-a="blkMove">${tr('В другой день')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
   openSheet('block',id,html);
   $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);syncMore();remNote();
   if(isNew)setTimeout(()=>{try{$('bName').focus();}catch{}},300);
@@ -81,13 +81,23 @@ function restoreBlocks(k,list){
 }
 // what the two times in the sheet mean: an end of 00:00 is midnight
 function blockTimes(st,en){if(en===0&&st>0)en=DAY;if(en<=st)en=st+MINDUR;const start=clamp(st,0,DAY-MINDUR);return {start,dur:clamp(en-start,MINDUR,DAY-start)};}
+// times that were not touched stay as they are: a whole day reads 00:00–00:00
+function cardTimes(b){
+  const a=$('bStart').value,z=$('bEnd').value,st=parseHM(a),en=parseHM(z);
+  return a===hhmm(b.start)&&z===hhmm(b.start+b.dur)?{start:b.start,dur:b.dur}:st===null||en===null?null:blockTimes(st,en);
+}
+// lenient: times that make no sense are left out
+function readCard(b,lenient){
+  const x=cardTimes(b)||(lenient?{start:b.start,dur:b.dur}:null),on=$('sheet').querySelector('.bsw.on');
+  return x&&{title:$('bName').value.trim(),...x,color:on?on.dataset.bc:b.color,done:$('bDone').checked,rem:$('bRem').checked};
+}
 // what is typed in the sheet of a block goes into the block; null: the times make no sense; told: something important is in the toast
-function saveBlock(){
-  const b=findB(sheetArg),st=parseHM($('bStart').value),en=parseHM($('bEnd').value);
-  if(st===null||en===null){toast(tr('Проверь время начала и конца'));return null;}
-  b.title=$('bName').value.trim();Object.assign(b,blockTimes(st,en));
-  const on=$('sheet').querySelector('.bsw.on');if(on){b.color=on.dataset.bc;lsSet('yearboard-color',b.color);pushRecent(b.color);}
-  b.done=$('bDone').checked;const told=setRem(b,$('bRem').checked);
+function saveBlock(v){
+  const b=findB(sheetArg);v=v||readCard(b);
+  if(!v){toast(tr('Проверь время начала и конца'));return null;}
+  const {title,start,dur,color,done}=v;Object.assign(b,{title,start,dur,color,done});
+  if($('sheet').querySelector('.bsw.on')){lsSet('yearboard-color',color);pushRecent(color);}
+  const told=setRem(b,v.rem);
   persistDay(DV.key);renderBlocks();return {told};
 }
 function handleDayAction(act,a){

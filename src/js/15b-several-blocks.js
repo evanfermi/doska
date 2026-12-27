@@ -33,8 +33,8 @@ function tapBlock(id){
   if(!DV.pick){openBlock(id);return;}
   if(!DV.pick.delete(id))DV.pick.add(id);markPicked();
 }
-function deletePicked(){
-  const k=DV.key,gone=pickList(),ids=new Set(gone.map(b=>b.id));if(!gone.length)return;
+function removeBlocks(gone){
+  const k=DV.key,ids=new Set(gone.map(b=>b.id));if(!gone.length)return;
   DV.pick=null;S.days[k]=dayBlocks(k).filter(b=>!ids.has(b.id));persistDay(k);updateDvBars();renderBlocks(true);buzz(12);
   toast(calNote(tr('Удалено: {0}',blocksWord(gone.length)),gone),()=>restoreBlocks(k,gone));
 }
@@ -74,6 +74,6 @@ $('dvPickCancel').onclick=endPick;
 $('dvPickAll').onclick=()=>{DV.pick=new Set(dayBlocks(DV.key).map(b=>b.id));markPicked();};
 $('dvPickCopy').onclick=()=>{const list=pickList();if(!list.length)return;endPick();copyBlocks(list);};
 $('dvPickMove').onclick=()=>startMove(pickList());
-$('dvPickDel').onclick=deletePicked;
+$('dvPickDel').onclick=()=>removeBlocks(pickList());
 $('dvMoveBtn').onclick=moveHere;
 $('dvMoveX').onclick=endMove;
