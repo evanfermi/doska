@@ -73,6 +73,7 @@
   <div class="dv-chips" id="dvChips"></div>
   <div class="dnote" id="dnote"><button class="dnote-h" id="dnToggle" type="button"><span class="lbl">Заметка</span><span class="pv" id="dnPrev"></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><textarea id="dnText" placeholder="Что важно в этот день…" hidden></textarea></div>
   <div id="tl"><div id="tlc"></div><div id="zoomTag"></div><div id="tlHint" hidden>Нажми на свободное место, и появится блок на час</div></div>
+  <div class="dv-bot" id="dvCal" hidden><button class="pri" id="dvCalBtn" type="button"></button><button class="x" id="dvCalX" type="button" aria-label="Не сейчас">✕</button></div>
   <div class="dv-bot" id="dvBot"><button id="dvTpl" type="button">Шаблоны</button><button id="dvToday" type="button">Сегодня</button></div>
   <div class="dv-bot" id="dvPaste" hidden><button class="pri" id="dvPasteBtn" type="button"></button><button class="x" id="dvPasteX" type="button" aria-label="Очистить буфер">✕</button></div>
   <div class="dv-bot" id="dvPick" hidden><div class="msg" id="dvPickMsg"></div><button id="dvPickCancel" type="button">Отмена</button><button class="pri" id="dvPickCopy" type="button">Копировать</button></div>
@@ -106,6 +107,7 @@
 @@include js/16b-mp4.js
 @@include js/16c-year-video.js
 @@include js/17-export.js
+@@include js/17b-calendar.js
 @@include js/18-day-view.js
 @@include js/18b-day-timeline-gestures.js
 @@include js/18c-day-sheets.js

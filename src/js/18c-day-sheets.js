@@ -11,10 +11,11 @@ function openBlock(id,isNew){
   <div class="sec timerow"><div class="timebox"><label for="bStart">${tr('Начало')}</label><input id="bStart" type="time" step="60"></div><div class="timebox"><label for="bEnd">${tr('Конец')}</label><input id="bEnd" type="time" step="60"></div></div>
   <div class="sec"><div class="swatches main">${sw(main)}<button class="bsw more" type="button" data-more="1" aria-expanded="false" aria-controls="moreColors" aria-label="${tr('Ещё цвета')}"></button></div>
     <div id="moreColors" hidden>${PALETTES.filter(p=>p!==main).map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${sw(p)}</div></div>`).join('')}${customRowHTML(b.color)}</div></div>
-  <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label></div>
+  <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label>
+    <label class="toggle" for="bRem" style="margin-top:8px"><span>${tr('Напомнить')}</span><input type="checkbox" id="bRem" aria-describedby="remNote"${b.rem?' checked':''}></label><p class="sec-note" id="remNote" role="status"></p></div>
   <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
   openSheet('block',id,html);
-  $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);syncMore();
+  $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);syncMore();remNote();
   if(isNew)setTimeout(()=>{try{$('bName').focus();}catch{}},300);
 }
 // a color from the hidden palettes shows inside the button that opens them; screen readers hear which color is chosen
@@ -36,6 +37,7 @@ function openDayMenu(){
     <div class="sh-meta" style="margin-top:6px">${tr('Часть блока, через которую прошла линия текущего времени, заштриховывается. Прошедшие дни — целиком.')}</div></div>
   <div class="sec olist"><button class="opt" data-a="dayPick"${n?'':' disabled'}><b>${tr('Выбрать блоки для копирования')}</b><span>${tr('Нажимай на блоки, потом «Копировать»')}</span></button>
     <button class="opt" data-a="dayCopyAll"${n?'':' disabled'}><b>${tr('Копировать все блоки дня')}</b><span>${n?blocksWord(n):tr('Блоков нет')}</span></button></div>
+  <div class="sec olist"><button class="opt" data-a="openRems"><b>${tr('Напоминания')}</b><span>${remStatus()}</span></button></div>
   <div class="sec olist"><button class="opt" data-a="openTpls"${n?'':' disabled'}><b>${tr('Сохранить день как шаблон')}</b><span>${tr('Откроется список шаблонов с полем для названия')}</span></button></div>
   <div class="sec olist"><button class="opt" data-a="openGuideDay"><b>${tr('Как пользоваться')}</b><span>${tr('Жесты в дне: создать, перенести, растянуть, скопировать')}</span></button></div>
   <div class="sec"><button class="btn danger" data-a="clearDay"${n?'':' disabled'}>${tr('Очистить этот день')}</button></div>`;
@@ -59,7 +61,7 @@ function openTplPicker(arg){
 }
 function applyTemplate(tid,mode){
   const arg=sheetArg,t=S.templates[tid];if(!t||!arg)return;
-  let n=0;
+  const gone=mode==='replace'?arg.keys.flatMap(dayBlocks):[];let n=0;
   for(const k of arg.keys){
     const ex=dayBlocks(k);
     if(mode==='skip'&&ex.length)continue;
@@ -70,33 +72,33 @@ function applyTemplate(tid,mode){
   buzz(12);if(DV.open)renderBlocks(true);
   if(arg.fromSel){S.sel.clear();S.mode='normal';decorateSel();renderBar();}
   closeSheet();
-  toast(arg.keys.length===1?tr('Шаблон «{0}» вставлен',t.name):n?tr('Шаблон «{0}» вставлен в {1}',t.name,daysWord(n)):tr('Все дни были заняты, ничего не вставлено'));
+  calToast(arg.keys.length===1?tr('Шаблон «{0}» вставлен',t.name):n?tr('Шаблон «{0}» вставлен в {1}',t.name,daysWord(n)):tr('Все дни были заняты, ничего не вставлено'),gone);
 }
 // undo for deleted blocks: adds them back to their day, whichever day is open by then
 function restoreBlocks(k,list){
   const have=new Set(dayBlocks(k).map(b=>b.id));
   S.days[k]=[...dayBlocks(k),...list.filter(b=>!have.has(b.id))];persistDay(k);refreshDay(true);refreshSheet();
 }
+// what the two times in the sheet mean: an end of 00:00 is midnight
+function blockTimes(st,en){if(en===0&&st>0)en=DAY;if(en<=st)en=st+MINDUR;const start=clamp(st,0,DAY-MINDUR);return {start,dur:clamp(en-start,MINDUR,DAY-start)};}
 function handleDayAction(act,a){
   if(act==='blkSave'){
     const b=findB(sheetArg);if(!b){closeSheet();return true;}
-    let st=parseHM($('bStart').value),en=parseHM($('bEnd').value);
+    const st=parseHM($('bStart').value),en=parseHM($('bEnd').value);
     if(st===null||en===null){toast(tr('Проверь время начала и конца'));return true;}
-    if(en===0&&st>0)en=DAY;if(en<=st)en=st+MINDUR;
-    b.title=$('bName').value.trim();
-    b.start=clamp(st,0,DAY-MINDUR);b.dur=clamp(en-b.start,MINDUR,DAY-b.start);
+    b.title=$('bName').value.trim();Object.assign(b,blockTimes(st,en));
     const on=$('sheet').querySelector('.bsw.on');if(on){b.color=on.dataset.bc;lsSet('yearboard-color',b.color);pushRecent(b.color);}
-    b.done=$('bDone').checked;
+    b.done=$('bDone').checked;setRem(b,$('bRem').checked);
     persistDay(DV.key);renderBlocks();closeSheet();return true;
   }
   if(act==='blkDel'){
     if(Date.now()-sheetOpenAt<350)return true; // the second tap of a double tap on a block
-    const k=DV.key,gone=dayBlocks(k).filter(b=>b.id===sheetArg);S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks(true);closeSheet();toast(tr('Блок удалён'),()=>restoreBlocks(k,gone));return true;
+    const k=DV.key,gone=dayBlocks(k).filter(b=>b.id===sheetArg);S.days[k]=dayBlocks(k).filter(b=>b.id!==sheetArg);persistDay(k);renderBlocks(true);closeSheet();toast(calNote(tr('Блок удалён'),gone),()=>restoreBlocks(k,gone));return true;
   }
   if(act==='clearDay'){
     const n=dayBlocks(DV.key).length;if(!n)return true;
     if(!a.classList.contains('armed')){a.classList.add('armed');a.textContent=tr('Удалить {0}? Нажми ещё раз',`${n} ${plural(n,'блок','блока','блоков')}`);setTimeout(()=>{if(a.isConnected){a.classList.remove('armed');a.textContent=tr('Очистить этот день');}},3500);return true;}
-    const k=DV.key,gone=dayBlocks(k);S.days[k]=[];persistDay(k);renderBlocks(true);closeSheet();toast(tr('День очищен. Шаблоны остались'),()=>restoreBlocks(k,gone));return true;
+    const k=DV.key,gone=dayBlocks(k);S.days[k]=[];persistDay(k);renderBlocks(true);closeSheet();toast(calNote(tr('День очищен. Шаблоны остались'),gone),()=>restoreBlocks(k,gone));return true;
   }
   if(act==='openTpls'){openTplPicker({keys:[DV.key]});return true;}
   if(act==='blkCopy'){const b=findB(sheetArg);closeSheet();if(b)copyBlocks([b]);return true;}

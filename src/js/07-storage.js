@@ -64,8 +64,10 @@ function cleanBlocks(arr){
   return arr.filter(b=>b&&typeof b==='object').map(b=>{
     const start=clamp(Math.round(+b.start||0),0,DAY-MINDUR);
     const dur=clamp(Math.round(+b.dur||60),MINDUR,DAY-start);
-    return {id:typeof b.id==='string'&&b.id?b.id.slice(0,40):uid(),title:typeof b.title==='string'?b.title.slice(0,200):'',start,dur,
+    const out={id:typeof b.id==='string'&&b.id?b.id.slice(0,40):uid(),title:typeof b.title==='string'?b.title.slice(0,200):'',start,dur,
       color:typeof b.color==='string'&&/^#[0-9a-fA-F]{6}$/.test(b.color)?b.color:DEF_COLOR,done:!!b.done};
+    const cal=cleanCal(b.cal);if(b.rem===true)out.rem=true;if(cal)out.cal=cal;
+    return out;
   });
 }
 function cleanTemplate(v){

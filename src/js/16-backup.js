@@ -3,7 +3,7 @@ const DAYMS=864e5;
 function downloadBlob(name,blob){
   const url=URL.createObjectURL(blob);const a=document.createElement('a');
   a.href=url;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),5000);
+  setTimeout(()=>URL.revokeObjectURL(url),6e4); // Safari asks first, and the file is read only after the answer
 }
 function agoText(ts){if(!ts)return tr('ещё не сохранялась');const d=Math.floor((Date.now()-ts)/DAYMS);
   return d<=0?tr('сегодня'):d===1?tr('вчера'):tr('{0} назад',`${d} ${plural(d,'день','дня','дней')}`);}

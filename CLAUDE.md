@@ -28,6 +28,7 @@ python -m playwright install chromium
 python dev/test/board_check.py      # taps, selection, labels, day view, theme, rotation
 python dev/test/block_check.py      # block sheet: buttons in sight, colors, taps that must not fall through; add webkit to use WebKit
 python dev/test/pinch_check.py      # one pinch from the board to a day, back and to another day; add webkit to use WebKit
+python dev/test/reminder_check.py   # reminders: the .ics file, sending again, copies without them; add webkit to use WebKit
 python dev/test/undo_check.py       # undo after deleting, feedback letter, glow of the "now" line
 python dev/test/glow_check.py       # breathing light around today
 python dev/test/effects_check.py    # chalk strokes and dust in the day view; add webkit to use WebKit
@@ -48,6 +49,7 @@ For `visual_compare`, extract an old build into an existing folder with `git arc
 
 - Never edit the root `index.html`; it is generated. Edit `src/`, build, and commit both.
 - A new CSS or JS file must be added as an `@@include` line in `src/index.html`; the build does not glob.
+- Add every release to `CHANGELOG.md` (in Russian, for users, in plain words). It is public: nothing from `TRACKER.md` goes there.
 - Bump `VERSION` in `sw.js` on every release, then build: the build copies it into the feedback letter (`@@version@@`). A new font, icon or other static file also goes in its `ASSETS` list.
 
 ## Architecture
@@ -71,6 +73,7 @@ For `visual_compare`, extract an old build into an existing folder with `git arc
 - One pinch goes through the board, the opening day and the hour scale without lifting the fingers (`18f-seamless-pinch.js`): everything on the screen follows from one number, `BR.q`. Two fingers that move together never keep their distance, so `pinchSense()` tells moving from spreading and holds `q` while they move. While a pinch is going on `BR` is set, and `DV.anim` is true while the day is half open. The element where a finger landed keeps its events, so `fingerMove()`/`fingerUp()` in `12-gestures.js` serve both the board and the timeline and decide by the gesture, not by the element.
 - Taps on the board and the timeline act on `pointerup`. The browser's own click comes later and would press whatever has opened under the finger, so `12-gestures.js` drops it. A new area that acts on `pointerup` must be added to the selector there.
 - Chalk effects in the day view (`18e-chalk-effects.js`): call `renderBlocks(true)` when the user has just added or deleted blocks, plain `renderBlocks()` for any other redraw. Save the data first; nothing may wait for an effect. They are off in lite graphics, with reduced motion and in the Classic theme.
+- Reminders (`17b-calendar.js`) go to the phone's own calendar as an `.ics` file. `b.rem` is the user's wish, `b.cal` is what was sent last; the app never learns what the calendar did with it and cannot delete events, so a message about deleted blocks goes through `calNote()`. Copies and templates carry neither field.
 - Do not use canvas `shadowBlur`: it is slow on phones. Shadows are a few flat layers.
 
 **Early head script.** `src/index.html` has a small inline script that sets `data-theme` and `data-gfx` before the first paint. It duplicates the logic in `04-constants.js` / `05b-graphics.js`, so change them together.

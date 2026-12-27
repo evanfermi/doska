@@ -135,6 +135,7 @@ function refreshSheet(){
   if(sheetKind==='group'){if(!S.groups[sheetArg]){closeSheet();return;}renderComments();}
   else if(sheetKind==='groups')openGroups();
   else if(sheetKind==='daymenu')openDayMenu();
+  else if(sheetKind==='rems')openRems();
   else if(sheetKind==='tpls'){
     const sh=$('sheet'),top=sh.scrollTop,old=$('tplName'),focus=old&&document.activeElement===old;
     openTplPicker(sheetArg);
@@ -172,6 +173,7 @@ $('sheet').addEventListener('click',e=>{
     if(act==='cntDec'){setRange(S.cfg.start,S.cfg.count-1);return;}
     if(act==='cntInc'){setRange(S.cfg.start,S.cfg.count+1,S.cfg.start+S.cfg.count);return;}
     if(handleDayAction(act,a))return;
+    if(handleRemAction(act))return;
     if(act==='createGroup'){
       const name=($('ngName').value||'').trim()||tr('Группа');const id=uid();
       S.groups[id]={name,color:newColor,days:[...S.sel].sort(),comments:[],createdAt:Date.now()};
@@ -244,11 +246,11 @@ if(window.visualViewport){visualViewport.addEventListener('resize',vvFix);visual
 // toast(msg) is a plain message; toast(msg,undo) adds an "Undo" button and stays longer.
 // undo() must put back only what was deleted, since the user may have changed other things meanwhile.
 const UNDO_MS=5000;
-let toastT;function toast(msg,undo){
+let toastT;function toast(msg,undo,ms){
   const t=$('toast');t.textContent=msg;t.classList.toggle('act',!!undo);t.hidden=false;clearTimeout(toastT);
   if(undo){const b=el('button','undo');b.type='button';b.textContent=tr('Отменить');
     b.onclick=()=>{clearTimeout(toastT);t.hidden=true;buzz(12);undo();};t.appendChild(b);}
-  toastT=setTimeout(()=>t.hidden=true,undo?UNDO_MS:2600);
+  toastT=setTimeout(()=>t.hidden=true,undo?UNDO_MS:ms||2600);
 }
 
 

@@ -43,6 +43,8 @@
 .blk.tiny .t{-webkit-line-clamp:1;font-size:12px}
 .blk.tiny .r{margin-top:0;font-size:10px;flex:none}
 .blk.done .t{text-decoration:line-through}
+.bell{width:1em;height:1em;margin-right:.3em;vertical-align:-.1em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bell.on{fill:currentColor}
 .blk.lift{z-index:20;transform:scale(1.03);box-shadow:0 10px 26px rgba(24,26,48,.28)}
 .blk .hatch{position:absolute;left:0;right:0;top:0;pointer-events:none;background:repeating-linear-gradient(-45deg,var(--hc) 0 2px,transparent 2px 7px)}
 .grip{position:absolute;right:0;bottom:0;width:44px;height:32px;display:grid;place-items:center;opacity:.55;z-index:1}
@@ -63,6 +65,8 @@
 .dv-bot .msg{flex:1.4;display:flex;align-items:center;font-size:14px;line-height:1.3}
 .dv-bot button.x{flex:none;width:44px;padding:0;font-size:16px}
 .dv-bot button:disabled{opacity:.45}
+#dvCal{padding-bottom:0}
+#dvCal:not([hidden])~.dv-bot{border-top:0}
 .blk.picked{box-shadow:inset 0 0 0 3px var(--ink),0 0 0 2px var(--card)}
 .blk.picked::after{content:"\2713";position:absolute;right:6px;top:4px;z-index:2;width:18px;height:18px;border-radius:9px;background:var(--ink);color:#fff;font-size:11px;line-height:18px;text-align:center}
 .localnote{font-size:12px;color:var(--muted);padding:0 8px 0 2px;white-space:nowrap}

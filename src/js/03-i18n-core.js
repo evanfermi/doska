@@ -4,7 +4,7 @@ function trRaw(k){if(!DICT)return k;const v=DICT[k];if(v!=null)return v;if(/[а-
 const trFill=(r,a)=>a.length?r.replace(/\{(\d)\}/g,(_,i)=>a[i]):r;
 function tr(s,...a){return trFill(trRaw(s),a);}
 function trc(ctx,s,...a){const ck=ctx+'::'+s;return trFill(DICT&&DICT[ck]!=null?DICT[ck]:trRaw(s),a);}
-const PL_EN={'день':['day','days'],'дне':['day','days'],'неделя':['week','weeks'],'группа':['group','groups'],'комментарий':['comment','comments'],'блок':['block','blocks'],'заметка':['note','notes'],'шаблон':['template','templates']};
+const PL_EN={'день':['day','days'],'дне':['day','days'],'неделя':['week','weeks'],'группа':['group','groups'],'комментарий':['comment','comments'],'блок':['block','blocks'],'заметка':['note','notes'],'шаблон':['template','templates'],'напоминание':['reminder','reminders']};
 /* dates: "30 ноября" / "November 30" or "30 November" */
 const fDM=(d,m)=>LANG==='en'?(MD?`${MONTHS[m]} ${d}`:`${d} ${MONTHS[m]}`):`${d} ${MGEN[m]}`;
 const fDMs=(d,m)=>LANG==='en'&&MD?`${MSHORT[m]} ${d}`:`${d} ${MSHORT[m]}`;

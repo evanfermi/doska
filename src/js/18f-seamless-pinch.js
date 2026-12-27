@@ -131,7 +131,7 @@ function pinchDone(){
     if(DV.hourPx!==g.h0)lsSet('yearboard-hour',String(Math.round(DV.hourPx)));
     maybeDayTour();
   }else if(V.s>MAX_S)zoomAt(g.ax,g.ay,MAX_S,320);
-  cancelAnimationFrame(g.tick);aimShow(null);fingersStay();
+  cancelAnimationFrame(g.tick);aimShow(null);fingersStay();calAfter();
 }
 // fingers that are still down go on with what is on the screen now: one scrolls the day or moves the board, two pinch
 function fingersStay(){
@@ -141,7 +141,7 @@ function fingersStay(){
   else gst={type,sx:f.x,sy:f.y,ox:V.x,oy:V.y};
   if(P.size>1)pinchStart();
 }
-function pinchTidy(){if(!DV.open&&dv.style.visibility){dv.hidden=true;dv.style.visibility='';}}
+function pinchTidy(){if(!DV.open&&dv.style.visibility){dv.hidden=true;dv.style.visibility='';}calAfter();}
 // the day is closed or left in another way: as if there had been no gesture
 function pinchDrop(){
   if(BR){cancelAnimationFrame(BR.raf);cancelAnimationFrame(BR.tick);DV.hourPx=BR.h0;BR=null;foldBare();aimShow(null);}

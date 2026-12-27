@@ -16,5 +16,5 @@ $('dnToggle').onclick=()=>{
 $('dnText').addEventListener('input',e=>{setNote(DV.key,e.target.value,false);fitNote();
   const t=e.target.value.trim(),pv=$('dnPrev');pv.classList.toggle('ph',!t);pv.textContent=t?firstLine(t):tr('Нет заметки. Нажми, чтобы написать');
   requestAnimationFrame(()=>setOff(DV.offset));});
-setInterval(()=>{if(!DV.open)return;updateNow();if(S.cfg.autoStripe&&DV.key===todayKey()&&!tG)renderBlocks();},30000);
+setInterval(()=>{if(!DV.open)return;updateNow();calCheck();if(DV.key===todayKey()&&!tG&&(S.cfg.autoStripe||dayBlocks(DV.key).some(b=>b.rem)))renderBlocks();},30000);
 

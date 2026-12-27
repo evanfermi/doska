@@ -21,7 +21,7 @@ function persistDay(k){
   const l=S.days[k];
   if(!l||!l.length){delete S.days[k];persist('days',k,null);}
   else persist('days',k,{blocks:l.map(b=>({id:b.id,title:b.title,start:b.start,dur:b.dur,color:b.color,done:!!b.done}))});
-  decorateCell(k);updateHint();
+  decorateCell(k);updateHint();calSoon();
 }
 function layoutCols(list){
   const sorted=list.slice().sort((a,b)=>a.start-b.start||b.dur-a.dur);
@@ -63,7 +63,7 @@ function renderBlocks(fx){
     const f=blockFrac(b);
     node.style.setProperty('--hc',ink(b.color)==='#FFFFFF'?'rgba(255,255,255,.4)':'rgba(20,22,30,.22)');
     node.innerHTML=(f>0?`<div class="hatch" style="height:${(f*100).toFixed(2)}%"></div>`:'')+'<div class="t"></div><div class="r"></div><div class="grip"><i></i></div>';
-    node.querySelector('.t').textContent=(b.done?'✓ ':'')+(b.title||tr('Без названия'));
+    const t=node.querySelector('.t');t.innerHTML=bellHTML(DV.key,b);t.append((b.done?'✓ ':'')+(b.title||tr('Без названия')));
     node.querySelector('.r').textContent=fmtRange(b.start,b.start+b.dur);
     tlc.appendChild(node);
   }
@@ -101,7 +101,7 @@ function renderNote(){
   if(DV.noteOpen)fitNote();
 }
 function renderDay(resetScroll){
-  renderDayHeader();renderNote();drawGrid();renderBlocks();
+  renderDayHeader();renderNote();updateCalBar();drawGrid();renderBlocks();
   if(resetScroll)centerNow();else setOff(DV.offset);
 }
 function refreshDay(fx){
