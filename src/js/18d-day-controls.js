@@ -4,7 +4,7 @@ $('dvPrev').onclick=()=>stepDayView(-1);
 $('dvNext').onclick=()=>stepDayView(1);
 $('dvMore').onclick=openDayMenu;
 $('dvTpl').onclick=()=>openTplPicker({keys:[DV.key]});
-$('dvToday').onclick=()=>{flushNotes();DV.pick=null;DV.key=todayKey();renderDay(true);updateDvBars();};
+$('dvToday').onclick=()=>{flushNotes();DV.pick=null;DV.key=todayKey();renderDay(true);};
 $('dvChips').addEventListener('click',e=>{const c=e.target.closest('[data-g]');if(c)openGroup(c.dataset.g);});
 $('dnToggle').onclick=()=>{
   DV.noteOpen=!DV.noteOpen;lsSet('yearboard-noteopen',DV.noteOpen?'1':'0');

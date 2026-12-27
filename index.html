@@ -322,7 +322,16 @@ a.opt{box-sizing:border-box;color:inherit;text-decoration:none}
 .dv-bot button:disabled{opacity:.45}
 #dvCal{padding-bottom:0}
 #dvCal:not([hidden])~.dv-bot{border-top:0}
+#dvPick{flex-wrap:wrap;gap:8px}
+#dvPick button{padding:0 4px}
+#dvPick .danger{color:var(--danger)}
+#dvMoveMsg{text-wrap:balance}
+.pick-top{display:flex;align-items:center;gap:12px;flex:1 0 100%}
+.dv-bot .pick-top button{flex:none;min-width:44px}
+#dvPick #dvPickAll{padding:0 16px}
+.blk.moving{opacity:.5;outline:2px dashed var(--ink-2);outline-offset:-2px}
 .blk.picked{box-shadow:inset 0 0 0 3px var(--ink),0 0 0 2px var(--card)}
+.blk.tiny.picked .grip{visibility:hidden}
 .blk.picked::after{content:"\2713";position:absolute;right:6px;top:4px;z-index:2;width:18px;height:18px;border-radius:9px;background:var(--ink);color:#fff;font-size:11px;line-height:18px;text-align:center}
 .localnote{font-size:12px;color:var(--muted);padding:0 8px 0 2px;white-space:nowrap}
 #nag,#inst{position:fixed;z-index:8;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);display:flex;justify-content:center;pointer-events:none}
@@ -507,6 +516,7 @@ html[data-theme="chalk"] .hlab.mi{color:rgba(233,231,222,.3);font-size:12px}
 html[data-theme="chalk"] .gutl{background:rgba(233,231,222,.13)}
 html[data-theme="chalk"] #nowl{height:3px;border-radius:2px}
 html[data-theme="chalk"] .blk{border-radius:5px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+html[data-theme="chalk"] .blk.picked{box-shadow:0 0 0 2.5px var(--ink)}
 html[data-theme="chalk"] .blk.picked::after{color:var(--ground)}
 html[data-theme="chalk"] .dnote-h .pv{color:var(--ink-2)}
 html[data-theme="chalk"] .dnote-h .pv.ph{color:rgba(242,210,102,.6)}
@@ -619,7 +629,9 @@ html[data-gfx="lite"] #todayGlow::after{animation:none}
   <div class="dv-bot" id="dvCal" hidden><button class="pri" id="dvCalBtn" type="button"></button><button class="x" id="dvCalX" type="button" aria-label="Не сейчас">✕</button></div>
   <div class="dv-bot" id="dvBot"><button id="dvTpl" type="button">Шаблоны</button><button id="dvToday" type="button">Сегодня</button></div>
   <div class="dv-bot" id="dvPaste" hidden><button class="pri" id="dvPasteBtn" type="button"></button><button class="x" id="dvPasteX" type="button" aria-label="Очистить буфер">✕</button></div>
-  <div class="dv-bot" id="dvPick" hidden><div class="msg" id="dvPickMsg"></div><button id="dvPickCancel" type="button">Отмена</button><button class="pri" id="dvPickCopy" type="button">Копировать</button></div>
+  <div class="dv-bot" id="dvMove" hidden><div class="msg" id="dvMoveMsg" role="status"></div><button class="pri" id="dvMoveBtn" type="button"></button><button class="x" id="dvMoveX" type="button" aria-label="Не переносить">✕</button></div>
+  <div class="dv-bot" id="dvPick" hidden><div class="pick-top"><button class="x" id="dvPickCancel" type="button" aria-label="Снять выделение">✕</button><div class="msg" id="dvPickMsg" role="status"></div><button id="dvPickAll" type="button">Все</button></div>
+    <button id="dvPickCopy" type="button">Копировать</button><button id="dvPickMove" type="button">Перенести</button><button class="danger" id="dvPickDel" type="button">Удалить</button></div>
 </div>
 
 <div id="scrim" hidden></div>
@@ -778,6 +790,14 @@ const EN={
 "Для Obsidian: заметки, расписание блоков и группы с комментариями":"For Obsidian: notes, block schedules and groups with comments",
 "Выбрано: {0}":"Selected: {0}",
 "Нажимай на блоки":"Tap blocks",
+"Все":"All",
+"Перенести":"Move",
+"Удалено: {0}":"Deleted {0}",
+"Сдвинуто: {0}":"Shifted {0}",
+"Открой день, куда перенести {0}":"Open the day to move {0} to",
+"Перенести сюда: {0}":"Move {0} here",
+"Не переносить":"Don’t move",
+"Перенесено: {0}":"Moved {0}",
 "Скопировано: {0}. Открой другой день и нажми «Вставить»":"Copied {0}. Open another day and tap “Paste”",
 "Вставка блоков":"Paste blocks",
 "Уже есть блоки в {0} из {1}.":"Blocks already exist on {0} of {1}.",
@@ -854,12 +874,13 @@ const EN={
 "Конец":"End",
 "Выполнено":"Completed",
 "Выбрать несколько":"Select several",
+"В другой день":"To another day",
 "Сохранить":"Save",
 "День":"Day",
 "Блоков нет":"No blocks",
 "Часть блока, через которую прошла линия текущего времени, заштриховывается. Прошедшие дни — целиком.":"The part of a block the current-time line has passed gets striped. Past days get striped entirely.",
-"Выбрать блоки для копирования":"Select blocks to copy",
-"Нажимай на блоки, потом «Копировать»":"Tap blocks, then “Copy”",
+"Выбрать несколько блоков":"Select several blocks",
+"Чтобы скопировать, перенести, сдвинуть или удалить их вместе":"To copy, move, shift or delete them together",
 "Копировать все блоки дня":"Copy all blocks of the day",
 "Сохранить день как шаблон":"Save day as a template",
 "Откроется список шаблонов с полем для названия":"Opens the template list with a name field",
@@ -1787,6 +1808,12 @@ function renderBar(){
     bar.innerHTML=`<div class="bar"><div class="msg">${tr('Нажимай на дни, номера недель или названия месяцев')}</div><button class="bb pri" data-a="exitSelect">${tr('Готово')}</button></div>`;
     return;
   }
+  const cut=cutList().length;
+  if(cut){
+    bar.hidden=false;
+    bar.innerHTML=`<div class="bar"><div class="msg">${cutHint(cut)}</div><button class="bb" data-a="cutCancel">${tr('Отмена')}</button></div>`;
+    return;
+  }
   bar.hidden=true;bar.innerHTML='';
 }
 $('actionbar').addEventListener('click',e=>{
@@ -1798,6 +1825,7 @@ $('actionbar').addEventListener('click',e=>{
     case 'addTo':openAddTo();break;
     case 'selTpl':openTplPicker({keys:[...S.sel].sort(),label:tr('в {0}',daysWord(S.sel.size)),fromSel:true});break;
     case 'selPaste':openPaste({keys:[...S.sel].sort(),label:tr('в {0}',daysWord(S.sel.size)),fromSel:true});break;
+    case 'cutCancel':endMove();break;
     case 'cancelEdit':S.editGroup=null;S.mode='normal';S.sel.clear();decorateSel();renderBar();break;
     case 'saveEdit':{const id=S.editGroup,g=S.groups[id];if(g){g.days=[...S.sel].sort();saveGroup(id);}
       S.editGroup=null;S.mode='normal';S.sel.clear();decorate();renderBar();toast(tr('Дни группы обновлены'));break;}
@@ -1825,7 +1853,7 @@ function closeSheet(){
   if(freshBlock){const id=freshBlock;freshBlock=null;if(DV.open)renderBlocks(id);} // now it can be seen: draw it
 }
 $('scrim').onclick=()=>{if(Date.now()-sheetOpenAt<450)return;closeSheet();};
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sheetKind)closeSheet();else if(DV.open)closeDayView();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(sheetKind)closeSheet();else if(DV.open&&DV.pick)endPick();else if(DV.open)closeDayView();});
 const ICON_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const ICON_BIN='<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l.9 12.5h8.2L17 7M10.4 11v5M13.6 11v5"/></svg>';
 const ICON_L='<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>';
@@ -1905,7 +1933,7 @@ function openSettings(){
 /* ================= feedback by mail ================= */
 // Settings -> Help opens a ready letter in the mail app: no server, and the user sees all of the text before sending.
 // Added on its own: app version, phone model, graphics mode. Never add notes, blocks or groups here.
-const APP_VERSION='v23'; // dev/build.mjs puts VERSION from sw.js here
+const APP_VERSION='v24'; // dev/build.mjs puts VERSION from sw.js here
 const FEEDBACK_MAIL='evanfermi.media@gmail.com';
 let DEVICE=deviceFromUA(navigator.userAgent||'');
 // Chrome on Android writes "Android 10; K" for every phone and tells the real model only when asked
@@ -1938,21 +1966,7 @@ function setClip(list){
   try{if(CLIP)localStorage.setItem('doska-clip',JSON.stringify(CLIP));else localStorage.removeItem('doska-clip');}catch{}
   updateDvBars();renderBar();
 }
-function updateDvBars(){
-  const pick=!!DV.pick;
-  $('dvPick').hidden=!pick;$('dvPaste').hidden=pick||!CLIP;$('dvBot').hidden=pick||!!CLIP;
-  if(pick){const n=DV.pick.size;$('dvPickMsg').textContent=n?tr('Выбрано: {0}',blocksWord(n)):tr('Нажимай на блоки');$('dvPickCopy').disabled=!n;}
-  if(CLIP)$('dvPasteBtn').textContent=tr('Вставить {0}',blocksWord(CLIP.length));
-  updateCalBar();
-}
-function startPick(id){DV.pick=new Set(id?[id]:[]);closeSheet();renderBlocks();updateDvBars();}
-function endPick(){DV.pick=null;renderBlocks();updateDvBars();}
-function tapBlock(id){
-  if(DV.pick){if(DV.pick.has(id))DV.pick.delete(id);else DV.pick.add(id);
-    const el=tlc.querySelector(`.blk[data-id="${id}"]`);if(el)el.classList.toggle('picked',DV.pick.has(id));updateDvBars();buzz(6);return;}
-  openBlock(id);
-}
-function copyBlocks(list){if(!list.length)return;setClip(list);toast(tr('Скопировано: {0}. Открой другой день и нажми «Вставить»',blocksWord(list.length)));}
+function copyBlocks(list,quiet){if(!list.length)return;if(CUT)endMove();setClip(list);if(!quiet)toast(tr('Скопировано: {0}. Открой другой день и нажми «Вставить»',blocksWord(list.length)));}
 function insertBlocks(keys,mode){
   let n=0;
   for(const k of keys){
@@ -1981,11 +1995,88 @@ function pasteApply(arg,mode){
   if(sheetKind)closeSheet();
   calToast(n?tr('Вставлено: {0} в {1}',blocksWord(CLIP.length),daysWord(n)):tr('Все дни были заняты, ничего не вставлено'),gone);
 }
-$('dvPickCancel').onclick=endPick;
-$('dvPickCopy').onclick=()=>{const ids=DV.pick;if(!ids||!ids.size)return;const list=dayBlocks(DV.key).filter(b=>ids.has(b.id));endPick();copyBlocks(list);};
 $('dvPasteBtn').onclick=()=>{if(!CLIP||!DV.open)return;const k=DV.key;insertBlocks([k],'add');buzz(12);renderBlocks(true);decorateCell(k);toast(tr('Вставлено: {0}',blocksWord(CLIP.length)));};
 $('dvPasteX').onclick=()=>{setClip(null);toast(tr('Буфер очищен'));};
 
+/* ================= several blocks at once =================
+   DV.pick: ids of the blocks picked in the open day. They are copied, moved to another day, shifted along the day (18b) or deleted together.
+   CUT={k,ids}: blocks of the day k on their way to another day. They stay where they are until “Move here”, so giving up loses nothing.
+   A moved block keeps its id, and with it its reminder: sent again, the event in the calendar moves instead of doubling. */
+let CUT=null;
+const pickList=()=>DV.pick?dayBlocks(DV.key).filter(b=>DV.pick.has(b.id)):[];
+const cutList=()=>CUT?dayBlocks(CUT.k).filter(b=>CUT.ids.has(b.id)):[];
+function updateDvBars(){
+  const pick=!!DV.pick,cut=pick?0:cutList().length,turned=$('dvPick').hidden===pick;
+  $('dvPick').hidden=!pick;$('dvMove').hidden=!cut;$('dvPaste').hidden=pick||!!cut||!CLIP;$('dvBot').hidden=pick||!!cut||!!CLIP;
+  if(pick){
+    const n=pickList().length;$('dvPickMsg').textContent=n?tr('Выбрано: {0}',blocksWord(n)):tr('Нажимай на блоки');
+    for(const id of ['dvPickCopy','dvPickMove','dvPickDel'])$(id).disabled=!n;
+    $('dvPickAll').disabled=n===dayBlocks(DV.key).length;
+  }
+  if(cut){
+    const here=CUT.k!==DV.key;$('dvMoveMsg').hidden=here;$('dvMoveBtn').hidden=!here;
+    $('dvMoveMsg').textContent=here?'':cutHint(cut);$('dvMoveBtn').textContent=tr('Перенести сюда: {0}',blocksWord(cut));
+  }
+  if(CLIP)$('dvPasteBtn').textContent=tr('Вставить {0}',blocksWord(CLIP.length));
+  updateCalBar();
+  if(turned&&DV.open)requestAnimationFrame(()=>setOff(DV.offset)); // this bar is higher than the others
+}
+
+/* ----- picking ----- */
+function startPick(id){
+  DV.pick=new Set(id?[id]:[]);closeSheet();updateDvBars();renderBlocks();
+  const b=id&&findB(id);if(b){const low=b.start*ppm()+44-tlH();if(DV.offset<low)setOff(low);} // the bar must not cover the block under the finger
+}
+function endPick(){cancelBlockG();DV.pick=null;renderBlocks();updateDvBars();}
+function markPicked(){tlc.querySelectorAll('.blk').forEach(n=>n.classList.toggle('picked',DV.pick.has(n.dataset.id)));updateDvBars();buzz(6);}
+function tapBlock(id){
+  if(!DV.pick){openBlock(id);return;}
+  if(!DV.pick.delete(id))DV.pick.add(id);markPicked();
+}
+function deletePicked(){
+  const k=DV.key,gone=pickList(),ids=new Set(gone.map(b=>b.id));if(!gone.length)return;
+  DV.pick=null;S.days[k]=dayBlocks(k).filter(b=>!ids.has(b.id));persistDay(k);updateDvBars();renderBlocks(true);buzz(12);
+  toast(calNote(tr('Удалено: {0}',blocksWord(gone.length)),gone),()=>restoreBlocks(k,gone));
+}
+// after picked blocks were dragged along the day; team: [{b,s0}], s0 is where the block began before
+function shiftToast(team){
+  const k=DV.key,back=new Map(team.map(x=>[x.b.id,{now:x.b.start,was:x.s0}]));
+  toast(tr('Сдвинуто: {0}',blocksWord(team.length)),()=>{
+    for(const b of dayBlocks(k)){const x=back.get(b.id);if(x&&b.start===x.now)b.start=Math.min(x.was,DAY-b.dur);}
+    persistDay(k);closeCard(back);refreshDay();refreshSheet();});
+}
+
+/* ----- to another day ----- */
+const cutHint=n=>tr('Открой день, куда перенести {0}',blocksWord(n));
+function startMove(list){
+  if(!list.length)return;
+  CUT={k:DV.key,ids:new Set(list.map(b=>b.id))};DV.pick=null;barsChanged();renderBlocks();buzz(8);
+}
+function endMove(){CUT=null;barsChanged();if(DV.open)renderBlocks();}
+// blocks were changed, maybe the ones that are picked or on their way
+function barsChanged(){if(!cutList().length)CUT=null;if(DV.pick&&!dayBlocks(DV.key).length)DV.pick=null;updateDvBars();renderBar();}
+// undo has changed the block whose card is open: the card shows what is no longer true
+function closeCard(ids){if(sheetKind==='block'&&ids.has(sheetArg))closeSheet();}
+function relocate(ids,from,to){
+  const go=dayBlocks(from).filter(b=>ids.has(b.id));if(!go.length)return;
+  S.days[from]=dayBlocks(from).filter(b=>!ids.has(b.id));S.days[to]=[...dayBlocks(to),...go];
+  persistDay(from);persistDay(to);
+}
+function moveHere(){
+  const list=cutList(),to=DV.key;if(!list.length||CUT.k===to)return;
+  const {k:from,ids}=CUT,y=Math.min(...list.map(b=>b.start))*ppm();
+  CUT=null;relocate(ids,from,to);barsChanged();
+  if(y<DV.offset||y>DV.offset+tlH()-60)setOff(y-tlH()*.3); // show where they have landed
+  renderBlocks(true);buzz(12);
+  toast(tr('Перенесено: {0}',blocksWord(list.length)),()=>{relocate(ids,to,from);closeCard(ids);refreshDay(true);refreshSheet();});
+}
+$('dvPickCancel').onclick=endPick;
+$('dvPickAll').onclick=()=>{DV.pick=new Set(dayBlocks(DV.key).map(b=>b.id));markPicked();};
+$('dvPickCopy').onclick=()=>{const list=pickList();if(!list.length)return;endPick();copyBlocks(list);};
+$('dvPickMove').onclick=()=>startMove(pickList());
+$('dvPickDel').onclick=deletePicked;
+$('dvMoveBtn').onclick=moveHere;
+$('dvMoveX').onclick=endMove;
 /* ================= backup ================= */
 const DAYMS=864e5;
 function downloadBlob(name,blob){
@@ -2034,7 +2125,7 @@ function openImportConfirm(when){
 async function importConfirm(){
   if(!pendingImport)return;
   await idbPut('state-before-import',snapshot());
-  applyData(pendingImport);pendingImport=null;
+  applyData(pendingImport);pendingImport=null;endMove();
   await writeNow();
   closeSheet();
   if(DV.open)closeDayView();
@@ -2615,12 +2706,13 @@ $('sheet').addEventListener('input',()=>{if(sheetKind==='block')remNote();});
 $('sheet').addEventListener('change',e=>{
   if(e.target.id==='bRem'&&e.target.checked)requestAnimationFrame(()=>{const n=$('remNote');if(n)try{n.scrollIntoView({block:'nearest',behavior:reduceMotion?'auto':'smooth'});}catch{}});
 });
-// after the sheet is saved: b.rem and what the calendar has
+// after the sheet is saved: b.rem and what the calendar has; true: it has said that the event stays there
 function setRem(b,on){
   const left=!on&&b.rem&&calAhead(b);
   if(on){b.rem=true;lsSet(CAL_OFF,JSON.stringify([...calOff()].filter(x=>!x.startsWith(b.id))));} // the sheet has promised the bar
   else{delete b.rem;if(b.cal)b.cal.s='';}
   if(left)toast(`${tr('Напоминание выключено')}. ${tr('Событие осталось в календаре, удали его там')}`,null,4500);
+  return left;
 }
 const CAL_OFF='doska-cal-off',calTok=x=>x.b.id+calSig(x.k,x.b);
 function calOff(){try{const a=JSON.parse(lsGet(CAL_OFF)||'[]');return new Set(Array.isArray(a)?a:[]);}catch{return new Set();}}
@@ -2686,7 +2778,7 @@ function persistDay(k){
   const l=S.days[k];
   if(!l||!l.length){delete S.days[k];persist('days',k,null);}
   else persist('days',k,{blocks:l.map(b=>({id:b.id,title:b.title,start:b.start,dur:b.dur,color:b.color,done:!!b.done}))});
-  decorateCell(k);updateHint();calSoon();
+  decorateCell(k);updateHint();calSoon();if(CUT||DV.pick)barsChanged();
 }
 function layoutCols(list){
   const sorted=list.slice().sort((a,b)=>a.start-b.start||b.dur-a.dur);
@@ -2723,7 +2815,7 @@ function renderBlocks(fx){
   for(const b of list){
     const p=pos[b.id]||{col:0,total:1},w=width/p.total,hPx=Math.max(14,b.dur*per-2);
     const node=document.createElement('div');
-    node.className='blk'+(hPx<36?' tiny':'')+(b.done?' done':'')+(DV.pick&&DV.pick.has(b.id)?' picked':'');node.dataset.id=b.id;
+    node.className='blk'+(hPx<36?' tiny':'')+(b.done?' done':'')+(DV.pick&&DV.pick.has(b.id)?' picked':'')+(CUT&&CUT.k===DV.key&&CUT.ids.has(b.id)?' moving':'');node.dataset.id=b.id;
     node.style.cssText=`top:${(b.start*per).toFixed(1)}px;height:${hPx.toFixed(1)}px;left:${(GUT+p.col*w+(p.col?2:0)).toFixed(1)}px;width:${(w-(p.total>1?3:0)).toFixed(1)}px;background:${b.color};color:${ink(b.color)}`;
     const f=blockFrac(b);
     node.style.setProperty('--hc',ink(b.color)==='#FFFFFF'?'rgba(255,255,255,.4)':'rgba(20,22,30,.22)');
@@ -2766,13 +2858,13 @@ function renderNote(){
   if(DV.noteOpen)fitNote();
 }
 function renderDay(resetScroll){
-  renderDayHeader();renderNote();updateCalBar();drawGrid();renderBlocks();
+  renderDayHeader();renderNote();updateDvBars();drawGrid();renderBlocks();
   if(resetScroll)centerNow();else setOff(DV.offset);
 }
 function refreshDay(fx){
   if(!DV.open)return;
   renderDayHeader();renderNote();
-  if(!tG&&!isLocalDirty('days',DV.key))renderBlocks(fx);
+  if(!tG&&!isLocalDirty('days',DV.key)){renderBlocks(fx);updateDvBars();}
 }
 function cellScreenRect(k){syncDom();const c=cells.get(k);if(!c)return null;const r=c.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};}
 function clipFor(r,rad){return `inset(${r.y.toFixed(1)}px ${(innerWidth-r.x-r.w).toFixed(1)}px ${(innerHeight-r.y-r.h).toFixed(1)}px ${r.x.toFixed(1)}px round ${rad.toFixed(1)}px)`;}
@@ -2784,7 +2876,7 @@ function openDayView(k){
   let sv={x:V.x,y:V.y,s:V.s};
   if(sv.s>MAX_S){const cx=r?r.x+r.w/2:innerWidth/2,cy=r?r.y+r.h/2:innerHeight/2,bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;sv={s:MAX_S,x:cx-bx*MAX_S,y:cy-by*MAX_S};}
   DV.savedV=sv;DV.key=k;DV.open=true;DV.pick=null;
-  dv.style.visibility='';dv.hidden=false;renderDay(true);updateDvBars();maybeDayTour();
+  dv.style.visibility='';dv.hidden=false;renderDay(true);maybeDayTour();
   if(reduceMotion||!r){dv.style.clipPath='';requestDraw();return;}
   DV.anim=true;
   dv.classList.remove('anim');dv.style.clipPath=clipFor(r,9*V.s);
@@ -2820,7 +2912,7 @@ function hideDayInstant(){
   if(DV.savedV)Object.assign(V,DV.savedV);apply();
 }
 function stepDayView(delta){
-  flushNotes();if(DV.pick){DV.pick=null;updateDvBars();}const d=parseKey(DV.key);d.setDate(d.getDate()+delta);
+  flushNotes();DV.pick=null;const d=parseKey(DV.key);d.setDate(d.getDate()+delta);
   DV.key=keyOfDate(d);renderDay(true);buzz(8);
 }
 
@@ -2831,10 +2923,32 @@ const stopEdge=()=>{if(tEdge){cancelAnimationFrame(tEdge);tEdge=null;}};
 function yToMin(cy){const r=tl.getBoundingClientRect();return (cy-r.top+DV.offset)/ppm();}
 function showZoom(){const z=$('zoomTag');z.textContent=tr('{0} px на час · шаг {1} мин',Math.round(DV.hourPx),snapStep());z.classList.add('show');clearTimeout(zoomT);zoomT=setTimeout(()=>z.classList.remove('show'),900);}
 function cancelBlockG(){
-  if(!tG)return;clearTimeout(tG.timer);stopEdge();
-  if(tG.ghost)tG.ghost.remove();if(tG.el)tG.el.classList.remove('lift');
-  if(tG.moved&&(tG.type==='block'||tG.type==='resize'))persistDay(DV.key);
-  tG=null;
+  if(!tG)return;const g=tG;tG=null;clearTimeout(g.timer);stopEdge();layDown(g);
+  if(g.team||g.type==='resize')renderBlocks();
+}
+// another finger presses a button while a block is held, the arrow to the next day for example: the block is laid down first
+document.addEventListener('pointerdown',e=>{if(tG&&tG.type!=='pan'&&tG.type!=='pinch'&&!tl.contains(e.target))cancelBlockG();},true);
+// Held for HOLD_LIFT a block can be dragged, and in pick mode all the picked ones go with it (g.team).
+// Held on without moving, it shows a tick: let go now, and picking starts with this block.
+const HOLD_LIFT=220,HOLD_PICK=420;
+function liftBlock(){
+  const g=tG,nodes=new Map([...tlc.querySelectorAll('.blk')].map(n=>[n.dataset.id,n]));
+  if(!g||g.type!=='maybe'||g.moved||!nodes.has(g.b.id))return;
+  const f=[...P.values()][0]||{x:g.x0,y:g.y0};g.type='block';g.hx=f.x;g.hy=g.lastY=f.y;
+  const list=DV.pick&&DV.pick.has(g.b.id)?pickList():[g.b];
+  g.team=list.map(b=>{
+    const el=nodes.get(b.id),ghost=document.createElement('div');ghost.className='ghost';
+    ghost.style.cssText=`top:${el.style.top};height:${el.style.height};left:${el.style.left};width:${el.style.width}`;
+    tlc.appendChild(ghost);el.classList.add('lift');return {b,el,ghost,s0:b.start};});
+  g.s0=g.b.start;g.lo=-Math.min(...list.map(b=>b.start));g.hi=DAY-Math.max(...list.map(b=>b.start+b.dur)); // no block leaves the day
+  buzz(16);edgeLoop();
+  if(!DV.pick)g.timer=setTimeout(()=>{if(tG===g&&!g.moved){g.long=true;g.el.classList.add('picked');buzz(8);}},HOLD_PICK-HOLD_LIFT);
+}
+function layDown(g){
+  if(g.el)g.el.classList.remove('lift');if(g.long)g.el.classList.remove('picked');
+  for(const x of g.team||[]){x.ghost.remove();x.el.classList.remove('lift');}
+  if(!g.moved||(g.type!=='block'&&g.type!=='resize'))return;
+  persistDay(DV.key);if(g.team&&g.team.length>1&&g.b.start!==g.s0)shiftToast(g.team);
 }
 tl.addEventListener('pointerdown',e=>{
   if(e.button&&e.button!==0)return;
@@ -2855,13 +2969,7 @@ tl.addEventListener('pointerdown',e=>{
     be.classList.add('lift');buzz(8);edgeLoop();return;}
   if(be){const b=findB(be.dataset.id);if(!b)return;
     tG={type:'maybe',el:be,b,x0:e.clientX,y0:e.clientY,t0:Date.now(),moved:false,grab:yToMin(e.clientY)-b.start,off0:DV.offset,vy:0,ly:e.clientY,lt:Date.now()};
-    tG.timer=setTimeout(()=>{
-      if(!tG||tG.type!=='maybe'||tG.moved)return;
-      tG.type='block';tG.el.classList.add('lift');
-      const g=document.createElement('div');g.className='ghost';
-      g.style.cssText=`top:${tG.el.style.top};height:${tG.el.style.height};left:${tG.el.style.left};width:${tG.el.style.width}`;
-      tlc.appendChild(g);tG.ghost=g;tG.lastY=tG.y0;buzz(16);edgeLoop();
-    },220);
+    tG.timer=setTimeout(liftBlock,HOLD_LIFT);
     return;}
   tG={type:'pan',x0:e.clientX,y0:e.clientY,t0:Date.now(),off0:DV.offset,moved:false,vy:0,ly:e.clientY,lt:Date.now()};
 });
@@ -2876,13 +2984,20 @@ function tlMove(e){
     else setOff(tG.off0-dy);
     return;
   }
-  if(tG.type==='block'){tG.lastY=e.clientY;tG.moved=true;dragUpd();return;}
+  if(tG.type==='block'){
+    if(!tG.moved){ // a finger that only holds still trembles a little
+      if(Math.hypot(e.clientX-tG.hx,e.clientY-tG.hy)<6)return;
+      tG.moved=true;clearTimeout(tG.timer);if(tG.long){tG.long=false;tG.el.classList.remove('picked');}
+    }
+    tG.lastY=e.clientY;dragUpd();return;}
   if(tG.type==='resize'){tG.lastY=e.clientY;tG.moved=true;resizeUpd();return;}
 }
 function dragUpd(){
-  const b=tG.b,m=clamp(snapM(yToMin(tG.lastY)-tG.grab),0,DAY-b.dur);
-  b.start=m;tG.el.style.top=(m*ppm()).toFixed(1)+'px';
-  tG.el.querySelector('.r').textContent=fmtRange(m,m+b.dur);
+  const d=clamp(snapM(yToMin(tG.lastY)-tG.grab)-tG.s0,tG.lo,tG.hi);
+  for(const {b,el,s0} of tG.team){
+    b.start=s0+d;el.style.top=(b.start*ppm()).toFixed(1)+'px';
+    el.querySelector('.r').textContent=fmtRange(b.start,b.start+b.dur);
+  }
 }
 function resizeUpd(){
   const b=tG.b,d=clamp(snapM(yToMin(tG.lastY)-b.start),MINDUR,DAY-b.start);
@@ -2894,7 +3009,7 @@ function edgeLoop(){
   stopEdge();
   const step=()=>{
     if(!tG||(tG.type!=='block'&&tG.type!=='resize')){tEdge=null;return;}
-    if(tG.lastY!=null){const r=tl.getBoundingClientRect(),Z=64;let sp=0;
+    if(tG.moved&&tG.lastY!=null){const r=tl.getBoundingClientRect(),Z=64;let sp=0;
       if(tG.lastY<r.top+Z)sp=-(Z-(tG.lastY-r.top))/Z*9;else if(tG.lastY>r.bottom-Z)sp=(Z-(r.bottom-tG.lastY))/Z*9;
       if(sp){const o=DV.offset;setOff(DV.offset+sp);if(DV.offset!==o)(tG.type==='block'?dragUpd:resizeUpd)();}}
     tEdge=requestAnimationFrame(step);
@@ -2906,8 +3021,8 @@ function tlEnd(e){
   const g=tG;tG=null;clearTimeout(g.timer);stopEdge();
   const up=e.type==='pointerup';
   if(g.type==='block'||g.type==='resize'){
-    if(g.ghost)g.ghost.remove();g.el.classList.remove('lift');
-    if(g.moved){persistDay(DV.key);renderBlocks();}else if(up)tapBlock(g.b.id);
+    layDown(g);
+    if(g.moved)renderBlocks();else if(up){if(g.long)startPick(g.b.id);else tapBlock(g.b.id);}
     return;
   }
   if(g.type==='maybe'){if(up&&!g.moved&&Date.now()-g.t0<500)tapBlock(g.b.id);return;}
@@ -2954,7 +3069,7 @@ function openBlock(id,isNew){
     <div id="moreColors" hidden>${PALETTES.filter(p=>p!==main).map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${sw(p)}</div></div>`).join('')}${customRowHTML(b.color)}</div></div>
   <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label>
     <label class="toggle" for="bRem" style="margin-top:8px"><span>${tr('Напомнить')}</span><input type="checkbox" id="bRem" aria-describedby="remNote"${b.rem?' checked':''}></label><p class="sec-note" id="remNote" role="status"></p></div>
-  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
+  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkMove">${tr('В другой день')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
   openSheet('block',id,html);
   $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);syncMore();remNote();
   if(isNew)setTimeout(()=>{try{$('bName').focus();}catch{}},300);
@@ -2976,7 +3091,7 @@ function openDayMenu(){
     <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
   <div class="sec"><label class="toggle" for="autoStripe"><span>${tr('Отмечать прошедшее полосками')}</span><input type="checkbox" id="autoStripe"${S.cfg.autoStripe?' checked':''}></label>
     <div class="sh-meta" style="margin-top:6px">${tr('Часть блока, через которую прошла линия текущего времени, заштриховывается. Прошедшие дни — целиком.')}</div></div>
-  <div class="sec olist"><button class="opt" data-a="dayPick"${n?'':' disabled'}><b>${tr('Выбрать блоки для копирования')}</b><span>${tr('Нажимай на блоки, потом «Копировать»')}</span></button>
+  <div class="sec olist"><button class="opt" data-a="dayPick"${n?'':' disabled'}><b>${tr('Выбрать несколько блоков')}</b><span>${tr('Чтобы скопировать, перенести, сдвинуть или удалить их вместе')}</span></button>
     <button class="opt" data-a="dayCopyAll"${n?'':' disabled'}><b>${tr('Копировать все блоки дня')}</b><span>${n?blocksWord(n):tr('Блоков нет')}</span></button></div>
   <div class="sec olist"><button class="opt" data-a="openRems"><b>${tr('Напоминания')}</b><span>${remStatus()}</span></button></div>
   <div class="sec olist"><button class="opt" data-a="openTpls"${n?'':' disabled'}><b>${tr('Сохранить день как шаблон')}</b><span>${tr('Откроется список шаблонов с полем для названия')}</span></button></div>
@@ -3022,15 +3137,22 @@ function restoreBlocks(k,list){
 }
 // what the two times in the sheet mean: an end of 00:00 is midnight
 function blockTimes(st,en){if(en===0&&st>0)en=DAY;if(en<=st)en=st+MINDUR;const start=clamp(st,0,DAY-MINDUR);return {start,dur:clamp(en-start,MINDUR,DAY-start)};}
+// what is typed in the sheet of a block goes into the block; null: the times make no sense; told: something important is in the toast
+function saveBlock(){
+  const b=findB(sheetArg),st=parseHM($('bStart').value),en=parseHM($('bEnd').value);
+  if(st===null||en===null){toast(tr('Проверь время начала и конца'));return null;}
+  b.title=$('bName').value.trim();Object.assign(b,blockTimes(st,en));
+  const on=$('sheet').querySelector('.bsw.on');if(on){b.color=on.dataset.bc;lsSet('yearboard-color',b.color);pushRecent(b.color);}
+  b.done=$('bDone').checked;const told=setRem(b,$('bRem').checked);
+  persistDay(DV.key);renderBlocks();return {told};
+}
 function handleDayAction(act,a){
-  if(act==='blkSave'){
-    const b=findB(sheetArg);if(!b){closeSheet();return true;}
-    const st=parseHM($('bStart').value),en=parseHM($('bEnd').value);
-    if(st===null||en===null){toast(tr('Проверь время начала и конца'));return true;}
-    b.title=$('bName').value.trim();Object.assign(b,blockTimes(st,en));
-    const on=$('sheet').querySelector('.bsw.on');if(on){b.color=on.dataset.bc;lsSet('yearboard-color',b.color);pushRecent(b.color);}
-    b.done=$('bDone').checked;setRem(b,$('bRem').checked);
-    persistDay(DV.key);renderBlocks();closeSheet();return true;
+  if(act==='blkSave'||act==='blkCopy'||act==='blkMove'||act==='blkPick'){ // all of them take what has just been typed
+    const id=sheetArg,b=findB(id);if(!b){closeSheet();return true;}
+    const ok=saveBlock();if(!ok)return true;
+    closeSheet();
+    if(act==='blkCopy')copyBlocks([b],ok.told);else if(act==='blkMove')startMove([b]);else if(act==='blkPick')startPick(id);
+    return true;
   }
   if(act==='blkDel'){
     if(Date.now()-sheetOpenAt<350)return true; // the second tap of a double tap on a block
@@ -3042,8 +3164,6 @@ function handleDayAction(act,a){
     const k=DV.key,gone=dayBlocks(k);S.days[k]=[];persistDay(k);renderBlocks(true);closeSheet();toast(calNote(tr('День очищен. Шаблоны остались'),gone),()=>restoreBlocks(k,gone));return true;
   }
   if(act==='openTpls'){openTplPicker({keys:[DV.key]});return true;}
-  if(act==='blkCopy'){const b=findB(sheetArg);closeSheet();if(b)copyBlocks([b]);return true;}
-  if(act==='blkPick'){startPick(sheetArg);return true;}
   if(act==='dayPick'){startPick(null);return true;}
   if(act==='dayCopyAll'){const list=dayBlocks(DV.key);closeSheet();copyBlocks(list);return true;}
   if(act==='tplSave'){
@@ -3088,7 +3208,7 @@ $('dvPrev').onclick=()=>stepDayView(-1);
 $('dvNext').onclick=()=>stepDayView(1);
 $('dvMore').onclick=openDayMenu;
 $('dvTpl').onclick=()=>openTplPicker({keys:[DV.key]});
-$('dvToday').onclick=()=>{flushNotes();DV.pick=null;DV.key=todayKey();renderDay(true);updateDvBars();};
+$('dvToday').onclick=()=>{flushNotes();DV.pick=null;DV.key=todayKey();renderDay(true);};
 $('dvChips').addEventListener('click',e=>{const c=e.target.closest('[data-g]');if(c)openGroup(c.dataset.g);});
 $('dnToggle').onclick=()=>{
   DV.noteOpen=!DV.noteOpen;lsSet('yearboard-noteopen',DV.noteOpen?'1':'0');
@@ -3326,7 +3446,7 @@ function pinchUnfold(k){
   const c=PC.get(k),x=c.x+CELL/2,y=c.y+CELL/2;
   DV.savedV={s:MAX_S,x:V.x+x*(V.s-MAX_S),y:V.y+y*(V.s-MAX_S)}; // the “Board” button leads here
   DV.key=k;DV.open=DV.anim=true;DV.pick=null;BR.day=true;BR.full=false;
-  dv.style.visibility='';dv.hidden=false;renderDay(true);updateDvBars();
+  dv.style.visibility='';dv.hidden=false;renderDay(true);
 }
 function pinchFold(){
   const g=BR;if(!g.board||!PC.has(DV.key))pinchBoard();
@@ -3610,6 +3730,7 @@ const GI={
   day:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h5"/>',
   block:'<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="10" height="6" rx="2"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  many:'<rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M9 6.6l1.8 1.6L15 5M9 17.6l1.8 1.6L15 16"/>',
   rem:BELL,
   group:'<path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/>',
   data:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
@@ -3621,6 +3742,7 @@ const GUIDE={
     ['board','Доска года',['<b>Двигай</b> доску одним пальцем, <b>приближай и отдаляй</b> двумя. На компьютере: колёсико мыши, тачпад или Ctrl + колёсико.','«<b>Год</b>» показывает год целиком, «<b>Сегодня</b>» возвращает к текущему дню. Стрелки сверху листают годы.','Нажми на <b>название месяца</b>, чтобы приблизить его, на <b>номер года</b> — чтобы увидеть весь год.','Точка на дне — у него есть заметка, полоска — есть блоки.']],
     ['day','День',['<b>Нажми на день</b> или приблизь его до упора: откроются блоки времени и заметка.','<b>Свайп</b> влево или вправо — соседние дни. Стрелки сверху делают то же самое.','<b>Заметка</b> — жёлтая полоса сверху. Нажми на неё, чтобы написать.','Вернуться к доске: «<b>Доска</b>» слева вверху или щипок двумя пальцами на шкале.','<b>Не отпуская пальцев:</b> сведи их, сдвинь доску, чтобы рамка встала на другой день, и снова разведи — откроется он.']],
     ['block','Блоки времени',['<b>Нажми на свободное место</b> — появится блок на час.','<b>Нажми на блок</b>, чтобы поменять название, начало и конец, цвет или отметить «Выполнено».','<b>Зажми блок и веди</b>, чтобы перенести. <b>Тяни за полоски</b> в правом нижнем углу, чтобы поменять длину.','<b>Двумя пальцами</b> на шкале меняется масштаб часов. Линия поперёк шкалы — текущее время, прошедшее заштриховывается.','Удалил случайно? Несколько секунд внизу видна кнопка «<b>Отменить</b>».']],
+    ['many','Несколько блоков сразу',['<b>Зажми блок и отпусти</b>, не двигая: на нём появится галочка. Потом нажимай на другие блоки или на «<b>Все</b>».','<b>Сдвинуть по времени:</b> зажми любой выбранный блок и веди, остальные поедут вместе с ним.','<b>В другой день:</b> «Перенести» → открой нужный день → «<b>Перенести сюда</b>». До этого блоки остаются на месте. Для одного блока: карточка блока → «В другой день».','<b>Скопировать</b> или <b>удалить</b> выбранные можно кнопками внизу.']],
     ['copy','Копирование и шаблоны',['<b>Один блок:</b> карточка блока → «Копировать». <b>Несколько:</b> «Выбрать несколько». <b>Весь день:</b> «⋯» → «Копировать все блоки дня».','Потом открой другой день и нажми «<b>Вставить</b>» внизу. Или выдели дни на доске и нажми «Вставить блоки» — сразу во все.','<b>Шаблон</b> — сохранённый день: «⋯» → «Сохранить день как шаблон». Вставить его можно кнопкой «Шаблоны» внизу дня или в выделенные дни на доске.','Если в дне уже есть блоки, приложение спросит: добавить к ним, пропустить или заменить.']],
     ['rem','Напоминания',['<b>Выключены</b>, пока не включишь сам: карточка блока → «Напомнить». Напоминает <b>календарь телефона</b>, даже когда приложение закрыто.','Сохрани блок и нажми внизу «<b>Добавить в календарь</b>». Можно отметить несколько блоков в разные дни и отправить все сразу. В календарь уходят только их названия и время.','<b>Колокольчик</b> на блоке: закрашенный — отправлено, пустой — ещё нет или блок изменился. Отправишь ещё раз, и событие сдвинется.','За сколько минут напомнить, выбирается <b>в настройках календаря</b>. Удалять события тоже нужно там.','Весь список: «⋯» → «Напоминания».']],
     ['group','Группы дней',['<b>Зажми день и проведи</b> по доске — выделятся несколько дней. Или нажми «<b>Выделить</b>» и отмечай дни, номера недель и названия месяцев.','«<b>Новая группа</b>» — дай название и цвет: сессия, каникулы, проект. На доске группа видна цветной полосой.','В группе можно писать <b>комментарии</b>, менять её дни, вставлять в них шаблон или блоки.','Все группы открываются кнопкой «<b>Группы</b>» сверху.']],
@@ -3632,6 +3754,7 @@ const GUIDE={
     ['board','The year board',['<b>Drag</b> the board with one finger, <b>zoom in and out</b> with two. On a computer: mouse wheel, trackpad or Ctrl + wheel.','“<b>Year</b>” shows the whole year, “<b>Today</b>” brings you back to the current day. The arrows at the top switch years.','Tap a <b>month name</b> to zoom into it, or the <b>year number</b> to see the whole year.','A dot on a day means it has a note, a bar means it has blocks.']],
     ['day','A day',['<b>Tap a day</b> or zoom all the way into it to open its time blocks and note.','<b>Swipe</b> left or right for neighboring days. The arrows at the top do the same.','The <b>note</b> is the yellow strip at the top. Tap it to write.','Back to the board: “<b>Board</b>” in the top left, or pinch in on the timeline.','<b>Without lifting your fingers:</b> pinch in, drag the board until the frame is on another day and spread them again to open it.']],
     ['block','Time blocks',['<b>Tap an empty spot</b> to add a one-hour block.','<b>Tap a block</b> to change its name, start and end, color, or mark it “Completed”.','<b>Press and hold a block, then drag</b> to move it. <b>Pull the lines</b> in its bottom-right corner to change its length.','<b>Pinch with two fingers</b> on the timeline to change the hour scale. The line across the timeline is the current time; elapsed time gets striped.','Deleted something by mistake? “<b>Undo</b>” stays at the bottom for a few seconds.']],
+    ['many','Several blocks at once',['<b>Press and hold a block, then let go</b> without moving it: it gets a tick. Then tap other blocks or “<b>All</b>”.','<b>To shift them in time:</b> hold any selected block and drag, the others go with it.','<b>To another day:</b> “Move” → open that day → “<b>Move … here</b>”. Until then the blocks stay where they are. For one block: its card → “To another day”.','<b>Copy</b> or <b>delete</b> the selected blocks with the buttons at the bottom.']],
     ['copy','Copying and templates',['<b>One block:</b> its card → “Copy”. <b>Several:</b> “Select several”. <b>The whole day:</b> “⋯” → “Copy all blocks of the day”.','Then open another day and tap “<b>Paste</b>” at the bottom. Or select days on the board and tap “Paste blocks” to fill them all at once.','A <b>template</b> is a saved day: “⋯” → “Save day as a template”. Apply it with “Templates” at the bottom of a day, or to selected days on the board.','If a day already has blocks, the app asks whether to add to them, skip it or replace them.']],
     ['rem','Reminders',['<b>Off</b> until you turn them on: a block’s card → “Remind me”. <b>Your phone’s calendar</b> reminds you, even when the app is closed.','Save the block and tap “<b>Add to calendar</b>” below. You can mark blocks on different days and send them all at once. Only their names and times go to the calendar.','The <b>bell</b> on a block: filled means sent, empty means not sent yet or changed since. Send it again and the event moves too.','How early you’re reminded is set <b>in the calendar’s settings</b>. Events are deleted there as well.','The whole list: “⋯” → “Reminders”.']],
     ['group','Groups of days',['<b>Press and hold a day, then drag</b> across the board to select several days. Or tap “<b>Select</b>” and mark days, week numbers and month names.','“<b>New group</b>” — give it a name and a color: exams, holidays, a project. The group shows up on the board as a colored bar.','A group can hold <b>comments</b>; you can change its days and apply a template or blocks to them.','All groups open with the “<b>Groups</b>” button at the top.']],

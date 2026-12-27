@@ -54,6 +54,7 @@ html[data-theme="chalk"] .hlab.mi{color:rgba(233,231,222,.3);font-size:12px}
 html[data-theme="chalk"] .gutl{background:rgba(233,231,222,.13)}
 html[data-theme="chalk"] #nowl{height:3px;border-radius:2px}
 html[data-theme="chalk"] .blk{border-radius:5px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+html[data-theme="chalk"] .blk.picked{box-shadow:0 0 0 2.5px var(--ink)}
 html[data-theme="chalk"] .blk.picked::after{color:var(--ground)}
 html[data-theme="chalk"] .dnote-h .pv{color:var(--ink-2)}
 html[data-theme="chalk"] .dnote-h .pv.ph{color:rgba(242,210,102,.6)}

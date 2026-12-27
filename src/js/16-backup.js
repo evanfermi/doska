@@ -46,7 +46,7 @@ function openImportConfirm(when){
 async function importConfirm(){
   if(!pendingImport)return;
   await idbPut('state-before-import',snapshot());
-  applyData(pendingImport);pendingImport=null;
+  applyData(pendingImport);pendingImport=null;endMove();
   await writeNow();
   closeSheet();
   if(DV.open)closeDayView();

@@ -97,7 +97,7 @@ function pinchUnfold(k){
   const c=PC.get(k),x=c.x+CELL/2,y=c.y+CELL/2;
   DV.savedV={s:MAX_S,x:V.x+x*(V.s-MAX_S),y:V.y+y*(V.s-MAX_S)}; // the “Board” button leads here
   DV.key=k;DV.open=DV.anim=true;DV.pick=null;BR.day=true;BR.full=false;
-  dv.style.visibility='';dv.hidden=false;renderDay(true);updateDvBars();
+  dv.style.visibility='';dv.hidden=false;renderDay(true);
 }
 function pinchFold(){
   const g=BR;if(!g.board||!PC.has(DV.key))pinchBoard();

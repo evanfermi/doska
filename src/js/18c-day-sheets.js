@@ -13,7 +13,7 @@ function openBlock(id,isNew){
     <div id="moreColors" hidden>${PALETTES.filter(p=>p!==main).map(p=>`<div class="pal"><p>${p.name}</p><div class="swatches">${sw(p)}</div></div>`).join('')}${customRowHTML(b.color)}</div></div>
   <div class="sec"><label class="toggle" for="bDone"><span>${tr('Выполнено')}</span><input type="checkbox" id="bDone"${b.done?' checked':''}></label>
     <label class="toggle" for="bRem" style="margin-top:8px"><span>${tr('Напомнить')}</span><input type="checkbox" id="bRem" aria-describedby="remNote"${b.rem?' checked':''}></label><p class="sec-note" id="remNote" role="status"></p></div>
-  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
+  <div class="sec row"><button class="btn" data-a="blkCopy">${tr('Копировать')}</button><button class="btn" data-a="blkMove">${tr('В другой день')}</button><button class="btn" data-a="blkPick">${tr('Выбрать несколько')}</button></div>`;
   openSheet('block',id,html);
   $('bName').value=b.title;$('bStart').value=hhmm(b.start);$('bEnd').value=hhmm(b.start+b.dur);initPicker(b.color);syncMore();remNote();
   if(isNew)setTimeout(()=>{try{$('bName').focus();}catch{}},300);
@@ -35,7 +35,7 @@ function openDayMenu(){
     <button class="sq" data-a="close" aria-label="${tr('Закрыть')}">${ICON_X}</button></div>
   <div class="sec"><label class="toggle" for="autoStripe"><span>${tr('Отмечать прошедшее полосками')}</span><input type="checkbox" id="autoStripe"${S.cfg.autoStripe?' checked':''}></label>
     <div class="sh-meta" style="margin-top:6px">${tr('Часть блока, через которую прошла линия текущего времени, заштриховывается. Прошедшие дни — целиком.')}</div></div>
-  <div class="sec olist"><button class="opt" data-a="dayPick"${n?'':' disabled'}><b>${tr('Выбрать блоки для копирования')}</b><span>${tr('Нажимай на блоки, потом «Копировать»')}</span></button>
+  <div class="sec olist"><button class="opt" data-a="dayPick"${n?'':' disabled'}><b>${tr('Выбрать несколько блоков')}</b><span>${tr('Чтобы скопировать, перенести, сдвинуть или удалить их вместе')}</span></button>
     <button class="opt" data-a="dayCopyAll"${n?'':' disabled'}><b>${tr('Копировать все блоки дня')}</b><span>${n?blocksWord(n):tr('Блоков нет')}</span></button></div>
   <div class="sec olist"><button class="opt" data-a="openRems"><b>${tr('Напоминания')}</b><span>${remStatus()}</span></button></div>
   <div class="sec olist"><button class="opt" data-a="openTpls"${n?'':' disabled'}><b>${tr('Сохранить день как шаблон')}</b><span>${tr('Откроется список шаблонов с полем для названия')}</span></button></div>
@@ -81,15 +81,22 @@ function restoreBlocks(k,list){
 }
 // what the two times in the sheet mean: an end of 00:00 is midnight
 function blockTimes(st,en){if(en===0&&st>0)en=DAY;if(en<=st)en=st+MINDUR;const start=clamp(st,0,DAY-MINDUR);return {start,dur:clamp(en-start,MINDUR,DAY-start)};}
+// what is typed in the sheet of a block goes into the block; null: the times make no sense; told: something important is in the toast
+function saveBlock(){
+  const b=findB(sheetArg),st=parseHM($('bStart').value),en=parseHM($('bEnd').value);
+  if(st===null||en===null){toast(tr('Проверь время начала и конца'));return null;}
+  b.title=$('bName').value.trim();Object.assign(b,blockTimes(st,en));
+  const on=$('sheet').querySelector('.bsw.on');if(on){b.color=on.dataset.bc;lsSet('yearboard-color',b.color);pushRecent(b.color);}
+  b.done=$('bDone').checked;const told=setRem(b,$('bRem').checked);
+  persistDay(DV.key);renderBlocks();return {told};
+}
 function handleDayAction(act,a){
-  if(act==='blkSave'){
-    const b=findB(sheetArg);if(!b){closeSheet();return true;}
-    const st=parseHM($('bStart').value),en=parseHM($('bEnd').value);
-    if(st===null||en===null){toast(tr('Проверь время начала и конца'));return true;}
-    b.title=$('bName').value.trim();Object.assign(b,blockTimes(st,en));
-    const on=$('sheet').querySelector('.bsw.on');if(on){b.color=on.dataset.bc;lsSet('yearboard-color',b.color);pushRecent(b.color);}
-    b.done=$('bDone').checked;setRem(b,$('bRem').checked);
-    persistDay(DV.key);renderBlocks();closeSheet();return true;
+  if(act==='blkSave'||act==='blkCopy'||act==='blkMove'||act==='blkPick'){ // all of them take what has just been typed
+    const id=sheetArg,b=findB(id);if(!b){closeSheet();return true;}
+    const ok=saveBlock();if(!ok)return true;
+    closeSheet();
+    if(act==='blkCopy')copyBlocks([b],ok.told);else if(act==='blkMove')startMove([b]);else if(act==='blkPick')startPick(id);
+    return true;
   }
   if(act==='blkDel'){
     if(Date.now()-sheetOpenAt<350)return true; // the second tap of a double tap on a block
@@ -101,8 +108,6 @@ function handleDayAction(act,a){
     const k=DV.key,gone=dayBlocks(k);S.days[k]=[];persistDay(k);renderBlocks(true);closeSheet();toast(calNote(tr('День очищен. Шаблоны остались'),gone),()=>restoreBlocks(k,gone));return true;
   }
   if(act==='openTpls'){openTplPicker({keys:[DV.key]});return true;}
-  if(act==='blkCopy'){const b=findB(sheetArg);closeSheet();if(b)copyBlocks([b]);return true;}
-  if(act==='blkPick'){startPick(sheetArg);return true;}
   if(act==='dayPick'){startPick(null);return true;}
   if(act==='dayCopyAll'){const list=dayBlocks(DV.key);closeSheet();copyBlocks(list);return true;}
   if(act==='tplSave'){

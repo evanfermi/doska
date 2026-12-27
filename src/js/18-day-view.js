@@ -21,7 +21,7 @@ function persistDay(k){
   const l=S.days[k];
   if(!l||!l.length){delete S.days[k];persist('days',k,null);}
   else persist('days',k,{blocks:l.map(b=>({id:b.id,title:b.title,start:b.start,dur:b.dur,color:b.color,done:!!b.done}))});
-  decorateCell(k);updateHint();calSoon();
+  decorateCell(k);updateHint();calSoon();if(CUT||DV.pick)barsChanged();
 }
 function layoutCols(list){
   const sorted=list.slice().sort((a,b)=>a.start-b.start||b.dur-a.dur);
@@ -58,7 +58,7 @@ function renderBlocks(fx){
   for(const b of list){
     const p=pos[b.id]||{col:0,total:1},w=width/p.total,hPx=Math.max(14,b.dur*per-2);
     const node=document.createElement('div');
-    node.className='blk'+(hPx<36?' tiny':'')+(b.done?' done':'')+(DV.pick&&DV.pick.has(b.id)?' picked':'');node.dataset.id=b.id;
+    node.className='blk'+(hPx<36?' tiny':'')+(b.done?' done':'')+(DV.pick&&DV.pick.has(b.id)?' picked':'')+(CUT&&CUT.k===DV.key&&CUT.ids.has(b.id)?' moving':'');node.dataset.id=b.id;
     node.style.cssText=`top:${(b.start*per).toFixed(1)}px;height:${hPx.toFixed(1)}px;left:${(GUT+p.col*w+(p.col?2:0)).toFixed(1)}px;width:${(w-(p.total>1?3:0)).toFixed(1)}px;background:${b.color};color:${ink(b.color)}`;
     const f=blockFrac(b);
     node.style.setProperty('--hc',ink(b.color)==='#FFFFFF'?'rgba(255,255,255,.4)':'rgba(20,22,30,.22)');
@@ -101,13 +101,13 @@ function renderNote(){
   if(DV.noteOpen)fitNote();
 }
 function renderDay(resetScroll){
-  renderDayHeader();renderNote();updateCalBar();drawGrid();renderBlocks();
+  renderDayHeader();renderNote();updateDvBars();drawGrid();renderBlocks();
   if(resetScroll)centerNow();else setOff(DV.offset);
 }
 function refreshDay(fx){
   if(!DV.open)return;
   renderDayHeader();renderNote();
-  if(!tG&&!isLocalDirty('days',DV.key))renderBlocks(fx);
+  if(!tG&&!isLocalDirty('days',DV.key)){renderBlocks(fx);updateDvBars();}
 }
 function cellScreenRect(k){syncDom();const c=cells.get(k);if(!c)return null;const r=c.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};}
 function clipFor(r,rad){return `inset(${r.y.toFixed(1)}px ${(innerWidth-r.x-r.w).toFixed(1)}px ${(innerHeight-r.y-r.h).toFixed(1)}px ${r.x.toFixed(1)}px round ${rad.toFixed(1)}px)`;}
@@ -119,7 +119,7 @@ function openDayView(k){
   let sv={x:V.x,y:V.y,s:V.s};
   if(sv.s>MAX_S){const cx=r?r.x+r.w/2:innerWidth/2,cy=r?r.y+r.h/2:innerHeight/2,bx=(cx-V.x)/V.s,by=(cy-V.y)/V.s;sv={s:MAX_S,x:cx-bx*MAX_S,y:cy-by*MAX_S};}
   DV.savedV=sv;DV.key=k;DV.open=true;DV.pick=null;
-  dv.style.visibility='';dv.hidden=false;renderDay(true);updateDvBars();maybeDayTour();
+  dv.style.visibility='';dv.hidden=false;renderDay(true);maybeDayTour();
   if(reduceMotion||!r){dv.style.clipPath='';requestDraw();return;}
   DV.anim=true;
   dv.classList.remove('anim');dv.style.clipPath=clipFor(r,9*V.s);
@@ -155,7 +155,7 @@ function hideDayInstant(){
   if(DV.savedV)Object.assign(V,DV.savedV);apply();
 }
 function stepDayView(delta){
-  flushNotes();if(DV.pick){DV.pick=null;updateDvBars();}const d=parseKey(DV.key);d.setDate(d.getDate()+delta);
+  flushNotes();DV.pick=null;const d=parseKey(DV.key);d.setDate(d.getDate()+delta);
   DV.key=keyOfDate(d);renderDay(true);buzz(8);
 }
 

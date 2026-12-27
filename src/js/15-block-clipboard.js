@@ -7,21 +7,7 @@ function setClip(list){
   try{if(CLIP)localStorage.setItem('doska-clip',JSON.stringify(CLIP));else localStorage.removeItem('doska-clip');}catch{}
   updateDvBars();renderBar();
 }
-function updateDvBars(){
-  const pick=!!DV.pick;
-  $('dvPick').hidden=!pick;$('dvPaste').hidden=pick||!CLIP;$('dvBot').hidden=pick||!!CLIP;
-  if(pick){const n=DV.pick.size;$('dvPickMsg').textContent=n?tr('Выбрано: {0}',blocksWord(n)):tr('Нажимай на блоки');$('dvPickCopy').disabled=!n;}
-  if(CLIP)$('dvPasteBtn').textContent=tr('Вставить {0}',blocksWord(CLIP.length));
-  updateCalBar();
-}
-function startPick(id){DV.pick=new Set(id?[id]:[]);closeSheet();renderBlocks();updateDvBars();}
-function endPick(){DV.pick=null;renderBlocks();updateDvBars();}
-function tapBlock(id){
-  if(DV.pick){if(DV.pick.has(id))DV.pick.delete(id);else DV.pick.add(id);
-    const el=tlc.querySelector(`.blk[data-id="${id}"]`);if(el)el.classList.toggle('picked',DV.pick.has(id));updateDvBars();buzz(6);return;}
-  openBlock(id);
-}
-function copyBlocks(list){if(!list.length)return;setClip(list);toast(tr('Скопировано: {0}. Открой другой день и нажми «Вставить»',blocksWord(list.length)));}
+function copyBlocks(list,quiet){if(!list.length)return;if(CUT)endMove();setClip(list);if(!quiet)toast(tr('Скопировано: {0}. Открой другой день и нажми «Вставить»',blocksWord(list.length)));}
 function insertBlocks(keys,mode){
   let n=0;
   for(const k of keys){
@@ -50,8 +36,6 @@ function pasteApply(arg,mode){
   if(sheetKind)closeSheet();
   calToast(n?tr('Вставлено: {0} в {1}',blocksWord(CLIP.length),daysWord(n)):tr('Все дни были заняты, ничего не вставлено'),gone);
 }
-$('dvPickCancel').onclick=endPick;
-$('dvPickCopy').onclick=()=>{const ids=DV.pick;if(!ids||!ids.size)return;const list=dayBlocks(DV.key).filter(b=>ids.has(b.id));endPick();copyBlocks(list);};
 $('dvPasteBtn').onclick=()=>{if(!CLIP||!DV.open)return;const k=DV.key;insertBlocks([k],'add');buzz(12);renderBlocks(true);decorateCell(k);toast(tr('Вставлено: {0}',blocksWord(CLIP.length)));};
 $('dvPasteX').onclick=()=>{setClip(null);toast(tr('Буфер очищен'));};
 

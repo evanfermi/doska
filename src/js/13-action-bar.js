@@ -18,6 +18,12 @@ function renderBar(){
     bar.innerHTML=`<div class="bar"><div class="msg">${tr('Нажимай на дни, номера недель или названия месяцев')}</div><button class="bb pri" data-a="exitSelect">${tr('Готово')}</button></div>`;
     return;
   }
+  const cut=cutList().length;
+  if(cut){
+    bar.hidden=false;
+    bar.innerHTML=`<div class="bar"><div class="msg">${cutHint(cut)}</div><button class="bb" data-a="cutCancel">${tr('Отмена')}</button></div>`;
+    return;
+  }
   bar.hidden=true;bar.innerHTML='';
 }
 $('actionbar').addEventListener('click',e=>{
@@ -29,6 +35,7 @@ $('actionbar').addEventListener('click',e=>{
     case 'addTo':openAddTo();break;
     case 'selTpl':openTplPicker({keys:[...S.sel].sort(),label:tr('в {0}',daysWord(S.sel.size)),fromSel:true});break;
     case 'selPaste':openPaste({keys:[...S.sel].sort(),label:tr('в {0}',daysWord(S.sel.size)),fromSel:true});break;
+    case 'cutCancel':endMove();break;
     case 'cancelEdit':S.editGroup=null;S.mode='normal';S.sel.clear();decorateSel();renderBar();break;
     case 'saveEdit':{const id=S.editGroup,g=S.groups[id];if(g){g.days=[...S.sel].sort();saveGroup(id);}
       S.editGroup=null;S.mode='normal';S.sel.clear();decorate();renderBar();toast(tr('Дни группы обновлены'));break;}

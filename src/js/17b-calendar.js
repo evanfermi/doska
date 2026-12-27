@@ -74,12 +74,13 @@ $('sheet').addEventListener('input',()=>{if(sheetKind==='block')remNote();});
 $('sheet').addEventListener('change',e=>{
   if(e.target.id==='bRem'&&e.target.checked)requestAnimationFrame(()=>{const n=$('remNote');if(n)try{n.scrollIntoView({block:'nearest',behavior:reduceMotion?'auto':'smooth'});}catch{}});
 });
-// after the sheet is saved: b.rem and what the calendar has
+// after the sheet is saved: b.rem and what the calendar has; true: it has said that the event stays there
 function setRem(b,on){
   const left=!on&&b.rem&&calAhead(b);
   if(on){b.rem=true;lsSet(CAL_OFF,JSON.stringify([...calOff()].filter(x=>!x.startsWith(b.id))));} // the sheet has promised the bar
   else{delete b.rem;if(b.cal)b.cal.s='';}
   if(left)toast(`${tr('Напоминание выключено')}. ${tr('Событие осталось в календаре, удали его там')}`,null,4500);
+  return left;
 }
 const CAL_OFF='doska-cal-off',calTok=x=>x.b.id+calSig(x.k,x.b);
 function calOff(){try{const a=JSON.parse(lsGet(CAL_OFF)||'[]');return new Set(Array.isArray(a)?a:[]);}catch{return new Set();}}

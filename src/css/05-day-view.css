@@ -67,7 +67,16 @@
 .dv-bot button:disabled{opacity:.45}
 #dvCal{padding-bottom:0}
 #dvCal:not([hidden])~.dv-bot{border-top:0}
+#dvPick{flex-wrap:wrap;gap:8px}
+#dvPick button{padding:0 4px}
+#dvPick .danger{color:var(--danger)}
+#dvMoveMsg{text-wrap:balance}
+.pick-top{display:flex;align-items:center;gap:12px;flex:1 0 100%}
+.dv-bot .pick-top button{flex:none;min-width:44px}
+#dvPick #dvPickAll{padding:0 16px}
+.blk.moving{opacity:.5;outline:2px dashed var(--ink-2);outline-offset:-2px}
 .blk.picked{box-shadow:inset 0 0 0 3px var(--ink),0 0 0 2px var(--card)}
+.blk.tiny.picked .grip{visibility:hidden}
 .blk.picked::after{content:"\2713";position:absolute;right:6px;top:4px;z-index:2;width:18px;height:18px;border-radius:9px;background:var(--ink);color:#fff;font-size:11px;line-height:18px;text-align:center}
 .localnote{font-size:12px;color:var(--muted);padding:0 8px 0 2px;white-space:nowrap}
 #nag,#inst{position:fixed;z-index:8;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);display:flex;justify-content:center;pointer-events:none}

@@ -5,10 +5,32 @@ const stopEdge=()=>{if(tEdge){cancelAnimationFrame(tEdge);tEdge=null;}};
 function yToMin(cy){const r=tl.getBoundingClientRect();return (cy-r.top+DV.offset)/ppm();}
 function showZoom(){const z=$('zoomTag');z.textContent=tr('{0} px на час · шаг {1} мин',Math.round(DV.hourPx),snapStep());z.classList.add('show');clearTimeout(zoomT);zoomT=setTimeout(()=>z.classList.remove('show'),900);}
 function cancelBlockG(){
-  if(!tG)return;clearTimeout(tG.timer);stopEdge();
-  if(tG.ghost)tG.ghost.remove();if(tG.el)tG.el.classList.remove('lift');
-  if(tG.moved&&(tG.type==='block'||tG.type==='resize'))persistDay(DV.key);
-  tG=null;
+  if(!tG)return;const g=tG;tG=null;clearTimeout(g.timer);stopEdge();layDown(g);
+  if(g.team||g.type==='resize')renderBlocks();
+}
+// another finger presses a button while a block is held, the arrow to the next day for example: the block is laid down first
+document.addEventListener('pointerdown',e=>{if(tG&&tG.type!=='pan'&&tG.type!=='pinch'&&!tl.contains(e.target))cancelBlockG();},true);
+// Held for HOLD_LIFT a block can be dragged, and in pick mode all the picked ones go with it (g.team).
+// Held on without moving, it shows a tick: let go now, and picking starts with this block.
+const HOLD_LIFT=220,HOLD_PICK=420;
+function liftBlock(){
+  const g=tG,nodes=new Map([...tlc.querySelectorAll('.blk')].map(n=>[n.dataset.id,n]));
+  if(!g||g.type!=='maybe'||g.moved||!nodes.has(g.b.id))return;
+  const f=[...P.values()][0]||{x:g.x0,y:g.y0};g.type='block';g.hx=f.x;g.hy=g.lastY=f.y;
+  const list=DV.pick&&DV.pick.has(g.b.id)?pickList():[g.b];
+  g.team=list.map(b=>{
+    const el=nodes.get(b.id),ghost=document.createElement('div');ghost.className='ghost';
+    ghost.style.cssText=`top:${el.style.top};height:${el.style.height};left:${el.style.left};width:${el.style.width}`;
+    tlc.appendChild(ghost);el.classList.add('lift');return {b,el,ghost,s0:b.start};});
+  g.s0=g.b.start;g.lo=-Math.min(...list.map(b=>b.start));g.hi=DAY-Math.max(...list.map(b=>b.start+b.dur)); // no block leaves the day
+  buzz(16);edgeLoop();
+  if(!DV.pick)g.timer=setTimeout(()=>{if(tG===g&&!g.moved){g.long=true;g.el.classList.add('picked');buzz(8);}},HOLD_PICK-HOLD_LIFT);
+}
+function layDown(g){
+  if(g.el)g.el.classList.remove('lift');if(g.long)g.el.classList.remove('picked');
+  for(const x of g.team||[]){x.ghost.remove();x.el.classList.remove('lift');}
+  if(!g.moved||(g.type!=='block'&&g.type!=='resize'))return;
+  persistDay(DV.key);if(g.team&&g.team.length>1&&g.b.start!==g.s0)shiftToast(g.team);
 }
 tl.addEventListener('pointerdown',e=>{
   if(e.button&&e.button!==0)return;
@@ -29,13 +51,7 @@ tl.addEventListener('pointerdown',e=>{
     be.classList.add('lift');buzz(8);edgeLoop();return;}
   if(be){const b=findB(be.dataset.id);if(!b)return;
     tG={type:'maybe',el:be,b,x0:e.clientX,y0:e.clientY,t0:Date.now(),moved:false,grab:yToMin(e.clientY)-b.start,off0:DV.offset,vy:0,ly:e.clientY,lt:Date.now()};
-    tG.timer=setTimeout(()=>{
-      if(!tG||tG.type!=='maybe'||tG.moved)return;
-      tG.type='block';tG.el.classList.add('lift');
-      const g=document.createElement('div');g.className='ghost';
-      g.style.cssText=`top:${tG.el.style.top};height:${tG.el.style.height};left:${tG.el.style.left};width:${tG.el.style.width}`;
-      tlc.appendChild(g);tG.ghost=g;tG.lastY=tG.y0;buzz(16);edgeLoop();
-    },220);
+    tG.timer=setTimeout(liftBlock,HOLD_LIFT);
     return;}
   tG={type:'pan',x0:e.clientX,y0:e.clientY,t0:Date.now(),off0:DV.offset,moved:false,vy:0,ly:e.clientY,lt:Date.now()};
 });
@@ -50,13 +66,20 @@ function tlMove(e){
     else setOff(tG.off0-dy);
     return;
   }
-  if(tG.type==='block'){tG.lastY=e.clientY;tG.moved=true;dragUpd();return;}
+  if(tG.type==='block'){
+    if(!tG.moved){ // a finger that only holds still trembles a little
+      if(Math.hypot(e.clientX-tG.hx,e.clientY-tG.hy)<6)return;
+      tG.moved=true;clearTimeout(tG.timer);if(tG.long){tG.long=false;tG.el.classList.remove('picked');}
+    }
+    tG.lastY=e.clientY;dragUpd();return;}
   if(tG.type==='resize'){tG.lastY=e.clientY;tG.moved=true;resizeUpd();return;}
 }
 function dragUpd(){
-  const b=tG.b,m=clamp(snapM(yToMin(tG.lastY)-tG.grab),0,DAY-b.dur);
-  b.start=m;tG.el.style.top=(m*ppm()).toFixed(1)+'px';
-  tG.el.querySelector('.r').textContent=fmtRange(m,m+b.dur);
+  const d=clamp(snapM(yToMin(tG.lastY)-tG.grab)-tG.s0,tG.lo,tG.hi);
+  for(const {b,el,s0} of tG.team){
+    b.start=s0+d;el.style.top=(b.start*ppm()).toFixed(1)+'px';
+    el.querySelector('.r').textContent=fmtRange(b.start,b.start+b.dur);
+  }
 }
 function resizeUpd(){
   const b=tG.b,d=clamp(snapM(yToMin(tG.lastY)-b.start),MINDUR,DAY-b.start);
@@ -68,7 +91,7 @@ function edgeLoop(){
   stopEdge();
   const step=()=>{
     if(!tG||(tG.type!=='block'&&tG.type!=='resize')){tEdge=null;return;}
-    if(tG.lastY!=null){const r=tl.getBoundingClientRect(),Z=64;let sp=0;
+    if(tG.moved&&tG.lastY!=null){const r=tl.getBoundingClientRect(),Z=64;let sp=0;
       if(tG.lastY<r.top+Z)sp=-(Z-(tG.lastY-r.top))/Z*9;else if(tG.lastY>r.bottom-Z)sp=(Z-(r.bottom-tG.lastY))/Z*9;
       if(sp){const o=DV.offset;setOff(DV.offset+sp);if(DV.offset!==o)(tG.type==='block'?dragUpd:resizeUpd)();}}
     tEdge=requestAnimationFrame(step);
@@ -80,8 +103,8 @@ function tlEnd(e){
   const g=tG;tG=null;clearTimeout(g.timer);stopEdge();
   const up=e.type==='pointerup';
   if(g.type==='block'||g.type==='resize'){
-    if(g.ghost)g.ghost.remove();g.el.classList.remove('lift');
-    if(g.moved){persistDay(DV.key);renderBlocks();}else if(up)tapBlock(g.b.id);
+    layDown(g);
+    if(g.moved)renderBlocks();else if(up){if(g.long)startPick(g.b.id);else tapBlock(g.b.id);}
     return;
   }
   if(g.type==='maybe'){if(up&&!g.moved&&Date.now()-g.t0<500)tapBlock(g.b.id);return;}
